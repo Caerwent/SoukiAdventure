@@ -165,7 +165,7 @@ public class GameMap implements ICollisionObstacleHandler {
         boolean isCheckpointPortal = aTownPortalInfo != null && aTownPortalInfo.isCheckpoint;
 
         LocationProfile locationProfile = new LocationProfile();
-        locationProfile.mMapId = mMapName;
+        locationProfile.mapId = mMapName;
 
 
         if (isMapBackWithTownPortal) {
@@ -187,7 +187,7 @@ public class GameMap implements ICollisionObstacleHandler {
             }
         }
         if (aTownPortalInfo == null) {
-            locationProfile.mFromMapId = aFromMap;
+            locationProfile.fromMapId = aFromMap;
         }
         Profile.getInstance().setLocationProfile(locationProfile);
 

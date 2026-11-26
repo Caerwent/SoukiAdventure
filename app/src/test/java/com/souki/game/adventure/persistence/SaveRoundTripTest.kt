@@ -1,0 +1,123 @@
+package com.souki.game.adventure.persistence
+
+import com.badlogic.gdx.math.Vector2
+import com.souki.game.adventure.effects.Effect
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// Locks the new save format, written against the converted classes. The old gdx format is deliberately
+// not supported, so there is no golden file to compare against; what this guards instead is that every
+// field survives encode -> decode, which is the failure mode a renamed @SerialName would otherwise
+// introduce silently.
+class SaveRoundTripTest {
+
+    private val json = kotlinx.serialization.json.Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private fun roundTrip(profile: Profile): Profile =
+        json.decodeFromString(Profile.serializer(), json.encodeToString(Profile.serializer(), profile))
+
+    @Test
+    fun aFreshProfileRoundTripsWithAllDefaults() {
+        val restored = roundTrip(Profile())
+
+        assertEquals(Profile.GAME_MODE.MODE_NORMAL, restored.gameMode)
+        assertNull(restored.selectedEffect)
+        assertTrue(restored.inventory.isEmpty())
+        assertTrue(restored.availableEffects.isEmpty())
+        assertTrue(restored.portalCheckpoints.isEmpty())
+        assertTrue(restored.mapProfiles.isEmpty())
+        assertTrue(restored.questProfiles.isEmpty())
+        assertNull(restored.locationProfile.mapId)
+    }
+
+    @Test
+    fun aPopulatedProfileKeepsEveryField() {
+        val profile = Profile().apply {
+            gameMode = Profile.GAME_MODE.MODE_FINAL
+            selectedEffect = Effect.Type.BURN
+            inventory.add("Torch")
+            foundScrolls.add("ScrollFire")
+            availableEffects.add(Effect.Type.FREEZE)
+            portalCheckpoints.add("east_land3:portal2")
+            locationProfile = LocationProfile().apply {
+                mapId = "mines5_1"
+                fromMapId = "mines5"
+            }
+            mapProfiles["mines5_1"] = MapProfile().apply {
+                items["JewelsBlue"] = arrayListOf(Vector2(1.5f, -2.25f), Vector2(0f, 0f))
+            }
+            questProfiles["quest_tree"] = QuestProfile().apply {
+                isActivated = true
+                isCompleted = false
+                tasks.add(QuestTaskProfile().apply {
+                    id = "quest_tree_task1"
+                    isCompleted = true
+                })
+            }
+        }
+
+        val restored = roundTrip(profile)
+
+        assertEquals(Profile.GAME_MODE.MODE_FINAL, restored.gameMode)
+        assertEquals(Effect.Type.BURN, restored.selectedEffect)
+        assertEquals(arrayListOf("Torch"), restored.inventory)
+        assertEquals(arrayListOf("ScrollFire"), restored.foundScrolls)
+        assertEquals(arrayListOf(Effect.Type.FREEZE), restored.availableEffects)
+        assertEquals(arrayListOf("east_land3:portal2"), restored.portalCheckpoints)
+        assertEquals("mines5_1", restored.locationProfile.mapId)
+        assertEquals("mines5", restored.locationProfile.fromMapId)
+
+        val positions = restored.mapProfiles.getValue("mines5_1").items.getValue("JewelsBlue")
+        assertEquals(2, positions.size)
+        // The custom Vector2 serializer must keep both components and their float precision.
+        assertEquals(1.5f, positions[0].x, 0f)
+        assertEquals(-2.25f, positions[0].y, 0f)
+        assertEquals(Vector2(0f, 0f), positions[1])
+
+        val quest = restored.questProfiles.getValue("quest_tree")
+        assertTrue(quest.isActivated)
+        assertEquals(false, quest.isCompleted)
+        assertEquals("quest_tree_task1", quest.tasks[0].id)
+        assertTrue(quest.tasks[0].isCompleted)
+    }
+
+    @Test
+    fun everyFieldIsWrittenEvenWhenItStillHoldsItsDefault() {
+        // encodeDefaults is required: without it a brand new profile would serialise to almost nothing,
+        // and `musicActivated = true` or `gameMode = MODE_NORMAL` would silently vanish from the save.
+        val encoded = json.encodeToString(Profile.serializer(), Profile())
+
+        assertTrue(encoded, encoded.contains("gameMode"))
+        assertTrue(encoded, encoded.contains("MODE_NORMAL"))
+        assertTrue(encoded, encoded.contains("availableEffects"))
+        assertTrue(encoded, encoded.contains("persistentGameSession"))
+    }
+
+    @Test
+    fun theSaveUsesReadableNestedObjectsNotClassNames() {
+        // The old format wrote "t": "int[][]" and resolved it with Class.forName. The new one must not.
+        val profile = Profile().apply {
+            persistentGameSession.putSessionDataForMapAndEntity("forest1", "puzzle1", "state", "IDLE")
+            persistentGameSession.putSessionDataForMapAndEntity("forest1", "puzzle1", "solved", true)
+        }
+
+        val encoded = json.encodeToString(Profile.serializer(), profile)
+
+        assertTrue(encoded, encoded.contains("forest1"))
+        assertTrue(encoded, encoded.contains("puzzle1"))
+        assertTrue("the old class-name tag leaked into the format: $encoded", !encoded.contains("\"t\""))
+        assertTrue("the old value tag leaked into the format: $encoded", !encoded.contains("int[][]"))
+
+        val restored = roundTrip(profile)
+        assertEquals("IDLE", restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "state"))
+        assertEquals(true, restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "solved"))
+        // A key never stored must stay distinguishable from one stored as null.
+        assertNull(restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "absent"))
+    }
+}

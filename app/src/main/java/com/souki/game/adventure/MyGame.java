@@ -251,10 +251,10 @@ public class MyGame extends Game implements ISystemEventListener {
         } else {
             LocationProfile location = Profile.getInstance().getLocationProfile();
 
-            if (location == null || location.mMapId == null) {
+            if (location == null || location.mapId == null) {
                 mGameScreen.loadMap(INIT_MAP_START, null, null);
             } else {
-                mGameScreen.loadMap(location.mMapId, location.mFromMapId, null);
+                mGameScreen.loadMap(location.mapId, location.fromMapId, null);
             }
         }
 
