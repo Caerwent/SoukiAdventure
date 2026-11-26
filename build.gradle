@@ -1,10 +1,16 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     id 'com.android.application' version '9.4.1' apply false
+    // Must match the Kotlin that AGP's built-in Kotlin support compiles with (currently 2.4.10,
+    // resolved as kotlin-stdlib on the compile classpath). A mismatched compiler plugin version
+    // fails the Kotlin compilation, not the configuration phase.
+    id 'org.jetbrains.kotlin.plugin.serialization' version '2.4.10' apply false
 }
 
 ext {
     gdxVersion = '1.13.5'
     gdxUtilsVersion = '0.13.4'
     ashleyVersion = '1.7.4'
+    kotlinxSerializationVersion = '1.13.0'
+    junitVersion = '4.13.2'
 }

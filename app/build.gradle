@@ -1,4 +1,8 @@
 apply plugin: 'com.android.application'
+// Kotlin is compiled by AGP's built-in Kotlin support, which AGP 9 enables by default; the
+// standalone org.jetbrains.kotlin.android plugin must not be applied on top of it. The serialization
+// compiler plugin is *not* part of built-in Kotlin, so it still has to be applied explicitly.
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     namespace 'com.souki.game.adventure'
@@ -20,10 +24,6 @@ android {
             minifyEnabled = false
         }
     }
-
-    // The project is 100% Java: drop the built-in Kotlin support, so no kotlin-stdlib dependency
-    // and no Kotlin compile task are added.
-    enableKotlin = false
 
     lint {
         abortOnError = false
@@ -93,5 +93,10 @@ dependencies {
     // classes alone, so the plain module is enough, the Box2D one is not needed.
     implementation "net.dermetfan.libgdx-utils:libgdx-utils:${gdxUtilsVersion}"
 
-    // Saves use com.badlogic.gdx.utils.Json (shipped with gdx), so no serialization library here.
+    // Saves and game content are read through kotlinx.serialization.
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:${kotlinxSerializationVersion}"
+
+    // Parity/round-trip tests are plain JVM tests: the classes under test only touch gdx's Json and
+    // kotlinx.serialization, both of which are ordinary JVM jars, so no Robolectric or instrumentation.
+    testImplementation "junit:junit:${junitVersion}"
 }
