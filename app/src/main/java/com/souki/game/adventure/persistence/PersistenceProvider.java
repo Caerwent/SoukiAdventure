@@ -3,17 +3,9 @@ package com.souki.game.adventure.persistence;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Json;
-import com.esotericsoftware.kryo.Kryo;
-import com.esotericsoftware.kryo.io.Input;
-import com.esotericsoftware.kryo.io.Output;
-import com.esotericsoftware.kryo.serializers.CompatibleFieldSerializer;
-import com.esotericsoftware.kryo.serializers.FieldSerializer;
 import com.souki.game.adventure.Settings;
 import com.souki.game.adventure.effects.Effect;
 
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.util.ArrayList;
 
 /**
@@ -21,13 +13,11 @@ import java.util.ArrayList;
  */
 
 public class PersistenceProvider {
-    private Json _json = new Json();
     private static final String SAVE_FILE = "save.json";
     private static final String SETTINGS_FILE = "settings.json";
     private static PersistenceProvider _instance = null;
 
-
-    private Kryo kryo;
+    private final Json mJson = createJson();
 
     private Settings mSettings;
 
@@ -39,15 +29,18 @@ public class PersistenceProvider {
         return _instance;
     }
 
-    private PersistenceProvider() {
-        // _json.setIgnoreUnknownFields(true);
-        kryo = new Kryo();
-        CompatibleFieldSerializer serializer = new CompatibleFieldSerializer<Profile>(kryo, Profile.class);
-        serializer.setFieldsCanBeNull(true);
-        kryo.setDefaultSerializer(CompatibleFieldSerializer.class);
-        // use `EXTENDED` name strategy, otherwise serialized object can't be deserialized correctly. Attention, `EXTENDED` strategy increases the serialized footprint.
-        kryo.getFieldSerializerConfig().setCachedFieldNameStrategy(FieldSerializer.CachedFieldNameStrategy.EXTENDED);
+    /**
+     * Saves are plain libGDX Json since the Kryo removal. Unknown fields are tolerated so that an
+     * older save still loads after fields are renamed or dropped by a future release.
+     */
+    private static Json createJson() {
+        Json json = new Json();
+        json.setIgnoreUnknownFields(true);
+        json.setSerializer(GameSession.class, new GameSession.JsonSerializer());
+        return json;
+    }
 
+    private PersistenceProvider() {
         loadSettings();
     }
 
@@ -66,18 +59,10 @@ public class PersistenceProvider {
         if (mSettings == null) {
             loadSettings();
         }
-        FileHandle encodedFile;
         if (Gdx.files.isLocalStorageAvailable()) {
-            encodedFile = Gdx.files.local(SETTINGS_FILE);
-            Output output = null;
             try {
-                output = new Output(new FileOutputStream(encodedFile.file().getAbsolutePath()));
-                kryo.writeObject(output, mSettings);
-                output.close();
-            } catch (FileNotFoundException e) {
-                if (output != null) {
-                    output.close();
-                }
+                Gdx.files.local(SETTINGS_FILE).writeString(mJson.prettyPrint(mSettings), false);
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }
@@ -86,23 +71,23 @@ public class PersistenceProvider {
     public void loadSettings() {
 
         if (Gdx.files.isLocalStorageAvailable()) {
-            boolean doesProfileFileExist = Gdx.files.local(SETTINGS_FILE).exists();
-            if (!doesProfileFileExist) {
+            FileHandle settingsFile = Gdx.files.local(SETTINGS_FILE);
+            if (!settingsFile.exists()) {
                 mSettings = new Settings();
                 saveSettings();
             } else {
-                FileHandle encodedFile;
-                encodedFile = Gdx.files.local(SETTINGS_FILE);
-                Input input = null;
                 try {
-                    input = new Input(new FileInputStream(encodedFile.file().getAbsolutePath()));
-                    mSettings = kryo.readObject(input, Settings.class);
-                    input.close();
-                } catch (FileNotFoundException e) {
-                    if (input != null) {
-                        input.close();
-                    }
+                    mSettings = mJson.fromJson(Settings.class, settingsFile);
+                } catch (Exception e) {
+                    // A file written by another format (or truncated) cannot be read: drop it and
+                    // start from defaults, instead of crashing on launch.
                     e.printStackTrace();
+                    mSettings = null;
+                }
+                if (mSettings == null) {
+                    settingsFile.delete();
+                    mSettings = new Settings();
+                    saveSettings();
                 }
             }
 
@@ -116,24 +101,10 @@ public class PersistenceProvider {
 
 
     public void save(Profile aProfile) {
-        String filename = SAVE_FILE;
-       /* String text = _json.prettyPrint(_json.toJson(aProfile));
-
-        FileHandle encodedFile = Gdx.files.local(filename);
-        writeProfileToStorage(encodedFile.name(), text, true);*/
-
-        FileHandle encodedFile;
         if (Gdx.files.isLocalStorageAvailable()) {
-            encodedFile = Gdx.files.local(filename);
-            Output output = null;
             try {
-                output = new Output(new FileOutputStream(encodedFile.file().getAbsolutePath()));
-                kryo.writeObject(output, aProfile);
-                output.close();
-            } catch (FileNotFoundException e) {
-                if (output != null) {
-                    output.close();
-                }
+                Gdx.files.local(SAVE_FILE).writeString(mJson.prettyPrint(aProfile), false);
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }
@@ -150,33 +121,26 @@ public class PersistenceProvider {
     }
 
     public Profile loadProfile() {
-        String filename = SAVE_FILE;
         Profile profile = null;
         if (Gdx.files.isLocalStorageAvailable()) {
-            boolean doesProfileFileExist = Gdx.files.local(filename).exists();
-            if (!doesProfileFileExist) {
+            FileHandle saveFile = Gdx.files.local(SAVE_FILE);
+            if (!saveFile.exists()) {
                 profile = new Profile();
                 save(profile);
             } else {
- /*           FileHandle encodedFile = Gdx.files.local(filename);
-            String s = encodedFile.readString();
-
-            String decodedFile = Base64Coder.decodeString(s);
-
-            profile = _json.fromJson(Profile.class, decodedFile);*/
-
-                FileHandle encodedFile;
-                encodedFile = Gdx.files.local(filename);
-                Input input = null;
                 try {
-                    input = new Input(new FileInputStream(encodedFile.file().getAbsolutePath()));
-                    profile = kryo.readObject(input, Profile.class);
-                    input.close();
-                } catch (FileNotFoundException e) {
-                    if (input != null) {
-                        input.close();
-                    }
+                    profile = mJson.fromJson(Profile.class, saveFile);
+                } catch (Exception e) {
+                    // A save written by another format (or truncated) cannot be read: drop it and
+                    // start a new game, instead of crashing on launch. Profile.getInstance()
+                    // expects a non-null profile, so a fresh one is always returned.
                     e.printStackTrace();
+                    profile = null;
+                }
+                if (profile == null) {
+                    saveFile.delete();
+                    profile = new Profile();
+                    save(profile);
                 }
             }
 

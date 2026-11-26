@@ -36,14 +36,11 @@ public class AboutScreen implements Screen {
         mContent.setFillParent(true);
 
         AssetsUtility.loadLanguage();
-        FileHandle file;
-        try {
-            file = Gdx.files.internal(CREDITS_PATH + PersistenceProvider.getInstance().getSettings().language + ".txt");
-
-        } catch (Exception e) {
-            file = null;
-        }
-        if (file == null) {
+        // Gdx.files.internal() does not throw for a missing file, it only builds a handle: the file
+        // has to be checked explicitly, otherwise readString() below throws on any language whose
+        // credits file is not bundled (only credits_fr.txt is).
+        FileHandle file = Gdx.files.internal(CREDITS_PATH + PersistenceProvider.getInstance().getSettings().language + ".txt");
+        if (!file.exists()) {
             file = Gdx.files.internal(CREDITS_PATH + "fr.txt");
         }
         String textString = file.readString();

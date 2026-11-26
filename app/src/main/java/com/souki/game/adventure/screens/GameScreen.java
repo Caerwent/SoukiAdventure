@@ -411,7 +411,14 @@ public class GameScreen implements Screen, GestureDetector.GestureListener, Inpu
     }
 
     @Override
-    public boolean scrolled(int arg0) {
+    public boolean scrolled(float amountX, float amountY) {
+        // Signature changed from scrolled(int) to scrolled(float, float) in libGDX 1.10+.
+        return false;
+    }
+
+    @Override
+    public boolean touchCancelled(int screenX, int screenY, int pointer, int button) {
+        // New abstract InputProcessor method in libGDX 1.12+.
         return false;
     }
 

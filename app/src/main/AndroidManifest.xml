@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.souki.game.adventure"
-    android:installLocation="preferExternal"
-    android:versionCode="2"
-    android:versionName="1.0" >
+    android:installLocation="preferExternal" >
 
-    <uses-sdk android:minSdkVersion="8" />
+    <!-- package, versionCode, versionName and uses-sdk now live in app/build.gradle: AGP 9 forbids
+         the package attribute, and gdx-backend-android requires minSdk 21. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -22,6 +20,7 @@
         <activity
             android:name=".AndroidLauncher"
             android:configChanges="keyboard|keyboardHidden|orientation"
+            android:exported="true"
             android:label="@string/title_activity"
             android:screenOrientation="landscape">
             <intent-filter>
