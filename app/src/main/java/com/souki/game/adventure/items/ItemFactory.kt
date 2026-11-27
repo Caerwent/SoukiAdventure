@@ -1,0 +1,109 @@
+package com.souki.game.adventure.items
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.utils.OrderedMap
+import com.souki.game.adventure.AssetsUtility
+import com.souki.game.adventure.items.Item.ItemTypeID
+import com.souki.game.adventure.serialization.GameJson
+import com.souki.game.adventure.serialization.readUtf8
+import kotlinx.serialization.builtins.ListSerializer
+import java.util.Hashtable
+
+// Loads the crafting recipes and the chest contents, and answers the two questions the inventory asks:
+// what does this item look like, and what do these two items make together.
+class ItemFactory private constructor() {
+
+    // gdx used an OrderedMap keyed by ItemTypeID; a LinkedHashMap keeps the same iteration order, which
+    // the recipes rely on when the same pair appears twice in the file.
+    private val mCombinaisonList: OrderedMap<ItemTypeID, OrderedMap<ItemTypeID, ItemCombinaison>> =
+        OrderedMap()
+
+    private val mChestList: Hashtable<String, Chest> = Hashtable()
+
+    companion object {
+        private const val ITEM_COMBINAISON_FILE = "data/items/item_combinaisons.json"
+        private const val CHEST_FILE = "data/items/chest.json"
+
+        private var _instance: ItemFactory? = null
+
+        @JvmStatic
+        fun getInstance(): ItemFactory {
+            return _instance ?: ItemFactory().also { _instance = it }
+        }
+    }
+
+    init {
+        // Both files are bare arrays, so the element type is wrapped in a ListSerializer.
+        // item_combinaisons.json is the one file in the game that is not valid JSON ("item1":LanternOn);
+        // GameJson reads it because isLenient is on.
+        val combList = GameJson.decodeFromString(
+            ListSerializer(ItemCombinaison.serializer()),
+            Gdx.files.internal(ITEM_COMBINAISON_FILE).readUtf8()
+        )
+        for (itemComb in combList) {
+            addItemCombinaison(itemComb)
+        }
+
+        val chestList = GameJson.decodeFromString(
+            ListSerializer(Chest.serializer()),
+            Gdx.files.internal(CHEST_FILE).readUtf8()
+        )
+        for (chest in chestList) {
+            chest.id?.let { id -> mChestList.put(id, chest) }
+        }
+    }
+
+    fun getInventoryItem(inventoryItemType: Item.ItemTypeID): Item {
+        val item = Item(inventoryItemType)
+        item.setItemShortDescription(
+            AssetsUtility.getString("itemDesc_" + item.getItemTypeID())
+        )
+        item.setTextureRegion(
+            AssetsUtility.ITEMS_TEXTUREATLAS.findRegion(item.getItemTypeID().toString())
+        )
+        return item
+    }
+
+    fun getChest(aChestId: String?): Chest? = mChestList[aChestId]
+
+    // A recipe works in either order, so it is filed under both items. The existing entry wins: the
+    // file lists a pair once, and a second listing is a mistake rather than an override.
+    fun addItemCombinaison(aItemComb: ItemCombinaison) {
+        val item1 = aItemComb.item1 ?: return
+        val item2 = aItemComb.item2 ?: return
+
+        var entry1 = mCombinaisonList.get(item1)
+        if (entry1 == null) {
+            entry1 = OrderedMap()
+            entry1.put(item2, aItemComb)
+            mCombinaisonList.put(item1, entry1)
+        } else if (!entry1.containsKey(item2)) {
+            entry1.put(item2, aItemComb)
+        }
+
+        var entry2 = mCombinaisonList.get(item2)
+        if (entry2 == null) {
+            entry2 = OrderedMap()
+            entry2.put(item1, aItemComb)
+            mCombinaisonList.put(item2, entry2)
+        } else if (!entry2.containsKey(item1)) {
+            entry2.put(item1, aItemComb)
+        }
+    }
+
+    fun getItemCombinaison(item1: ItemTypeID?, item2: ItemTypeID?): ItemCombinaison? {
+        if (item1 == null || item2 == null) return null
+
+        var firstKey = item1
+        var secondKey = item2
+        var row = mCombinaisonList.get(firstKey)
+        if (row == null) {
+            firstKey = item2
+            secondKey = item1
+            row = mCombinaisonList.get(firstKey)
+        }
+        if (row == null) return null
+
+        return row.get(secondKey)
+    }
+}

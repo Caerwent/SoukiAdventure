@@ -26,7 +26,7 @@
     },
     "eventsAction": [],
     "outputEvents": []
-  }
+  },
   {
     "id": "ghost1",
     "template": "monster_ghost1.json",

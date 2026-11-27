@@ -79,7 +79,7 @@
         {
           "sourceId": "THIS",
           "type": "STATE",
-          "value": "CLOSED",
+          "value": "CLOSED"
         }
       ]
     }

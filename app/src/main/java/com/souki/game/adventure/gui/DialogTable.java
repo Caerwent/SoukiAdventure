@@ -66,7 +66,9 @@ public class DialogTable extends Table implements IDialogListener {
 
     private void displayNextDialog() {
         if (mDialog != null) {
-            if (mCurrentDialogIdx < mDialog.getDialogs().size) {
+            // getDialogs() is a java.util.ArrayList now that GameDialog is Kotlin, so size is a method
+            // rather than the public field of com.badlogic.gdx.utils.Array.
+            if (mCurrentDialogIdx < mDialog.getDialogs().size()) {
                 GameDialogStep dialogStep = mDialog.getDialogs().get(mCurrentDialogIdx);
 
                 if (dialogStep.speaker != null && !dialogStep.speaker.isEmpty()) {
