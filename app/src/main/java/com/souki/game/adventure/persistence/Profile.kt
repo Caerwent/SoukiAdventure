@@ -65,12 +65,14 @@ class Profile {
 
     fun updateQuestProfile(aQuestKey: String, aQuest: Quest) {
         val questProfile = QuestProfile().apply {
-            isActivated = aQuest.isActivated
-            isCompleted = aQuest.isCompleted
+            // Called with parentheses: on a Kotlin class `isActivated()` is just a function, so the
+            // property-syntax read that worked while Quest was Java no longer resolves here.
+            isActivated = aQuest.isActivated()
+            isCompleted = aQuest.isCompleted()
             aQuest.tasks?.forEach { task ->
                 tasks.add(QuestTaskProfile().apply {
                     id = task.id
-                    isCompleted = task.isCompleted
+                    isCompleted = task.isCompleted()
                 })
             }
         }
