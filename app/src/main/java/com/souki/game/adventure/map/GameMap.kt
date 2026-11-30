@@ -195,7 +195,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             if (isCheckpointPortal) {
                 for (interaction in mInteractions) {
                     if (interaction.getType() == IInteraction.Type.CHALLENGE &&
-                        (interaction as InteractionChallenge).challengeType == ChallengeUI.ChallengeType.PORTAL_CHECKPOINT
+                        // getChallengeType() with parentheses: InteractionChallenge is Kotlin now, so its
+                        // hand-written getter is a plain function and the property syntax no longer exists.
+                        (interaction as InteractionChallenge).getChallengeType() == ChallengeUI.ChallengeType.PORTAL_CHECKPOINT
                     ) {
                         sTownPortalInfo = null
                         mPlayer!!.getHero().setPosition(interaction.getX(), interaction.getY())

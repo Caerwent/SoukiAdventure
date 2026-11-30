@@ -1,0 +1,219 @@
+package com.souki.game.adventure.interactions
+
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.maps.MapProperties
+import com.badlogic.gdx.math.Vector2
+import com.souki.game.adventure.box2d.RectangleShape
+import com.souki.game.adventure.entity.components.CollisionEffectComponent
+import com.souki.game.adventure.entity.components.CollisionInteractionComponent
+import com.souki.game.adventure.entity.components.CollisionObstacleComponent
+import com.souki.game.adventure.entity.components.TransformComponent
+import com.souki.game.adventure.gui.UIStage
+import com.souki.game.adventure.gui.challenge.ChallengeUI
+import com.souki.game.adventure.map.GameMap
+import com.souki.game.adventure.persistence.GameSession
+import com.souki.game.adventure.persistence.Profile
+import com.souki.game.adventure.persistence.SessionValue
+import com.souki.game.adventure.screens.GenericUI
+
+// A mini-game standing on the map: the interaction only owns the mark that invites the player and the
+// plumbing that opens the ChallengeUI panel; the puzzle itself lives in that panel, and persists itself
+// through the same GameSession the interaction writes its state to.
+//
+// Its z-index can be 0, which takes it out of the depth sort entirely — and with it its collision
+// components, so a ground-level challenge neither blocks nor is drawn over the hero.
+class InteractionChallenge(
+    aDef: InteractionDef,
+    x: Float,
+    y: Float,
+    aMapping: InteractionMapping,
+    aProperties: MapProperties?,
+    aMap: GameMap?
+) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
+
+    // Declared before the init block: initialize() below, which the base constructor also reaches,
+    // assigns mChallengeType and mZindex.
+    @JvmField
+    var mChallengeUI: ChallengeUI? = null
+
+    protected var mChallengeType: String? = null
+
+    protected var mZindex: Int = 1
+
+    private var mIsInteractionShown: Boolean = false
+    private var mMarkShape: RectangleShape? = null
+    private var mInteractionTextureRegion: TextureRegion? = null
+
+    init {
+        mType = IInteraction.Type.CHALLENGE
+        mInteractionTextureRegion = GenericUI.getInstance().getTextureAtlas().findRegion("InteractionDialog")
+        initialize(x, y, aMapping)
+        mMarkShape = RectangleShape()
+        updateInteractionMarkShape()
+    }
+
+    override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
+        super.initialize(x, y, aMapping)
+        mChallengeType = mProperties["type"] as String?
+        // !! : a challenge template with no "type" key threw IllegalArgumentException (actually an NPE
+        // inside valueOf) in the Java too.
+        mChallengeUI = ChallengeUI.createInstance(ChallengeUI.ChallengeType.valueOf(mChallengeType!!))
+        mChallengeUI!!.setInteractionChallenge(this, mProperties)
+        if (getPersistence() == IInteraction.Persistence.GAME) {
+            mChallengeUI!!.restoreFromPersistence(Profile.getInstance().persistentGameSession)
+        } else if (getPersistence() == IInteraction.Persistence.SESSION) {
+            mChallengeUI!!.restoreFromPersistence(GameSession.getInstance())
+        }
+        mZindex = if (mProperties.containsKey("zindex")) {
+            (mProperties["zindex"] as Float).toInt()
+        } else {
+            super.getZIndex()
+        }
+    }
+
+    fun getChallengeType(): ChallengeUI.ChallengeType =
+        ChallengeUI.ChallengeType.valueOf(mChallengeType!!)
+
+    override fun startToInteract() {
+        super.startToInteract()
+        if (getZIndex() == 0) {
+            remove(CollisionObstacleComponent::class.java)
+            remove(CollisionEffectComponent::class.java)
+        }
+    }
+
+    override fun getZIndex(): Int = mZindex
+
+    override fun restoreFromPersistence(aGameSession: GameSession) {
+        val state = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, mId, KEY_STATE)?.value
+        if (state != null) {
+            setState(state)
+        }
+        mChallengeUI?.restoreFromPersistence(aGameSession)
+    }
+
+    override fun saveInPersistence(aGameSession: GameSession): GameSession {
+        var session = aGameSession
+        session.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState!!.name!!))
+        val challengeUI = mChallengeUI
+        if (challengeUI != null) {
+            session = challengeUI.saveInPersistence(session)
+        }
+        return session
+    }
+
+    override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
+        aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+
+    override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
+        if (isClickable()) {
+            mIsInteractionShown = true
+        }
+    }
+
+    // Walking away closes the panel — but only if *this* challenge is the one open, so a panel opened
+    // from elsewhere is left alone.
+    override fun onStopCollisionInteraction(aEntity: CollisionInteractionComponent) {
+        if (hasCollisionInteraction(aEntity)) {
+            mIsInteractionShown = false
+            val currentChallengeUI = UIStage.getInstance().getChallengeUIOpened()
+            if (currentChallengeUI != null && currentChallengeUI === mChallengeUI) {
+                UIStage.getInstance().closeChallengeUI()
+            }
+        }
+    }
+
+    override fun hasTouchInteraction(x: Float, y: Float): Boolean =
+        mIsInteractionShown &&
+            (mMarkShape!!.getBounds().contains(x, y) || getShapeInteraction()!!.getBounds().contains(x, y))
+
+    // Tapping the same challenge twice closes it; tapping another swaps panels.
+    override fun onTouchInteraction() {
+        val currentChallengeUI = UIStage.getInstance().getChallengeUIOpened()
+        if (currentChallengeUI != null) {
+            UIStage.getInstance().closeChallengeUI()
+            if (currentChallengeUI !== mChallengeUI) {
+                UIStage.getInstance().openChallengeUI(mChallengeUI)
+            }
+        } else {
+            UIStage.getInstance().openChallengeUI(mChallengeUI)
+        }
+    }
+
+    protected fun closeChallengeUI() {
+        val currentChallengeUI = UIStage.getInstance().getChallengeUIOpened()
+        if (currentChallengeUI != null && currentChallengeUI !== mChallengeUI) {
+            UIStage.getInstance().closeChallengeUI()
+        }
+    }
+
+    /************************ RENDERING *********************************/
+    override fun render(batch: Batch?) {
+        super.render(batch)
+        val transform = this.getComponent(TransformComponent::class.java)
+        val interactionRegion = mInteractionTextureRegion
+
+        if (mIsInteractionShown && interactionRegion != null) {
+            val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
+            val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+
+            val width = interactionRegion.regionWidth.toFloat()
+            val height = interactionRegion.regionHeight.toFloat()
+
+            //Allow for Offset
+            val originX = (widthFrame - width) / 2 * transform.scale //transform.originOffset.x;
+            val originY = heightFrame * transform.scale //transform.originOffset.y;
+
+            batch!!.draw(
+                interactionRegion,
+                transform.position.x + transform.originOffset.x,
+                transform.position.y + transform.originOffset.y,
+                originX, originY,
+                width, height,
+                transform.scale, transform.scale,
+                transform.angle
+            )
+        }
+    }
+
+    fun updateInteractionMarkShape() {
+        val markShape = mMarkShape ?: return
+
+        val transform = this.getComponent(TransformComponent::class.java)
+        val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
+        val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+
+        val interactionRegion = mInteractionTextureRegion ?: return
+        val width = interactionRegion.regionWidth.toFloat()
+        val height = interactionRegion.regionHeight.toFloat()
+
+        //Allow for Offset
+        val originX = (widthFrame - width) / 2 * transform.scale //transform.originOffset.x;
+        val originY = heightFrame * transform.scale //transform.originOffset.y;
+
+        markShape.getShape().set(0f, 0f, width, height)
+        markShape.setX(transform.position.x + transform.originOffset.x + originX)
+        markShape.setY(transform.position.y + transform.originOffset.y + originY)
+    }
+
+    override fun setPosition(x: Float, y: Float) {
+        super.setPosition(x, y)
+        updateInteractionMarkShape()
+    }
+
+    override fun setPosition(pos: Vector2) {
+        super.setPosition(pos)
+        updateInteractionMarkShape()
+    }
+
+    // The panel holds listeners on the UI stage; leaving the map has to let them go.
+    override fun destroy() {
+        mChallengeUI!!.release()
+        super.destroy()
+    }
+
+    companion object {
+        private const val KEY_STATE = "state"
+    }
+}

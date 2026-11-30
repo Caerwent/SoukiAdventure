@@ -1,0 +1,224 @@
+package com.souki.game.adventure.interactions
+
+import com.badlogic.gdx.graphics.g2d.Animation
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.maps.MapProperties
+import com.badlogic.gdx.math.Vector2
+import com.souki.game.adventure.MyGame
+import com.souki.game.adventure.audio.AudioManager
+import com.souki.game.adventure.box2d.PathHero
+import com.souki.game.adventure.effects.Effect
+import com.souki.game.adventure.effects.EffectFactory
+import com.souki.game.adventure.entity.components.CollisionInteractionComponent
+import com.souki.game.adventure.entity.components.CollisionObstacleComponent
+import com.souki.game.adventure.entity.components.TransformComponent
+import com.souki.game.adventure.events.EventDispatcher
+import com.souki.game.adventure.map.GameMap
+import com.souki.game.adventure.map.ItemInteraction
+import com.souki.game.adventure.map.MapTownPortalInfo
+import com.souki.game.adventure.persistence.Profile
+
+// The player's avatar. It walks the path the touch controller gives it (and stops the moment something
+// blocks it), picks up items by walking over them, and carries the town-portal state: which map the
+// player came from, and therefore where the portal sends them back.
+//
+// getPath()/setPath() keep their Java names — GameScreen reads getPath() and five move controllers plus
+// GameMap call setPath(); a property named `path` would put a second `getPath` on the class.
+class InteractionHero(
+    aDef: InteractionDef,
+    x: Float,
+    y: Float,
+    aMapping: InteractionMapping,
+    aProperties: MapProperties?,
+    aMap: GameMap?
+) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
+
+    var stateTime: Float = 0f // elapsed time
+
+    @JvmField
+    var mPortalInfo: MapTownPortalInfo? = null
+
+    @JvmField
+    var mPath: PathHero? = null
+
+    init {
+        mType = IInteraction.Type.HERO
+        initialize(x, y, aMapping)
+        mCollisionType = CollisionObstacleComponent.HERO
+    }
+
+    override fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable()
+
+    override fun setMovable(isMovable: Boolean) {
+        super.setMovable(isMovable)
+        // Stopping (a freeze, an obstacle, a frozen state) also drops the order to walk somewhere.
+        if (mPath != null && !isMovable()) {
+            setPath(null)
+        }
+    }
+
+    fun getPath(): PathHero? = mPath
+
+    fun setPath(p: PathHero?) {
+        mPath = p
+        if (mPath == null) {
+            setVelocity(0f, 0f)
+        } else {
+            mPath!!.reset()
+        }
+
+        stateTime = 0f
+    }
+
+    // Draws the hero's sprite at an arbitrary spot at half alpha — the shadow-like marker the touch
+    // controller shows where the player tapped. The alpha is restored, as the Java restored it.
+    fun renderShadowed(x: Float, y: Float, batch: Batch?) {
+        val transform = this.getComponent(TransformComponent::class.java)
+
+        val width = mCurrentFrame!!.regionWidth.toFloat()
+        val height = mCurrentFrame!!.regionHeight.toFloat()
+        //Allow for Offset
+        val originX = 0f //transform.originOffset.x;
+        val originY = 0f //transform.originOffset.y;
+        val color = batch!!.getColor()
+        val oldTrans = color.a
+        color.a *= 0.5f
+
+        batch.draw(
+            mCurrentFrame,
+            x + transform.originOffset.x, y + transform.originOffset.y,
+            originX, originY,
+            width, height,
+            transform.scale, transform.scale,
+            transform.angle
+        )
+        color.a = oldTrans
+    }
+
+    override fun update(dt: Float) {
+        super.update(dt)
+        val path = mPath
+        if (path != null) {
+            if (path.hasNextPoint()) {
+                val transform = this.getComponent(TransformComponent::class.java)
+                // float heroShapeHalfWidth = mMap.getPlayer().getHero().getShapeRendering().getWidth() / 2;
+                val pos2D = Vector2(transform.position.x /*+ heroShapeHalfWidth*/, transform.position.y)
+                val velocity = path.getVelocityForPosAndTime(pos2D, dt, mId)
+                setVelocity(velocity)
+
+                stateTime += dt
+            } else {
+                // Walking the whole path releases the PathHero's entity from the engine.
+                path.destroy()
+                mPath = null
+                setVelocity(0f, 0f)
+                stateTime = 0f
+            }
+        } else {
+            setVelocity(0f, 0f)
+            stateTime = 0f
+        }
+    }
+
+    /************************ PHYSICAL COLLISION *********************************/
+    override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
+        val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
+        if (ret) {
+            if ((aEntity.mType.toInt() and CollisionObstacleComponent.ITEM.toInt()) != 0) {
+                AudioManager.getInstance().onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
+
+                // `.item`: ItemInteraction is Kotlin, and its accessor is the generated getItem().
+                EventDispatcher.getInstance()
+                    .onItemFound((aEntity.mData as ItemInteraction).item)
+                // false: the item is not an obstacle, the walk must continue through it.
+                return false
+            } else if ((aEntity.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
+                ((aEntity.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0)
+            ) {
+                mPath?.let {
+                    it.destroy()
+                    mPath = null
+                    setVelocity(0f, 0f)
+                }
+                return true
+            }
+        }
+        return ret
+    }
+
+    override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean = false
+
+    override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {}
+
+    /************************ EFFECT *********************************/
+    // The town portal is one effect that outlives its own playback: when it stops, that is the moment
+    // the map change is asked for. Hence the local copy of the effect taken before the base class clears
+    // mEffectLaunched.
+    override fun stopLaunchedEffect() {
+        val stoppedEffect = mEffectLaunched
+        super.stopLaunchedEffect()
+
+        if (stoppedEffect != null && stoppedEffect.id == Effect.Type.PORTAL) {
+            // check if it is :
+            // - an arrival into the default map
+            // - a come back to the invoking map
+            // - an invocation into a map
+            // - an invocation into the default map
+            val portalInfo = mPortalInfo
+            if (portalInfo != null) {
+                if (portalInfo.originMap!!.compareTo(mMap!!.mapName) == 0) {
+                    // it's a come back to the invoking map
+                    mPortalInfo = null
+                    stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
+                } else if (stoppedEffect.getPlayMode() == Animation.PlayMode.REVERSED) {
+                    // it's an arrival into the default map
+                    stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
+                } else {
+                    // it's an invocation into the default map
+                    EventDispatcher.getInstance().onNewMapRequested(portalInfo.originMap, portalInfo)
+                }
+            } else {
+                // it's an invocation into a map
+                val newPortalInfo = MapTownPortalInfo()
+                newPortalInfo.originMap = mMap!!.mapName
+                newPortalInfo.x = getX()
+                newPortalInfo.y = getY()
+                mPortalInfo = newPortalInfo
+
+                val gameMode = Profile.getInstance().gameMode
+                if (gameMode == Profile.GAME_MODE.MODE_FINAL) {
+                    EventDispatcher.getInstance().onNewMapRequested(MyGame.FINAL_MAP, newPortalInfo)
+                } else if (gameMode == Profile.GAME_MODE.MODE_ENDED) {
+                    EventDispatcher.getInstance().onNewMapRequested(MyGame.ENDED_MAP, newPortalInfo)
+                } else {
+                    EventDispatcher.getInstance()
+                        .onNewMapRequested(MyGame.DEFAULT_MAP_NAME, newPortalInfo)
+                }
+            }
+        }
+    }
+
+    /**
+     * used to map associated to the default one
+     *
+     * @param aPortalInfo the portal info to be transfered in this map
+     */
+    fun setTownPortalInfo(aPortalInfo: MapTownPortalInfo?) {
+        mPortalInfo = aPortalInfo
+    }
+
+    fun getTownPortalInfo(): MapTownPortalInfo? = mPortalInfo
+
+    /**
+     * use it to launch a town portal arrival effect
+     *
+     * @param aPortalInfo the source town portal info
+     */
+    fun launchTownPortalArrivalEffect(aPortalInfo: MapTownPortalInfo?) {
+        mPortalInfo = aPortalInfo
+
+        val portalBackEffect = EffectFactory.getInstance().getEffect(Effect.Type.PORTAL)!!
+        portalBackEffect.setPlayMode(Animation.PlayMode.REVERSED)
+        launchEffect(portalBackEffect)
+    }
+}
