@@ -133,15 +133,14 @@ class InteractionChest(
         mIsOpen = true
         setState("OPEN")
 
-        val items = mChest!!.items
-        if (items != null) {
-            for (itemId in items) {
-                val foundItem = ItemFactory.getInstance()
-                    .getInventoryItem(Item.ItemTypeID.valueOf(itemId))
-                // mMap.getPlayer().onItemFound(item);
-                EventDispatcher.getInstance().onItemFound(foundItem)
-                AudioManager.getInstance().onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
-            }
+        // mChest!!.items!! : a chest id matching no entry of chest.json left the Java with a null chest
+        // and its for-loop over getItems() threw the NPE at this same point. Kept loud.
+        for (itemId in mChest!!.items!!) {
+            val foundItem = ItemFactory.getInstance()
+                .getInventoryItem(Item.ItemTypeID.valueOf(itemId))
+            // mMap.getPlayer().onItemFound(item);
+            EventDispatcher.getInstance().onItemFound(foundItem)
+            AudioManager.getInstance().onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
         }
 
         if (getPersistence() != IInteraction.Persistence.NONE) {

@@ -38,6 +38,7 @@ import com.souki.game.adventure.gui.challenge.ChallengeLaser
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.Profile
+import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.quests.Quest
 import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.quests.QuestTask
@@ -323,12 +324,15 @@ open class Interaction(
 
     // Both methods dereference getMap() with !! : the Java called getMap().getMapName() with no guard,
     // so an interaction without a map was an NPE there. getId()!! is the same case on the write side
-    // (putSessionDataForMapAndEntity does not take a null key, while the Java's null id reached a
-    // HashMap that accepts one — no interaction ever has a null id, mappings always carry one).
+    // (the session store does not take a null key, while the Java's null id reached a HashMap that
+    // accepts one — no interaction ever has a null id, mappings always carry one).
+    //
+    // These are the typed get/put rather than the Any-typed pair the Java callers still use: LIGHT is
+    // always a colour string, and the typed call says so.
     open fun restoreFromPersistence(aGameSession: GameSession) {
-        val lightColor = aGameSession.getSessionDataForMapAndEntity(
+        val lightColor = aGameSession.get<SessionValue.StringValue>(
             getMap()!!.mapName, getId(), "LIGHT"
-        ) as String?
+        )?.value
         if (lightColor != null) {
             initLight(lightColor)
         }
@@ -337,8 +341,9 @@ open class Interaction(
     open fun saveInPersistence(aGameSession: GameSession): GameSession {
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            aGameSession.putSessionDataForMapAndEntity(
-                getMap()!!.mapName, getId()!!, "LIGHT", lightComponent.color.toString()
+            aGameSession.put(
+                getMap()!!.mapName, getId()!!, "LIGHT",
+                SessionValue.StringValue(lightComponent.color.toString())
             )
         }
         return aGameSession

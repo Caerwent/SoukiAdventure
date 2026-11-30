@@ -13,11 +13,13 @@ import kotlinx.serialization.encoding.Encoder
 //
 // Persisted inside Profile, so it does survive a restart; the "session" name is historical.
 //
-// The public API deliberately still speaks Any, because all 24 call sites are Java and move to the
-// typed get/put only in a later wave. What changed is the storage. Values used to be kept as raw
-// Objects and com.badlogic.gdx.utils.Json preserved their runtime type by writing the JVM class name
-// and calling Class.forName on the way back. kotlinx.serialization cannot serialise an Any, so values
-// cross the boundary through the closed SessionValue hierarchy and come back as they went in.
+// The public API deliberately still speaks Any, because the 24 remaining call sites are the Java
+// challenge panels of gui/challenge/ and move to the typed get/put with their own wave. What changed is
+// the storage. Values used to be kept as raw Objects and com.badlogic.gdx.utils.Json preserved their
+// runtime type by writing the JVM class name and calling Class.forName on the way back.
+// kotlinx.serialization cannot serialise an Any, so values cross the boundary through the closed
+// SessionValue hierarchy and come back as they went in. The 13 call sites of wave 6c (interactions and
+// monsters) already use the typed pair below.
 @Serializable
 class GameSession {
 
@@ -55,12 +57,11 @@ class GameSession {
         return sessionData[aMapId]?.get(aEntity)?.get(aKey)
     }
 
-    // InteractionActivator and InteractionTrigger store `mCurrentState`, which is an InteractionState
-    // rather than one of the kinds the rest of the code stores, and then read it back with `(String)`.
-    // Under gdx that pairing could not have worked either: the leaf was written as a nested object
-    // keyed by its class name, and the cast on read would have thrown ClassCastException and aborted
-    // the whole profile load. Storing its text keeps the value readable instead of crashing; both call
-    // sites pass the state name explicitly from the wave that converts them.
+    // A value of a type the game has never stored: gdx would have written it and read it back as
+    // whatever it was, but the set of kinds is closed now, so it is logged and stored as its text rather
+    // than dropped. The two call sites the plan flagged as broken — InteractionActivator and
+    // InteractionTrigger, which wrote the InteractionState object where every other caller writes a
+    // String, then read it with `(String)` — now pass the state name and no longer reach this path.
     private fun unexpectedValue(aMapId: String, aEntity: String, aKey: String, aValue: Any?): SessionValue {
         Gdx.app?.log(TAG, "Unexpected session value for $aMapId/$aEntity/$aKey: $aValue")
         return SessionValue.StringValue(aValue.toString())
