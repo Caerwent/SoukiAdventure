@@ -43,7 +43,9 @@ class InteractionPortal(
 
     protected var mTargetMapId: String? = null
     protected var mIsDefaultStart: Boolean = false
-    var mIsActivated: Boolean = false
+    // private + the isActivated()/setActivated() names kept: GameMap drives the portal through those
+    // accessors (it was a package-private *field* in the Java, but no caller outside reads it directly).
+    private var mIsActivated: Boolean = false
     protected var mActivatedByQuestId: String? = null
     protected var mQuestId: String? = null
     protected var mActivatedByItem: String? = null

@@ -33,13 +33,16 @@ class InteractionHero(
     aMap: GameMap?
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
-    var stateTime: Float = 0f // elapsed time
+    // private: `protected float stateTime` in the Java, read and written only here (the move controllers
+    // and GameScreen never touched it).
+    private var stateTime: Float = 0f // elapsed time
 
-    @JvmField
-    var mPortalInfo: MapTownPortalInfo? = null
+    // private, and no @JvmField any more: these were package-private fields in the Java, and with the
+    // subclasses now Kotlin nothing outside this class touches them — GameScreen reads the path through
+    // getPath(), GameMap and the move controllers go through setPath()/setTownPortalInfo().
+    private var mPortalInfo: MapTownPortalInfo? = null
 
-    @JvmField
-    var mPath: PathHero? = null
+    private var mPath: PathHero? = null
 
     init {
         mType = IInteraction.Type.HERO

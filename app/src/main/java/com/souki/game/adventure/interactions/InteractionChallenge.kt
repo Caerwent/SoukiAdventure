@@ -34,8 +34,9 @@ class InteractionChallenge(
 
     // Declared before the init block: initialize() below, which the base constructor also reaches,
     // assigns mChallengeType and mZindex.
-    @JvmField
-    var mChallengeUI: ChallengeUI? = null
+    // protected, not public: every reader is inside this class now that the 22 subclasses of
+    // Interaction are Kotlin. The ChallengeUI instances the challenges hold are their own fields.
+    protected var mChallengeUI: ChallengeUI? = null
 
     protected var mChallengeType: String? = null
 

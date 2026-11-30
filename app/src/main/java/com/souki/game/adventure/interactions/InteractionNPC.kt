@@ -32,8 +32,10 @@ class InteractionNPC(
     aMap: GameMap?
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap) {
 
-    @JvmField
-    var mDialogId: String? = null
+    // The Java field was public and DialogTable read it; every caller is inside this class now, and
+    // getDialogId()/setDialogId() are what QuestManager and the challenges use. @JvmField is dropped with
+    // the last Java reader gone — the field is private and kotlinx cannot see it either way.
+    private var mDialogId: String? = null
 
     protected var mQuestId: String? = null
 

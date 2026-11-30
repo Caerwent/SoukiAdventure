@@ -54,16 +54,18 @@ import com.souki.game.adventure.quests.QuestTask
 //
 // // CONVERTED AS A BASE CLASS — see the notes below before touching a signature.
 //
-// Why the protected members are @JvmField fields rather than Kotlin properties: the 22 subclasses are
-// still Java (wave 6c) and *assign* several of them — `mType = Type.CHEST`,
-// `mCollisionType = CollisionObstacleComponent.HERO`, `mShapeCollision = new CircleShape()`,
-// `mCurrentState = getState(state)`, `mCollisionHeightFactor = 1`, `mInteractionBorderSize = 0`.
-// From Java, a protected Kotlin property is only reachable through its private backing field, so a
-// property would make all of those assignments stop compiling. The names keep the Java `m` prefix for
-// the same reason: the subclasses read them by that name.
+// Why the protected members stayed @JvmField fields rather than becoming Kotlin properties: they were
+// converted in wave 6b, when the 22 subclasses were still Java and *assigned* several of them —
+// `mType = Type.CHEST`, `mCollisionType = CollisionObstacleComponent.HERO`,
+// `mShapeCollision = new CircleShape()`, `mCurrentState = getState(state)`,
+// `mCollisionHeightFactor = 1`, `mInteractionBorderSize = 0`. From Java a protected Kotlin property is
+// only reachable through its private backing field, so a property would have stopped all of those
+// compiling. Wave 6c converted every one of those subclasses to Kotlin, so the constraint is gone — but
+// the fields are left as they are: the `m` names are what the (now Kotlin) subclasses read, and a
+// wholesale rename of the base class's protected API is wave 9 work, not a translation.
 //
 // The same rule is why getX/getY/getId/getType/getPersistence/getAtlasFilename/getState/… stay
-// functions: they override IInteraction or are called as methods by the Java subclasses, and a Kotlin
+// functions: they override IInteraction or are called as methods by the subclasses, and a Kotlin
 // property named after one of them would put two members with the same JVM name on the class.
 //
 // The constructor does real work (it registers the entity on the engine and builds its shapes), so it

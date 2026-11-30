@@ -120,13 +120,18 @@ class InteractionMonsterFireball(
     // The generator that fired it is transparent, but only while it has not exploded: a fireball passes
     // its launcher and hits everything else.
     // Not an override: Interaction declares no such method, as in the Java (no @Override there).
+    @Suppress("StringEquality")
     fun hasCollisionObstacle(aEntity: CollisionObstacleComponent): Boolean {
         if ((aEntity.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
             (aEntity.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0
         ) {
             val handler = aEntity.mHandler
+            // !== deliberately, not !=: the Java compared the state name with `!=`, i.e. by *reference*
+            // against the STATE_EXPLODE literal. The name comes from the JSON and is never that interned
+            // object, so the Java test was always true and a fireball always passed through its launcher.
+            // Reproduced rather than "fixed" — same debt as the ShapeUtils translations of wave 5.
             if (handler is InteractionMonsterFireballGenerator &&
-                handler.getCurrentState()!!.name != InteractionState.STATE_EXPLODE
+                handler.getCurrentState()!!.name !== InteractionState.STATE_EXPLODE
             ) {
                 return false
             }
