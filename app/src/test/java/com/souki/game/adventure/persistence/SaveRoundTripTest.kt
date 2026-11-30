@@ -103,8 +103,8 @@ class SaveRoundTripTest {
     fun theSaveUsesReadableNestedObjectsNotClassNames() {
         // The old format wrote "t": "int[][]" and resolved it with Class.forName. The new one must not.
         val profile = Profile().apply {
-            persistentGameSession.putSessionDataForMapAndEntity("forest1", "puzzle1", "state", "IDLE")
-            persistentGameSession.putSessionDataForMapAndEntity("forest1", "puzzle1", "solved", true)
+            persistentGameSession.put("forest1", "puzzle1", "state", SessionValue.StringValue("IDLE"))
+            persistentGameSession.put("forest1", "puzzle1", "solved", SessionValue.BoolValue(true))
         }
 
         val encoded = json.encodeToString(Profile.serializer(), profile)
@@ -115,9 +115,22 @@ class SaveRoundTripTest {
         assertTrue("the old value tag leaked into the format: $encoded", !encoded.contains("int[][]"))
 
         val restored = roundTrip(profile)
-        assertEquals("IDLE", restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "state"))
-        assertEquals(true, restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "solved"))
+        // Typed reads now that every caller speaks SessionValue: the String? and Boolean? the old Any API
+        // handed back would have needed a cast here, and a wrong expectation would only fail at runtime.
+        assertEquals(
+            "IDLE",
+            restored.persistentGameSession
+                .get<SessionValue.StringValue>("forest1", "puzzle1", "state")?.value,
+        )
+        assertEquals(
+            true,
+            restored.persistentGameSession
+                .get<SessionValue.BoolValue>("forest1", "puzzle1", "solved")?.value,
+        )
         // A key never stored must stay distinguishable from one stored as null.
-        assertNull(restored.persistentGameSession.getSessionDataForMapAndEntity("forest1", "puzzle1", "absent"))
+        assertNull(
+            restored.persistentGameSession
+                .get<SessionValue.StringValue>("forest1", "puzzle1", "absent")?.value,
+        )
     }
 }

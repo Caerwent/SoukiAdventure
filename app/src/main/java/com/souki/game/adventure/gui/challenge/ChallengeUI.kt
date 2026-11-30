@@ -50,22 +50,21 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
     @Suppress("unused")
     protected var mTable: Table? = null
 
-    protected lateinit var mClose: Image
+    private lateinit var mClose: Image
 
-    // @JvmField with the Java names, exactly as the wave 6b rule for a converted base class: the six
-    // panels still written in Java *read and assign* these two (mContent is their layout root, and every
-    // one of them calls mInteractionChallenge.getMap()/getId()/setState()). A Kotlin property would put
-    // both behind private backing fields that Java cannot reach. They become plain properties in packet 4,
-    // when those six are Kotlin.
-    // Initialised at the declaration rather than lateinit: @JvmField cannot apply to a lateinit
-    // property, and the field has to exist before the createView() call at the end of init below.
-    @JvmField
+    // Plain protected properties: the @JvmField these carried through packet 3 existed only because the
+    // six panels used to *assign* them from Java (wave 6b's rule for a converted base class). All seven
+    // subclasses are Kotlin now, so a protected property reaches them and the backing-field restriction is
+    // lifted — same release the Interaction base class got at the end of wave 6c.
+    //
+    // mContent is assigned at the declaration rather than with lateinit, and before the createView() call
+    // at the end of init below, because the overrides read it while building their own layout.
     protected var mContent = Table()
 
-    @JvmField
     protected var mInteractionChallenge: InteractionChallenge? = null
 
-    protected var mSizeInvalid = true
+    // Private: only layout() reads and clears the guard, no override touches it.
+    private var mSizeInvalid = true
 
     init {
         mClose = Image(GenericUI.getInstance().getTextureAtlas().findRegion("checkbox_cross"))
@@ -83,12 +82,11 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
         createView()
     }
 
-    // HashMap and not Map: the six Java subclasses override setProperties with a raw `HashMap` parameter,
-    // and the base hook has to keep the same erased JVM signature or they stop overriding it. The caller
-    // is InteractionChallenge, whose mProperties is already a HashMap produced by PropertiesMapSerializer.
+    // Map<String, Any?>: what PropertiesMapSerializer produces and what InteractionChallenge.mProperties
+    // already is. The panels override setProperties with the same type now that they are Kotlin.
     fun setInteractionChallenge(
         aInteractionChallenge: InteractionChallenge?,
-        aProperties: HashMap<String, Any?>?,
+        aProperties: Map<String, Any?>?,
     ) {
         mInteractionChallenge = aInteractionChallenge
         setProperties(aProperties)
@@ -108,7 +106,7 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
         mInteractionChallenge?.saveInPersistence()
     }
 
-    protected open fun setProperties(aProperties: HashMap<String, Any?>?) = Unit
+    protected open fun setProperties(aProperties: Map<String, Any?>?) = Unit
 
     protected open fun createDragAndDropTarget(aDragAndDrop: DragAndDrop?) = Unit
 
@@ -136,7 +134,10 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
         }
     }
 
-    open fun restoreFromPersistence(aGameSession: GameSession?) = Unit
+    // Non-null GameSession on both hooks: the only caller is InteractionChallenge, which passes
+    // Profile.persistentGameSession or GameSession.getInstance(), and every override dereferenced it
+    // without a test.
+    open fun restoreFromPersistence(aGameSession: GameSession) = Unit
 
     open fun saveInPersistence(aGameSession: GameSession): GameSession = aGameSession
 

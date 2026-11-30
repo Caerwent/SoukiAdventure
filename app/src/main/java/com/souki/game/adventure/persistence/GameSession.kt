@@ -1,6 +1,5 @@
 package com.souki.game.adventure.persistence
 
-import com.badlogic.gdx.Gdx
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -13,13 +12,12 @@ import kotlinx.serialization.encoding.Encoder
 //
 // Persisted inside Profile, so it does survive a restart; the "session" name is historical.
 //
-// The public API deliberately still speaks Any, because the 24 remaining call sites are the Java
-// challenge panels of gui/challenge/ and move to the typed get/put with their own wave. What changed is
-// the storage. Values used to be kept as raw Objects and com.badlogic.gdx.utils.Json preserved their
-// runtime type by writing the JVM class name and calling Class.forName on the way back.
-// kotlinx.serialization cannot serialise an Any, so values cross the boundary through the closed
-// SessionValue hierarchy and come back as they went in. The 13 call sites of wave 6c (interactions and
-// monsters) already use the typed pair below.
+// Values used to be kept as raw Objects and com.badlogic.gdx.utils.Json preserved their runtime type by
+// writing the JVM class name and calling Class.forName on the way back. kotlinx.serialization cannot
+// serialise an Any, so values cross the boundary through the closed SessionValue hierarchy and come back
+// as they went in. The old Any-typed get/put pair survived the serialization switch only while the Java
+// challenge panels of gui/challenge/ still cast their reads ((Boolean), (Integer), (int[][])); wave 7
+// converted all of them to the typed pair below and the Any API is gone.
 @Serializable
 class GameSession {
 
@@ -27,20 +25,9 @@ class GameSession {
     @Serializable(with = SessionDataSerializer::class)
     var sessionData: MutableMap<String, MutableMap<String, MutableMap<String, SessionValue>>> = mutableMapOf()
 
-    fun getSessionDataForMapAndEntity(aMapId: String?, aEntity: String?, aKey: String?): Any? {
-        val value = rawSessionValue(aMapId, aEntity, aKey) ?: return null
-        return value.toJavaValue()
-    }
-
-    fun putSessionDataForMapAndEntity(aMapId: String, aEntity: String, aKey: String, aValue: Any?) {
-        put(aMapId, aEntity, aKey, aValue.toSessionValue()
-            ?: unexpectedValue(aMapId, aEntity, aKey, aValue))
-    }
-
-    // The typed pair, for the Kotlin call sites of wave 6c. They replace the `(Boolean)` / `(String)` /
-    // `(int[][])` casts the Java callers still need: a wrong expectation becomes a compile error here
-    // instead of a ClassCastException at map load. Both accept null keys the way the Any versions always
-    // did, so a caller whose map or id happens to be null gets null back rather than an exception.
+    // The typed pair, and now the only one. A wrong expectation is a compile error here instead of a
+    // ClassCastException at map load. get accepts null keys, the way the old Any reader always did, so a
+    // caller whose map or id happens to be null gets null back rather than an exception.
     inline fun <reified T : SessionValue> get(aMapId: String?, aEntity: String?, aKey: String?): T? =
         rawSessionValue(aMapId, aEntity, aKey) as? T
 
@@ -57,19 +44,7 @@ class GameSession {
         return sessionData[aMapId]?.get(aEntity)?.get(aKey)
     }
 
-    // A value of a type the game has never stored: gdx would have written it and read it back as
-    // whatever it was, but the set of kinds is closed now, so it is logged and stored as its text rather
-    // than dropped. The two call sites the plan flagged as broken — InteractionActivator and
-    // InteractionTrigger, which wrote the InteractionState object where every other caller writes a
-    // String, then read it with `(String)` — now pass the state name and no longer reach this path.
-    private fun unexpectedValue(aMapId: String, aEntity: String, aKey: String, aValue: Any?): SessionValue {
-        Gdx.app?.log(TAG, "Unexpected session value for $aMapId/$aEntity/$aKey: $aValue")
-        return SessionValue.StringValue(aValue.toString())
-    }
-
     companion object {
-
-        private const val TAG = "GameSession"
 
         private var sSession: GameSession? = null
 
@@ -95,7 +70,7 @@ class GameSession {
 private object SessionDataSerializer :
     KSerializer<MutableMap<String, MutableMap<String, MutableMap<String, SessionValue>>>> {
 
-    // Mutable, because the maps inside it are read-modified in place by putSessionDataForMapAndEntity.
+    // Mutable, because the maps inside it are read-modified in place by put.
     private val delegate = MapSerializer(
         String.serializer(),
         MapSerializer(
