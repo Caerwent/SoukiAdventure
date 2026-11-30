@@ -171,9 +171,9 @@ class Effect {
         return mAnimation?.getKeyFrame(aTime, true)
     }
 
-    // Keeps the Java name getIcon(): EffectsPanel, MainHUD and MiniEffects call it in Java and take a
-    // TextureRegion, while the serialized field of the same name is the String key. The property cannot
-    // be `val icon: TextureRegion? get() = …` — that would collide with the String field on the JVM.
+    // Keeps the Java name getIcon(): the serialized field of the same name is the String key, so a
+    // `val icon: TextureRegion? get() = …` would collide with it on the JVM regardless of who calls it.
+    // EffectsPanel, MainHUD and MiniEffects (Kotlin since wave 7) still call it under this name.
     fun getIcon(): TextureRegion? =
         GenericUI.getInstance().getTextureAtlas().findRegion(icon)
 

@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 // InteractionActionTypeSerializer used to hand-write, and the reason that bridge existed (a Java class
 // has no generated serializer for the plugin to find). The bridge is deleted with this conversion.
 //
-// @JvmField: Interaction (still Java) reads action.type, action.value and action.stopPropagation
+// @JvmField: Interaction reads action.type, action.value and action.stopPropagation
 // directly. stopPropagation is only ever set by mines5_1_interactions_mapping.json data.
 @Serializable
 class InteractionActionType {

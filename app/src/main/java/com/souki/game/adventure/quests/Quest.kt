@@ -13,8 +13,9 @@ import kotlinx.serialization.Transient
 //
 // The Java class kept these protected behind getters and gdx filled the fields by name, so the getters
 // were the only way in. The Kotlin properties take the JSON names — title, desc, id, tasks… — which makes
-// the compiler generate getTitle()/getTasks()/getItemsReward()… for the Java callers (MainMenuScreen,
-// MainHUD, Interaction, GameMap) while Profile.kt keeps reading `aQuest.tasks` as a property. No getter
+// the compiler generate getTitle()/getTasks()/getItemsReward()… for the callers that were Java when this
+// was converted (MainMenuScreen, MainHUD — Kotlin since wave 7 — Interaction, GameMap) while Profile.kt
+// keeps reading `aQuest.tasks` as a property. No getter
 // is written by hand for a field that carries its JSON name: gdx resolved a JSON key against the field
 // name, so a field named mTitle next to a getTitle() loaded null without any error. See Chest.
 //
@@ -26,8 +27,10 @@ import kotlinx.serialization.Transient
 // mIsActivated and mIsCompleted are runtime progress, never in the files, so they are @Transient with a
 // default and keep their isActivated()/setActivated()/isCompleted()/setCompleted() names for Java.
 //
-// tasks is an ArrayList because MainMenuScreen does `for (QuestTask task : quest.getTasks())` and
-// QuestManager iterates it as a java.util.ArrayList; MutableList would erase to java.util.List.
+// tasks is an ArrayList because MainMenuScreen iterated `quest.getTasks()` as a java.util.ArrayList and
+// QuestManager does the same. MainMenuScreen is Kotlin since wave 7, so ArrayList is no longer required
+// by a Java caller — it stays because kotlinx has a dedicated ArrayListSerializer for it and switching
+// types would touch the save format for no gain.
 @Serializable
 class Quest {
 

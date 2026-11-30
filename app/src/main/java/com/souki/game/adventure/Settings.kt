@@ -4,10 +4,11 @@ import kotlinx.serialization.Serializable
 
 // Player preferences, persisted as settings.json.
 //
-// The four settings stay real fields (@JvmField) rather than Kotlin properties: they are read and
-// written as fields all over the Java side (`getSettings().musicActivated = value`, in AudioManager,
-// GameMap, SettingsScreen, AboutScreen and AssetsUtility), and a property would replace them with
-// accessors and rewrite every one of those call sites.
+// The four settings stay real fields (@JvmField). They were read and written as fields all over the Java
+// side; wave 7 turned SettingsScreen and AboutScreen into Kotlin, which reaches them through the
+// generated accessors either way, and the one caller that still needs them as real fields is
+// AssetsUtility.java (`getSettings().language = locale.getLanguage()`). Dropping the annotation is wave
+// 9's, and has to keep that assignment compiling.
 //
 // The names are unchanged from the old gdx format on purpose; this file is the one save the app
 // re-reads after an upgrade, and Settings is small enough to be worth keeping compatible.

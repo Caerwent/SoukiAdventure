@@ -16,9 +16,10 @@ import com.souki.game.adventure.quests.QuestTask
 // property named after the accessor keeps every Java caller compiling untouched. `locationProfile`
 // follows the same rule, matching getLocationProfile()/setLocationProfile().
 //
-// The collection properties stay ArrayList rather than MutableList on purpose: eight Java callers read
-// them into a declared ArrayList<String> / ArrayList<Effect.Type>, and kotlinx has a dedicated
-// ArrayListSerializer for exactly this type.
+// The collection properties stay ArrayList rather than MutableList on purpose. The Java callers that used
+// to read them into a declared ArrayList are gone with wave 7 except one that still needs it: MyGame.java
+// does `Profile.getInstance().getAvailableEffects().add(...)`, and MutableList erases to java.util.List,
+// which has no add. kotlinx has a dedicated ArrayListSerializer for exactly this type.
 @Serializable
 class Profile {
 

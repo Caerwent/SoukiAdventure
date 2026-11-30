@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 // The template of one kind of interaction, read from data/interactions/<template>.json by
 // InteractionFactory. One instance is shared by every interaction of that kind on a map.
 //
-// Every field is @JvmField: Interaction (still Java) reads them directly — mDef.isRendable,
+// Every field stayed @JvmField because Interaction read them directly — mDef.isRendable,
 // mDef.atlas, mDef.states, aDef.persistence, aDef.eventsAction — and a Kotlin property would hide
 // them behind accessors those call sites cannot see. kotlinx reads the field itself.
 //

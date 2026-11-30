@@ -24,6 +24,12 @@ import kotlinx.serialization.Transient
 // carries a string, so making it an enum would change what the JSON has to say. EventType is left
 // unannotated — kotlinx writes enums by name, which is what gdx did.
 //
+// @JvmOverloads used to be what put the four Java constructors back for the eight sites that wrote the
+// three-argument form. Wave 7 took the last of them (DialogTable, ChallengeUI), and no .java file
+// mentions this class any more, so the annotation — like the @JvmField on the fields below — is no longer
+// load-bearing. Both stay until wave 9, where dropping them needs a re-check that kotlinx still writes
+// the same keys without the fields being real Java fields.
+//
 // isPersistent and isVolatile are quoted in most of the data ("isPersistent": "true" in template.json
 // — where it is an unknown key for InteractionDef, but "isPersistent":"true" on an outputEvents entry
 // in caves1_interactions_mapping.json — and "isVolatile": "true" in village_interactions_mapping.json)
@@ -31,9 +37,6 @@ import kotlinx.serialization.Transient
 // mines5_4). FlexBooleanSerializer takes both; a plain Boolean would throw on the quoted ones.
 // isNotValue is bare in 19 files and quoted in 2 ("isNotValue": "true",
 // elves_forest2_interactions_mapping.json), so it too takes the Flex serializer.
-// @JvmOverloads is what puts the four Java constructors back. Without it Kotlin emits only the
-// all-arguments form plus a no-arg one, and the eight call sites that write `new InteractionEvent(a, b,
-// c)` — Interaction, InteractionFollowPath, DialogTable, ChallengeUI, PathMap — stop compiling.
 @Serializable
 class InteractionEvent @JvmOverloads constructor(
 

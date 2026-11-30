@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 // The contents of one treasure chest, keyed by the object name in the map (data/items/chest.json).
 //
 // The Java class kept these as private fields behind getters, and gdx filled the fields by name, so the
-// getters were the only way in. InteractionChest is still Java and still calls getId() / getItems().
+// getters were the only way in. InteractionChest is Kotlin now (wave 6c) and reads `chest.id` / 
+// `chest.items`, which is the same access through the accessors Kotlin generates for these properties.
 //
 // Naming a Kotlin property "id" makes the compiler generate getId()/setId() for it, which is exactly the
 // signature those callers want — so the property takes the JSON name and no getter is written by hand.

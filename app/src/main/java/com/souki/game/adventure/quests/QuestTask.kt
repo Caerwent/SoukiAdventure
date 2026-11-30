@@ -12,8 +12,9 @@ import kotlinx.serialization.Transient
 // The Java class kept everything protected behind getters, and gdx filled the *fields* by name, so the
 // getters were the only way in. Naming a Kotlin property after the JSON key makes the compiler generate
 // getId()/getType()/getTargetId()/getValue()/getRequiredCompletedTask() and setId()/setCompleted(), which
-// is exactly the signature QuestManager (now Kotlin) and MainMenuScreen (still Java) already called —
-// so no getter is written by hand, and none should be added.
+// is exactly the signature QuestManager and MainMenuScreen already called from Java — both are Kotlin
+// now, so the accessors stay for readability only, not for compatibility. No getter is written by hand,
+// and none should be added.
 //
 // mIsCompleted is a runtime flag: the files carry no such key, so it is @Transient with a default. It
 // is exposed as the property `isCompleted` with its isCompleted()/setCompleted() accessors kept under
