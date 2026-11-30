@@ -1,6 +1,5 @@
 package com.souki.game.adventure.interactions
 
-import com.souki.game.adventure.serialization.InteractionActionTypeSerializer
 import kotlinx.serialization.Serializable
 
 /**
@@ -29,8 +28,6 @@ class InteractionQuestAction {
     @JvmField
     var questState: QuestState? = null
 
-    // Still a Java class, hence the explicit serializer (see InteractionEventAction).
     @JvmField
-    @Serializable(with = InteractionActionTypeSerializer::class)
     var action: InteractionActionType? = null
 }

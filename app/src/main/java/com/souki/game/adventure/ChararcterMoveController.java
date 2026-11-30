@@ -72,7 +72,9 @@ public class ChararcterMoveController extends InputAdapter {
             mPathSpotPoint.set(mPathSpot.x, mPathSpot.y);
             Vector2 intersection = new Vector2();
 
-            Array<Shape> collisions = mMap.getBodiesCollision();
+            // Shape<?>: GameMap is Kotlin now, and its Array<Shape<*>> does not assign to a raw
+            // Array<Shape>.
+            Array<Shape<?>> collisions = mMap.getBodiesCollision();
             //Gdx.app.debug("DEBUG", "mTouchSpot=(" + mTouchSpot.x + "," + mTouchSpot.y + ") w="+mTouchSpot.getWidth());
             //Gdx.app.debug("DEBUG", "mPathSpot=(" + mPathSpot.x + "," + mPathSpot.y + ") w="+mPathSpot.getWidth());
             if (collisions != null && collisions.size > 0) {

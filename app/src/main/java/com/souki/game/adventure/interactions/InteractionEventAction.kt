@@ -1,6 +1,5 @@
 package com.souki.game.adventure.interactions
 
-import com.souki.game.adventure.serialization.InteractionActionTypeSerializer
 import kotlinx.serialization.Serializable
 
 /**
@@ -14,11 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 class InteractionEventAction {
 
-    // InteractionActionType is still a Java class, so there is no generated serializer for the plugin to
-    // find; InteractionActionTypeSerializer reads it by field name, as gdx did. Delete the annotation
-    // when that class becomes Kotlin.
     @JvmField
-    @Serializable(with = InteractionActionTypeSerializer::class)
     var action: InteractionActionType? = null
 
     @JvmField

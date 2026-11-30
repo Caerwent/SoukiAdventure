@@ -148,7 +148,10 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
             if (quests[i].isActivated() && !quests[i].isCompleted()) {
                 for (task in quests[i].tasks!!) {
                     if (!task.isCompleted()) {
-                        if (task.targetId != null && task.targetId == aNPC?.id) {
+                        // getId() and not `.id`: Interaction is Kotlin now, and a hand-written getId()
+                        // in a Kotlin class is a plain function — the synthetic property syntax only
+                        // exists for Java getters.
+                        if (task.targetId != null && task.targetId == aNPC?.getId()) {
                             if (task.type == QuestTask.TypeTask.RETURN_ITEM) {
                                 // check items not already be found before talking with npj
                                 checkItemFoundTask(quests[i])
