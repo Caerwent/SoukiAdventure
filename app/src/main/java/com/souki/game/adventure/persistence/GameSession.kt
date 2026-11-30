@@ -26,17 +26,33 @@ class GameSession {
     var sessionData: MutableMap<String, MutableMap<String, MutableMap<String, SessionValue>>> = mutableMapOf()
 
     fun getSessionDataForMapAndEntity(aMapId: String?, aEntity: String?, aKey: String?): Any? {
-        if (aMapId == null || aEntity == null || aKey == null) return null
-        val value = sessionData[aMapId]?.get(aEntity)?.get(aKey) ?: return null
+        val value = rawSessionValue(aMapId, aEntity, aKey) ?: return null
         return value.toJavaValue()
     }
 
     fun putSessionDataForMapAndEntity(aMapId: String, aEntity: String, aKey: String, aValue: Any?) {
-        val entityData = sessionData.getOrPut(aMapId) { mutableMapOf() }.getOrPut(aEntity) { mutableMapOf() }
+        put(aMapId, aEntity, aKey, aValue.toSessionValue()
+            ?: unexpectedValue(aMapId, aEntity, aKey, aValue))
+    }
 
-        val stored = aValue.toSessionValue()
-            ?: unexpectedValue(aMapId, aEntity, aKey, aValue)
-        entityData[aKey] = stored
+    // The typed pair, for the Kotlin call sites of wave 6c. They replace the `(Boolean)` / `(String)` /
+    // `(int[][])` casts the Java callers still need: a wrong expectation becomes a compile error here
+    // instead of a ClassCastException at map load. Both accept null keys the way the Any versions always
+    // did, so a caller whose map or id happens to be null gets null back rather than an exception.
+    inline fun <reified T : SessionValue> get(aMapId: String?, aEntity: String?, aKey: String?): T? =
+        rawSessionValue(aMapId, aEntity, aKey) as? T
+
+    fun put(aMapId: String, aEntity: String, aKey: String, aValue: SessionValue?) {
+        sessionData.getOrPut(aMapId) { mutableMapOf() }
+            .getOrPut(aEntity) { mutableMapOf() }[aKey] = aValue ?: SessionValue.NullValue
+    }
+
+    // The leaf as stored, or null when any key is missing — the one reading shared by the Any and the
+    // typed accessor. @PublishedApi because the typed get is inline.
+    @PublishedApi
+    internal fun rawSessionValue(aMapId: String?, aEntity: String?, aKey: String?): SessionValue? {
+        if (aMapId == null || aEntity == null || aKey == null) return null
+        return sessionData[aMapId]?.get(aEntity)?.get(aKey)
     }
 
     // InteractionActivator and InteractionTrigger store `mCurrentState`, which is an InteractionState
