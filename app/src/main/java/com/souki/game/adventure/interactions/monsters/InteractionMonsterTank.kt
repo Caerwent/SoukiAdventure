@@ -52,9 +52,9 @@ class InteractionMonsterTank(
         mPos2D = Vector2()
         mTmpPosTarget = Vector2()
         mSpeedFactor = 1f
-        mInteractionBorderSize = 0f
-        if (mProperties.containsKey("speedFactor")) {
-            mSpeedFactor = java.lang.Float.valueOf(mProperties["speedFactor"] as String)
+        interactionBorderSize = 0f
+        if (properties.containsKey("speedFactor")) {
+            mSpeedFactor = java.lang.Float.valueOf(properties["speedFactor"] as String)
         }
         initialize(x, y, aMapping)
 
@@ -69,11 +69,11 @@ class InteractionMonsterTank(
             val map = mMap
             val hero = map?.getPlayer()?.getHero()
             val heroShapeInteraction = hero?.getShapeInteraction()
-            val shapeInteraction = mShapeInteraction
-            if (hero != null && heroShapeInteraction != null && shapeInteraction != null) {
+            val interactionShape = mShapeInteraction
+            if (hero != null && heroShapeInteraction != null && interactionShape != null) {
                 val target = hero.getPosition()
                 val rectTarget: Rectangle = heroShapeInteraction.getBounds()
-                val bounds: Rectangle = shapeInteraction.getBounds()
+                val bounds: Rectangle = interactionShape.getBounds()
                 val transform = this.getComponent(TransformComponent::class.java)
                 mPos2D.set(transform.position.x, transform.position.y)
 
@@ -152,11 +152,11 @@ class InteractionMonsterTank(
                     setState(InteractionState.STATE_EXPLODE)
                     // The effect is built here rather than loaded: a tank always applies the same wave,
                     // for as long as its explode state plays.
-                    val effectAction = Effect()
-                    effectAction.id = Effect.Type.WAVE
-                    effectAction.targetDuration = 5f
-                    effectAction.targetState = InteractionState.STATE_EXPLODE
-                    mEffectAction = effectAction
+                    val waveEffect = Effect()
+                    waveEffect.id = Effect.Type.WAVE
+                    waveEffect.targetDuration = 5f
+                    waveEffect.targetState = InteractionState.STATE_EXPLODE
+                    effectAction = waveEffect
                 }
                 return true
             }

@@ -33,9 +33,12 @@ class InteractionHero(
     aMap: GameMap?
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
-    // private: `protected float stateTime` in the Java, read and written only here (the move controllers
-    // and GameScreen never touched it).
-    private var stateTime: Float = 0f // elapsed time
+    // `protected float stateTime` in the Java, read and written only here (the move controllers and
+    // GameScreen never touched it). Renamed to mWalkTime in wave 9: Interaction's own stateTime became a
+    // Kotlin property in this wave, and a subclass field of the same name now hides it, which Kotlin
+    // rejects. The two clocks are genuinely different — this one counts the walk order's elapsed time —
+    // so shadowing was never intended and the subclass field is the one that had to give.
+    private var mWalkTime: Float = 0f // elapsed time of the current walk order
 
     // private, and no @JvmField any more: these were package-private fields in the Java, and with the
     // subclasses now Kotlin nothing outside this class touches them — GameScreen reads the path through
@@ -47,7 +50,7 @@ class InteractionHero(
     init {
         mType = IInteraction.Type.HERO
         initialize(x, y, aMapping)
-        mCollisionType = CollisionObstacleComponent.HERO
+        collisionType = CollisionObstacleComponent.HERO
     }
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable()
@@ -70,7 +73,7 @@ class InteractionHero(
             mPath!!.reset()
         }
 
-        stateTime = 0f
+        mWalkTime = 0f
     }
 
     // Draws the hero's sprite at an arbitrary spot at half alpha — the shadow-like marker the touch
@@ -78,8 +81,8 @@ class InteractionHero(
     fun renderShadowed(x: Float, y: Float, batch: Batch?) {
         val transform = this.getComponent(TransformComponent::class.java)
 
-        val width = mCurrentFrame!!.regionWidth.toFloat()
-        val height = mCurrentFrame!!.regionHeight.toFloat()
+        val width = currentFrame!!.regionWidth.toFloat()
+        val height = currentFrame!!.regionHeight.toFloat()
         //Allow for Offset
         val originX = 0f //transform.originOffset.x;
         val originY = 0f //transform.originOffset.y;
@@ -88,7 +91,7 @@ class InteractionHero(
         color.a *= 0.5f
 
         batch.draw(
-            mCurrentFrame,
+            currentFrame,
             x + transform.originOffset.x, y + transform.originOffset.y,
             originX, originY,
             width, height,
@@ -109,17 +112,17 @@ class InteractionHero(
                 val velocity = path.getVelocityForPosAndTime(pos2D, dt, mId)
                 setVelocity(velocity)
 
-                stateTime += dt
+                mWalkTime += dt
             } else {
                 // Walking the whole path releases the PathHero's entity from the engine.
                 path.destroy()
                 mPath = null
                 setVelocity(0f, 0f)
-                stateTime = 0f
+                mWalkTime = 0f
             }
         } else {
             setVelocity(0f, 0f)
-            stateTime = 0f
+            mWalkTime = 0f
         }
     }
 
@@ -156,9 +159,9 @@ class InteractionHero(
     /************************ EFFECT *********************************/
     // The town portal is one effect that outlives its own playback: when it stops, that is the moment
     // the map change is asked for. Hence the local copy of the effect taken before the base class clears
-    // mEffectLaunched.
+    // effectLaunched.
     override fun stopLaunchedEffect() {
-        val stoppedEffect = mEffectLaunched
+        val stoppedEffect = effectLaunched
         super.stopLaunchedEffect()
 
         if (stoppedEffect != null && stoppedEffect.id == Effect.Type.PORTAL) {

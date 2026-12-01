@@ -45,8 +45,8 @@ open class InteractionFollowPlayer(
         mTmpPosTarget = Vector2()
         mSpeedFactor = 1f
         // "speedFactor" is quoted in the data ("speedFactor": "0.5"), hence valueOf on a String.
-        if (mProperties.containsKey("speedFactor")) {
-            mSpeedFactor = java.lang.Float.valueOf(mProperties["speedFactor"] as String)
+        if (properties.containsKey("speedFactor")) {
+            mSpeedFactor = java.lang.Float.valueOf(properties["speedFactor"] as String)
         }
         initialize(x, y, aMapping)
     }
@@ -144,7 +144,7 @@ open class InteractionFollowPlayer(
         if (ret) {
             // A frozen monster stays stopped when the hero walks away — the freeze is what stops it.
             if ((aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
-                (mEffectAction == null || mEffectAction!!.id != Effect.Type.FREEZE)
+                (effectAction == null || effectAction!!.id != Effect.Type.FREEZE)
             ) {
                 setMovable(true)
             }
@@ -155,8 +155,8 @@ open class InteractionFollowPlayer(
 
     // Thawing restarts the chase even if nothing is colliding any more.
     override fun stopEffectAction() {
-        val effectAction = mEffectAction
-        if (effectAction != null && effectAction.id == Effect.Type.FREEZE) {
+        val action = effectAction
+        if (action != null && action.id == Effect.Type.FREEZE) {
             setMovable(true)
         }
         super.stopEffectAction()

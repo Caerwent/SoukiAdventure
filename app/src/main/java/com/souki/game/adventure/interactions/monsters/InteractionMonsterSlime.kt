@@ -44,8 +44,8 @@ class InteractionMonsterSlime(
     override fun onCollisionObstacleStop(aEntity: CollisionObstacleComponent): Boolean {
         val ret = super.onCollisionObstacleStop(aEntity)
         if (ret) {
-            val effectAction = mEffectAction
-            if (effectAction == null || effectAction.id != Effect.Type.FREEZE) {
+            val action = effectAction
+            if (action == null || action.id != Effect.Type.FREEZE) {
                 setMovable(true)
             }
         }

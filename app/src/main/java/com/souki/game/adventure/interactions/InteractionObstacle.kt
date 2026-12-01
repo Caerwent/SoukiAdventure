@@ -44,36 +44,36 @@ class InteractionObstacle(
         // The four flags are quoted strings in the data ("hasCollisionWhenOpen":"true"), read with
         // parseBoolean and then tested, which is why the Java wrote `containsKey(...) && parseBoolean(...)`
         // and why a bare `false` left in the data reads as false just the same.
-        if (mProperties.containsKey("closedBoundsAsObstacle") &&
-            java.lang.Boolean.parseBoolean(mProperties["closedBoundsAsObstacle"] as String)
+        if (properties.containsKey("closedBoundsAsObstacle") &&
+            java.lang.Boolean.parseBoolean(properties["closedBoundsAsObstacle"] as String)
         ) {
             mClosedBoundsAsObstacle = true
         }
-        if (mProperties.containsKey("killableWhenClosed") &&
-            java.lang.Boolean.parseBoolean(mProperties["killableWhenClosed"] as String)
+        if (properties.containsKey("killableWhenClosed") &&
+            java.lang.Boolean.parseBoolean(properties["killableWhenClosed"] as String)
         ) {
             mKillableWhenClosed = true
         }
-        if (mProperties.containsKey("hasCollisionWhenOpen") &&
-            java.lang.Boolean.parseBoolean(mProperties["hasCollisionWhenOpen"] as String)
+        if (properties.containsKey("hasCollisionWhenOpen") &&
+            java.lang.Boolean.parseBoolean(properties["hasCollisionWhenOpen"] as String)
         ) {
             mHasCollisionWhenOpen = true
         }
-        if (mProperties.containsKey("openBoundsAsObstacle") &&
-            java.lang.Boolean.parseBoolean(mProperties["openBoundsAsObstacle"] as String)
+        if (properties.containsKey("openBoundsAsObstacle") &&
+            java.lang.Boolean.parseBoolean(properties["openBoundsAsObstacle"] as String)
         ) {
             mOpenBoundsAsObstacle = true
         }
-        mOpenZIndex = if (mProperties.containsKey("openZIndex")) {
-            (mProperties["openZIndex"] as Float).toInt()
+        mOpenZIndex = if (properties.containsKey("openZIndex")) {
+            (properties["openZIndex"] as Float).toInt()
         } else {
             super.getZIndex()
         }
-        if (mProperties.containsKey("setStateOnCollision")) {
-            mSetStateOnCollision = mProperties["setStateOnCollision"] as String?
+        if (properties.containsKey("setStateOnCollision")) {
+            mSetStateOnCollision = properties["setStateOnCollision"] as String?
         }
 
-        mDefaultCollisionHeightFactor = mCollisionHeightFactor
+        mDefaultCollisionHeightFactor = collisionHeightFactor
         initialize(x, y, aMapping)
     }
 
@@ -198,7 +198,7 @@ class InteractionObstacle(
 
         if (mIsOpen) {
             if (mHasCollisionWhenOpen) {
-                mCollisionHeightFactor = if (mOpenBoundsAsObstacle) 1 else mDefaultCollisionHeightFactor
+                collisionHeightFactor = if (mOpenBoundsAsObstacle) 1 else mDefaultCollisionHeightFactor
                 if (getComponent(CollisionObstacleComponent::class.java) == null) {
                     addReusableCollisionComponent()
                 }
@@ -206,16 +206,16 @@ class InteractionObstacle(
                 //Gdx.app.debug("DEBUG", "remove obstacle when open" + getId());
                 // Whoever is currently touching the barrier has to be told it is gone, or they stay stuck
                 // against an obstacle that no longer exists.
-                for (otherCollisionObstacleComponent in mCollisionsObstacle) {
+                for (otherCollisionObstacleComponent in collisionsObstacle) {
                     otherCollisionObstacleComponent.mHandler?.onCollisionObstacleStop(
                         getComponent(CollisionObstacleComponent::class.java)
                     )
                 }
-                mCollisionsObstacle.clear()
+                collisionsObstacle.clear()
                 remove(CollisionObstacleComponent::class.java)
             }
         } else {
-            mCollisionHeightFactor = if (mClosedBoundsAsObstacle) 1 else mDefaultCollisionHeightFactor
+            collisionHeightFactor = if (mClosedBoundsAsObstacle) 1 else mDefaultCollisionHeightFactor
             if (getComponent(CollisionObstacleComponent::class.java) == null) {
                 //Gdx.app.debug("DEBUG", "add obstacle when close" + getId());
                 addReusableCollisionComponent()
@@ -228,7 +228,7 @@ class InteractionObstacle(
     private fun addReusableCollisionComponent() {
         if (mCollisionObstacleComponent == null && isRendable()) {
             mCollisionObstacleComponent = CollisionObstacleComponent(
-                mCollisionType, getShapeCollision(), mId, this, this
+                collisionType, getShapeCollision(), mId, this, this
             )
         }
         add(mCollisionObstacleComponent)

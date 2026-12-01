@@ -21,9 +21,9 @@ import kotlinx.serialization.Transient
 // target. Loaded from data/effects/effects.json by EffectFactory.
 //
 // The data fields are @JvmField, so they stay real Java fields: Interaction, the monsters and the GUI
-// panels read and write about thirty of them directly (mEffectLaunched.distance, mEffectAction.id =
-// Effect.Type.BURN), and a Kotlin property would hide them behind accessors those call sites cannot
-// see. kotlinx reads the field itself, exactly as it did for Settings in wave 2.
+// panels read and write about thirty of them directly (effectLaunched.distance, effectAction.id =
+// Effect.Type.BURN), and kotlinx reads the field itself rather than a getter — exactly as it did for
+// Settings in wave 2.
 //
 // The nullables are ArrayDeque-backed generics rather than boxed primitives, so nullable Int/Float is
 // not on the table here; the data always carries every key, and a genuine gap reads as 0 / null just as

@@ -11,12 +11,13 @@ import com.souki.game.adventure.map.IMapRendable
 // What a map object that the player can meet exposes: an id, a position, a kind, and the shapes the
 // collision systems move around. Implemented by Interaction, which every concrete interaction extends.
 //
-// The accessors stay functions rather than properties: the Interaction subclasses write `mType`,
-// `mPersistence` and the shapes as *fields* inherited from Interaction, and GameMap/InteractionPortal/
-// InteractionChest call getId()/getX()/getType() as methods. Naming a Kotlin property after one of those
-// accessors would put two members with the same JVM name on the implementer (rule 2 of this conversion).
-// That reasoning outlived the Java: it is about property-vs-fun collisions on the Kotlin implementer, not
-// about who calls it.
+// The accessors stay functions rather than properties: GameMap, InteractionPortal and InteractionChest
+// call getId()/getX()/getType() as methods, and a Kotlin property named after one of them on the
+// implementer would put two members with the same JVM name on that class. That reasoning is about
+// property-vs-fun collisions on the Kotlin implementer, not about who calls it, so it outlived the Java.
+// It is also why Interaction keeps `mId`, `mType` and `mPersistence` under their Java names, and why
+// `isMovable()` below stays the only spelling of that member: a property of that name would be a
+// JVM-name clash and could not be reached by its bare name anyway.
 //
 // getShapeInteraction() is Shape<*>?: a template whose state declares no collision shape leaves it
 // null, and the callers dereference without a guard — same NPE either way, so no call site changes.

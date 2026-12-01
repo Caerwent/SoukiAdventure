@@ -82,7 +82,7 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
         createView()
     }
 
-    // Map<String, Any?>: what PropertiesMapSerializer produces and what InteractionChallenge.mProperties
+    // Map<String, Any?>: what PropertiesMapSerializer produces and what InteractionChallenge.properties
     // already is. The panels override setProperties with the same type now that they are Kotlin.
     fun setInteractionChallenge(
         aInteractionChallenge: InteractionChallenge?,

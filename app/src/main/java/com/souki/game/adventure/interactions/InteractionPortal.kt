@@ -63,31 +63,31 @@ class InteractionPortal(
     init {
         mType = IInteraction.Type.PORTAL
 
-        if (mProperties.containsKey("activateQuestId")) {
-            mQuestId = mProperties["activateQuestId"] as String?
+        if (properties.containsKey("activateQuestId")) {
+            mQuestId = properties["activateQuestId"] as String?
         }
-        if (mProperties.containsKey("targetMapId")) {
-            mTargetMapId = mProperties["targetMapId"] as String?
+        if (properties.containsKey("targetMapId")) {
+            mTargetMapId = properties["targetMapId"] as String?
         }
-        if (mProperties.containsKey("isDefaultStart")) {
-            mIsDefaultStart = java.lang.Boolean.parseBoolean(mProperties["isDefaultStart"] as String)
+        if (properties.containsKey("isDefaultStart")) {
+            mIsDefaultStart = java.lang.Boolean.parseBoolean(properties["isDefaultStart"] as String)
         }
-        if (mProperties.containsKey("activatedByQuestId")) {
-            mActivatedByQuestId = mProperties["activatedByQuestId"] as String?
+        if (properties.containsKey("activatedByQuestId")) {
+            mActivatedByQuestId = properties["activatedByQuestId"] as String?
         }
-        if (mProperties.containsKey("activatedByItem")) {
-            mActivatedByItem = mProperties["activatedByItem"] as String?
+        if (properties.containsKey("activatedByItem")) {
+            mActivatedByItem = properties["activatedByItem"] as String?
         }
-        if (mProperties.containsKey("width")) {
-            mWidth = (mProperties["width"] as Float).toInt()
+        if (properties.containsKey("width")) {
+            mWidth = (properties["width"] as Float).toInt()
         }
-        if (mProperties.containsKey("height")) {
-            mHeight = (mProperties["height"] as Float).toInt()
+        if (properties.containsKey("height")) {
+            mHeight = (properties["height"] as Float).toInt()
         }
         // forceObstacleCollision is a real JSON boolean, hence the cast to Boolean rather than a
         // parseBoolean of a String as its neighbours do.
-        if (mProperties.containsKey("forceObstacleCollision")) {
-            mCollisionObstacle = mProperties["forceObstacleCollision"] as Boolean
+        if (properties.containsKey("forceObstacleCollision")) {
+            mCollisionObstacle = properties["forceObstacleCollision"] as Boolean
         }
         initialize(x, y, aMapping)
         if (isClickable()) {
@@ -169,9 +169,9 @@ class InteractionPortal(
         val markShape = mMarkShape ?: return
         val interactionRegion = mInteractionTextureRegion ?: return
 
-        val shapeInteraction = mShapeInteraction!!
-        var widthFrame = shapeInteraction.getWidth() / MyGame.SCALE_FACTOR
-        var heightFrame = shapeInteraction.getHeight() / MyGame.SCALE_FACTOR
+        val interactionShape = mShapeInteraction!!
+        var widthFrame = interactionShape.getWidth() / MyGame.SCALE_FACTOR
+        var heightFrame = interactionShape.getHeight() / MyGame.SCALE_FACTOR
         if (mWidth > 0) {
             widthFrame = mWidth.toFloat()
         }
@@ -188,8 +188,8 @@ class InteractionPortal(
         val originY = heightFrame * MyGame.SCALE_FACTOR //transform.originOffset.y;
 
         markShape.getShape().set(0f, 0f, width, height)
-        markShape.setX(shapeInteraction.getX() + originX)
-        markShape.setY(shapeInteraction.getY() + originY)
+        markShape.setX(interactionShape.getX() + originX)
+        markShape.setY(interactionShape.getY() + originY)
     }
 
     override fun setPosition(x: Float, y: Float) {
@@ -217,12 +217,12 @@ class InteractionPortal(
         if (isRendable()) {
             return super.createShapeInteraction()
         }
-        val shapeInteraction = CircleShape()
-        shapeInteraction.setY(getPosition().x)
-        shapeInteraction.setX(getPosition().y)
+        val interactionShape = CircleShape()
+        interactionShape.setY(getPosition().x)
+        interactionShape.setX(getPosition().y)
         val radius = /*isClickable() ? 1F :*/ 0.5f
-        shapeInteraction.setRadius(radius)
-        mShapeInteraction = shapeInteraction
+        interactionShape.setRadius(radius)
+        mShapeInteraction = interactionShape
         return mShapeInteraction!!
     }
 
@@ -268,12 +268,11 @@ class InteractionPortal(
     fun renderMark(batch: Batch?) {
         if (!mIsInteractionShown) return
 
-        val shapeInteraction = mShapeInteraction!!
         // The Java computed these two and never used them; kept for fidelity, silenced for the reader.
         @Suppress("UNUSED_VARIABLE")
-        val widthFrame = shapeInteraction.getWidth() / MyGame.SCALE_FACTOR
+        val widthFrame = mShapeInteraction!!.getWidth() / MyGame.SCALE_FACTOR
         @Suppress("UNUSED_VARIABLE")
-        val heightFrame = shapeInteraction.getHeight() / MyGame.SCALE_FACTOR
+        val heightFrame = mShapeInteraction!!.getHeight() / MyGame.SCALE_FACTOR
 
         val interactionRegion: TextureRegion =
             if (mActivatedByItem != null) mInteractionEmptyTextureRegion!! else mInteractionTextureRegion!!
@@ -313,11 +312,11 @@ class InteractionPortal(
     }
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
-        mDef.isClickable && mIsActivated && mIsInteractionShown &&
+        def.isClickable && mIsActivated && mIsInteractionShown &&
             (mMarkShape!!.getBounds().contains(x, y) || getShapeInteraction()!!.getBounds().contains(x, y))
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (!mDef.isClickable) {
+        if (!def.isClickable) {
             teleport()
         } else {
             mIsInteractionShown = true

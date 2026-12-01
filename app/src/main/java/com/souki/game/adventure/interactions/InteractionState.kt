@@ -15,11 +15,12 @@ import kotlinx.serialization.Transient
 // One named animation of an InteractionDef: its frames, how fast they play, and whether they loop.
 // Loaded from the "states" array of data/interactions/<template>.json.
 //
-// name/isLooping/fps/frames stayed @JvmField because Interaction, AnimatedImage, InteractionActivator and
-// the monsters read them directly (state.name, mCurrentState.name, mDef.states.get(0).name) while those
-// files were Java. All of them are Kotlin now (waves 6 and 7), so the annotation no longer guards a Java
-// field access and wave 9 can drop it after re-checking the JSON keys. No getter is written by hand for
-// the same reason gdx worked in the first place: the property carries the JSON name.
+// name/isLooping/fps/frames keep their @JvmField: they carry the JSON names that kotlinx binds by
+// property name, and Interaction plus the monsters read them directly (state.name, mCurrentState.name,
+// def.states.get(0).name).
+//
+// No getter is written by hand for the same reason gdx worked in the first place: the property carries
+// the JSON name.
 //
 // Both primitives are quoted in the data — "fps":"0", "isLooping":"true" (template.json,
 // monster_slime.json, interaction_null.json) — hence the Flex* serializers.

@@ -11,8 +11,8 @@ import com.souki.game.adventure.persistence.SessionValue
 // emits the events bound to it. PUSH_* modes make it a non-obstacle you can push, and stop it from
 // reacting to the hero's interaction shape; NORMAL does the opposite.
 //
-// The bitwise tests keep their explicit `toInt()`: mType and the constants are Kotlin `Byte`s, and
-// Kotlin has no implicit widening to Int the way Java's numeric promotion did.
+// The bitwise tests keep their explicit `toInt()`: CollisionObstacleComponent.mType and the constants are
+// Kotlin `Byte`s, and Kotlin has no implicit widening to Int the way Java's numeric promotion did.
 class InteractionActivator(
     aDef: InteractionDef,
     x: Float,
@@ -47,16 +47,16 @@ class InteractionActivator(
     init {
         mMode = aMode
         if (mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) {
-            mCollisionHeightFactor = 1
-            mCollisionType = CollisionObstacleComponent.MAPINTERACTION_NOT_OBSTACLE
+            collisionHeightFactor = 1
+            collisionType = CollisionObstacleComponent.MAPINTERACTION_NOT_OBSTACLE
         }
         mType = IInteraction.Type.ACTIVATOR
         // "delay" is a real number in the newer mapping files ("delay": 3.0) and a quoted string in the
         // older ones ("delay":"2"), both arriving through PropertiesMapSerializer as a Float or a
         // String. The Java cast to Float unconditionally, so a quoted delay threw there too; the
         // translation keeps the cast rather than quietly becoming tolerant.
-        if (mProperties.containsKey("delay")) {
-            mDelay = (mProperties["delay"] as Float)
+        if (properties.containsKey("delay")) {
+            mDelay = (properties["delay"] as Float)
         }
         initialize(x, y, aMapping)
     }
@@ -124,7 +124,7 @@ class InteractionActivator(
             mMode == MODE.PUSH_PULL
         ) {
             // Only when nothing else is on the switch any more.
-            if (mCollisionsObstacle.size <= 0) {
+            if (collisionsObstacle.size <= 0) {
                 if (mDelay > 0) {
                     //Gdx.app.debug("DEBUG", "onCollisionObstacleStop start delay");
                     mDelayTime = 0f
@@ -169,10 +169,10 @@ class InteractionActivator(
     // The two states of a switch are simply its first and second declared states, whichever they are
     // named in the template.
     protected fun toggleActivation() {
-        if (mCurrentState!!.name!!.compareTo(mDef.states!![0].name!!) == 0) {
-            setState(mDef.states!![1].name)
+        if (mCurrentState!!.name!!.compareTo(def.states!![0].name!!) == 0) {
+            setState(def.states!![1].name)
         } else {
-            setState(mDef.states!![0].name)
+            setState(def.states!![0].name)
         }
     }
 

@@ -53,7 +53,7 @@ class InteractionNPC(
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
         super.initialize(x, y, aMapping)
-        mDialogId = mProperties["dialogId"] as String?
+        mDialogId = properties["dialogId"] as String?
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
@@ -76,8 +76,8 @@ class InteractionNPC(
 
         val transform = this.getComponent(TransformComponent::class.java)
         // toFloat(): getRegionWidth()/getRegionHeight() return int, which Java widened silently.
-        val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
-        val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+        val widthFrame = currentFrame!!.regionWidth.toFloat()
+        val heightFrame = currentFrame!!.regionHeight.toFloat()
 
         val interactionRegion = mInteractionTextureRegion ?: return
         val width = interactionRegion.regionWidth.toFloat()
@@ -120,8 +120,8 @@ class InteractionNPC(
         val interactionRegion = mInteractionTextureRegion
 
         if (mIsInteractionShown && interactionRegion != null) {
-            val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
-            val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+            val widthFrame = currentFrame!!.regionWidth.toFloat()
+            val heightFrame = currentFrame!!.regionHeight.toFloat()
 
             val width = interactionRegion.regionWidth.toFloat()
             val height = interactionRegion.regionHeight.toFloat()

@@ -42,8 +42,8 @@ class InteractionMovable(
         mType = IInteraction.Type.MONSTER
         // "distance" is quoted in the data ("distance": "1"), hence valueOf on a String rather than a
         // cast to Float.
-        if (mProperties.containsKey("distance")) {
-            mDistance = java.lang.Float.valueOf(mProperties["distance"] as String)
+        if (properties.containsKey("distance")) {
+            mDistance = java.lang.Float.valueOf(properties["distance"] as String)
         }
         initialize(x, y, aMapping)
     }
@@ -87,10 +87,10 @@ class InteractionMovable(
 
         val hero = mMap?.getPlayer()?.getHero()
         val heroShapeInteraction = hero?.getShapeInteraction()
-        val shapeInteraction = mShapeInteraction
-        if (hero != null && heroShapeInteraction != null && shapeInteraction != null) {
+        val interactionShape = mShapeInteraction
+        if (hero != null && heroShapeInteraction != null && interactionShape != null) {
             val rectTarget: Rectangle = heroShapeInteraction.getBounds()
-            val bounds: Rectangle = shapeInteraction.getBounds()
+            val bounds: Rectangle = interactionShape.getBounds()
             val transform = this.getComponent(TransformComponent::class.java)
             val selfPos2D = Vector2()
             selfPos2D.set(transform.position.x + bounds.width / 2, transform.position.y)

@@ -26,7 +26,7 @@ class InteractionTrigger(
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
-        mCollisionType = CollisionObstacleComponent.MAPINTERACTION_NOT_OBSTACLE
+        collisionType = CollisionObstacleComponent.MAPINTERACTION_NOT_OBSTACLE
         initialize(x, y, aMapping)
     }
 

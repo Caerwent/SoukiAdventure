@@ -14,7 +14,7 @@ import com.souki.game.adventure.map.GameMap
 // and into other monsters of *its own kinds*, so a group of ghosts does not clump or push each other)
 // and, on touching the hero, reloads the map — the game's way of killing the player.
 //
-// mInteractionBorderSize = 0 makes its interaction area exactly its sprite rather than the padded
+// interactionBorderSize = 0 makes its interaction area exactly its sprite rather than the padded
 // default, so the player has to actually touch it.
 class InteractionMonsterGhost1(
     aDef: InteractionDef,
@@ -27,7 +27,7 @@ class InteractionMonsterGhost1(
 
     init {
         mType = IInteraction.Type.MONSTER
-        mInteractionBorderSize = 0f
+        interactionBorderSize = 0f
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =

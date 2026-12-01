@@ -45,8 +45,8 @@ class InteractionChest(
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
         super.initialize(x, y, aMapping)
-        mRequiredItem = mProperties["requiredItem"] as String?
-        mPersistentRequiredItem = mProperties["persistentRequiredItem"] as String?
+        mRequiredItem = properties["requiredItem"] as String?
+        mPersistentRequiredItem = properties["persistentRequiredItem"] as String?
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
@@ -87,11 +87,11 @@ class InteractionChest(
         if (isRendable()) {
             return super.createShapeInteraction()
         }
-        val shapeInteraction = CircleShape()
-        shapeInteraction.setY(0f)
-        shapeInteraction.setX(0f)
-        shapeInteraction.setRadius(1f)
-        mShapeInteraction = shapeInteraction
+        val interactionShape = CircleShape()
+        interactionShape.setY(0f)
+        interactionShape.setX(0f)
+        interactionShape.setRadius(1f)
+        mShapeInteraction = interactionShape
         return mShapeInteraction!!
     }
 

@@ -39,15 +39,15 @@ class InteractionMonsterFireballGenerator(
         // casts it to Float: the two families of mapping files really do write the key differently
         // ("delay":"2" for the fireball generators of caves3/caves4, "delay": 3.0 for the activators of
         // elves_forest7/forest4). Each site keeps its own reading.
-        if (mProperties.containsKey("speedFactor")) {
-            mSpeedFactor = java.lang.Float.valueOf(mProperties["speedFactor"] as String)
+        if (properties.containsKey("speedFactor")) {
+            mSpeedFactor = java.lang.Float.valueOf(properties["speedFactor"] as String)
         }
-        if (mProperties.containsKey("delay")) {
-            mDelay = java.lang.Float.valueOf(mProperties["delay"] as String)
+        if (properties.containsKey("delay")) {
+            mDelay = java.lang.Float.valueOf(properties["delay"] as String)
         }
-        if (mProperties.containsKey("orientation")) {
+        if (properties.containsKey("orientation")) {
             mOrientation = InteractionMonsterFireball.Orientation.valueOf(
-                mProperties["orientation"] as String
+                properties["orientation"] as String
             )
         }
         initialize(x, y, aMapping)

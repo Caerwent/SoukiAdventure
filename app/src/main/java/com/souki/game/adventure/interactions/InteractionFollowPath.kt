@@ -13,7 +13,7 @@ import com.souki.game.adventure.map.GameMap
 // something blocks it, and the SET_PATH / SET_PATH_REVERSE actions that reroute it at runtime. Ghosts,
 // monsters and moving platforms all come from here.
 //
-// The mProperties reads keep their exact casts: these keys are quoted strings in the mapping files
+// The `properties` reads keep their exact casts: these keys are quoted strings in the mapping files
 // ("autoStart": "true", "looping": "false") so they arrive as Strings through PropertiesMapSerializer,
 // which is why the Java used Boolean.valueOf((String) …) instead of a cast to Boolean.
 open class InteractionFollowPath(
@@ -35,23 +35,23 @@ open class InteractionFollowPath(
     init {
         // The path properties are only looked for as a group: no "pathId" means autoStart, looping and
         // loopingReversing are ignored, exactly as the nested ifs of the Java did.
-        if (mProperties.containsKey("pathId")) {
-            val path = aMap!!.getPaths()[mProperties["pathId"] as String]
+        if (properties.containsKey("pathId")) {
+            val path = aMap!!.getPaths()[properties["pathId"] as String]
             mPath = path
-            if (mProperties.containsKey("autoStart")) {
-                mIsAutoStart = java.lang.Boolean.valueOf(mProperties["autoStart"] as String)
+            if (properties.containsKey("autoStart")) {
+                mIsAutoStart = java.lang.Boolean.valueOf(properties["autoStart"] as String)
             }
             // !! on the path: the Java dereferenced mPath here, so a "pathId" naming no path of the map
             // was an NPE out of the constructor at the same point.
-            if (mProperties.containsKey("looping")) {
-                path!!.setLoop(java.lang.Boolean.valueOf(mProperties["looping"] as String))
+            if (properties.containsKey("looping")) {
+                path!!.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))
             }
-            if (mProperties.containsKey("loopingReversing")) {
-                path!!.setLoopReversing(java.lang.Boolean.valueOf(mProperties["loopingReversing"] as String))
+            if (properties.containsKey("loopingReversing")) {
+                path!!.setLoopReversing(java.lang.Boolean.valueOf(properties["loopingReversing"] as String))
             }
         }
-        if (mProperties.containsKey("stopOnObstacle")) {
-            mIsStopOnObstacle = java.lang.Boolean.valueOf(mProperties["stopOnObstacle"] as String)
+        if (properties.containsKey("stopOnObstacle")) {
+            mIsStopOnObstacle = java.lang.Boolean.valueOf(properties["stopOnObstacle"] as String)
         }
         initialize(x, y, aMapping)
     }
@@ -147,11 +147,11 @@ open class InteractionFollowPath(
     // The looping properties of the template are re-applied on every reroute, which is also what the
     // Java did in both SET_PATH branches.
     private fun applyLoopProperties(path: PathMap?) {
-        if (mProperties.containsKey("looping")) {
-            path!!.setLoop(java.lang.Boolean.valueOf(mProperties["looping"] as String))
+        if (properties.containsKey("looping")) {
+            path!!.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))
         }
-        if (mProperties.containsKey("loopingReversing")) {
-            path!!.setLoopReversing(java.lang.Boolean.valueOf(mProperties["loopingReversing"] as String))
+        if (properties.containsKey("loopingReversing")) {
+            path!!.setLoopReversing(java.lang.Boolean.valueOf(properties["loopingReversing"] as String))
         }
     }
 
@@ -183,7 +183,7 @@ open class InteractionFollowPath(
 
     override fun onCollisionObstacleStop(aEntity: CollisionObstacleComponent): Boolean {
         val ret = super.onCollisionObstacleStop(aEntity)
-        if (ret && mCollisionsObstacle.size <= 0 && mIsInterruptedByObstacle && mPath != null) {
+        if (ret && collisionsObstacle.size <= 0 && mIsInterruptedByObstacle && mPath != null) {
             mIsInterruptedByObstacle = false
             if (!mIsStopOnObstacle) {
                 setMovable(true)

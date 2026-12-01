@@ -56,18 +56,18 @@ class InteractionChallenge(
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
         super.initialize(x, y, aMapping)
-        mChallengeType = mProperties["type"] as String?
+        mChallengeType = properties["type"] as String?
         // !! : a challenge template with no "type" key threw IllegalArgumentException (actually an NPE
         // inside valueOf) in the Java too.
         mChallengeUI = ChallengeUI.createInstance(ChallengeUI.ChallengeType.valueOf(mChallengeType!!))
-        mChallengeUI!!.setInteractionChallenge(this, mProperties)
+        mChallengeUI!!.setInteractionChallenge(this, properties)
         if (getPersistence() == IInteraction.Persistence.GAME) {
             mChallengeUI!!.restoreFromPersistence(Profile.getInstance().persistentGameSession)
         } else if (getPersistence() == IInteraction.Persistence.SESSION) {
             mChallengeUI!!.restoreFromPersistence(GameSession.getInstance())
         }
-        mZindex = if (mProperties.containsKey("zindex")) {
-            (mProperties["zindex"] as Float).toInt()
+        mZindex = if (properties.containsKey("zindex")) {
+            (properties["zindex"] as Float).toInt()
         } else {
             super.getZIndex()
         }
@@ -158,8 +158,8 @@ class InteractionChallenge(
         val interactionRegion = mInteractionTextureRegion
 
         if (mIsInteractionShown && interactionRegion != null) {
-            val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
-            val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+            val widthFrame = currentFrame!!.regionWidth.toFloat()
+            val heightFrame = currentFrame!!.regionHeight.toFloat()
 
             val width = interactionRegion.regionWidth.toFloat()
             val height = interactionRegion.regionHeight.toFloat()
@@ -184,8 +184,8 @@ class InteractionChallenge(
         val markShape = mMarkShape ?: return
 
         val transform = this.getComponent(TransformComponent::class.java)
-        val widthFrame = mCurrentFrame!!.regionWidth.toFloat()
-        val heightFrame = mCurrentFrame!!.regionHeight.toFloat()
+        val widthFrame = currentFrame!!.regionWidth.toFloat()
+        val heightFrame = currentFrame!!.regionHeight.toFloat()
 
         val interactionRegion = mInteractionTextureRegion ?: return
         val width = interactionRegion.regionWidth.toFloat()

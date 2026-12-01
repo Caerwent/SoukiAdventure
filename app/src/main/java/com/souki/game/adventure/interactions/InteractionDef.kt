@@ -11,9 +11,9 @@ import kotlinx.serialization.Serializable
 // The template of one kind of interaction, read from data/interactions/<template>.json by
 // InteractionFactory. One instance is shared by every interaction of that kind on a map.
 //
-// Every field stayed @JvmField because Interaction read them directly — mDef.isRendable,
-// mDef.atlas, mDef.states, aDef.persistence, aDef.eventsAction — and a Kotlin property would hide
-// them behind accessors those call sites cannot see. kotlinx reads the field itself.
+// Every field stayed @JvmField because kotlinx reads the field itself rather than a getter, and because
+// Interaction reads them directly — def.isRendable, def.atlas, def.states, aDef.persistence,
+// aDef.eventsAction.
 //
 // The properties carry the JSON names and no @SerialName, because gdx resolved a JSON key against the
 // *field* name; see Chest for the bug that naming them mType/mAtlas caused.
@@ -23,8 +23,8 @@ import kotlinx.serialization.Serializable
 // FlexBooleanSerializer. "isPersistent" also appears in template.json but is not a field of this class:
 // it is one of the unknown keys GameJson ignores, and InteractionDef declares "persistence" instead.
 //
-// states is an ArrayList rather than a MutableList because Interaction iterates mDef.states and
-// InteractionActivator calls mDef.states.get(1); MutableList erases to java.util.List, which has no
+// states is an ArrayList rather than a MutableList because Interaction iterates def.states and
+// InteractionActivator calls def.states.get(1); MutableList erases to java.util.List, which has no
 // get() overload that javac accepts against the callers' declarations.
 @Serializable
 class InteractionDef {
@@ -68,13 +68,10 @@ class InteractionDef {
     // com.badlogic.gdx.utils.Json reads the field's generic type as a raw HashMap and refuses to bind an
     // object onto it — "Unable to convert value to required type: hasCollisionWhenOpen: true
     // (java.lang.Object)", which is exactly what every barrier_wood_* / obstacle_* template hit.
+    // It cannot be MutableMap either: Interaction's constructor does `properties = aDef.properties` into
+    // its own HashMap field, and the narrow type is what that assignment wants.
     // kotlin.collections.HashMap maps to java.util.HashMap without erasing, which is what the raw
     // `public HashMap properties` of the Java class effectively was.
-    //
-    // It cannot be MutableMap either: Interaction.java does `mProperties = aDef.properties` into its own
-    // raw HashMap field, and javac will not narrow java.util.Map back down to HashMap. javac is fine with
-    // this declaration — InteractionMonsterFireballGenerator's `mapping.properties = new HashMap()` and
-    // the raw assignment both still compile untouched.
     //
     // Values keep the runtime types gdx gave them (PropertiesMapSerializer), because each use site casts:
     // (Float) get("ZIndex"), (Boolean) get("hasLight"), (String) get("startState"). It stays nullable

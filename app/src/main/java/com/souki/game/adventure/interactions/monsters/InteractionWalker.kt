@@ -46,16 +46,16 @@ class InteractionWalker(
 
         // Both values are quoted strings in the mapping files ("autoStart": "true", "orientation":
         // "VERTICAL"), which is why they go through valueOf/valueOf-on-String rather than a cast.
-        if (mProperties.containsKey("autoStart")) {
-            mIsAutoStart = java.lang.Boolean.valueOf(mProperties["autoStart"] as String)
+        if (properties.containsKey("autoStart")) {
+            mIsAutoStart = java.lang.Boolean.valueOf(properties["autoStart"] as String)
         }
-        if (mProperties.containsKey("orientation")) {
-            mOrientation = Orientation.valueOf(mProperties["orientation"] as String)
+        if (properties.containsKey("orientation")) {
+            mOrientation = Orientation.valueOf(properties["orientation"] as String)
         }
 
         // A vertical patrol collides with the lower half of its sprite, a horizontal one with the
         // middle: the factor divides the rendered height to get the collision band.
-        mCollisionHeightFactor = if (mOrientation == Orientation.VERTICAL) 2 else 4
+        collisionHeightFactor = if (mOrientation == Orientation.VERTICAL) 2 else 4
         initialize(x, y, aMapping)
     }
 

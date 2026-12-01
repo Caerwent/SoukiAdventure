@@ -55,14 +55,14 @@ class InteractionMonsterFireball(
     init {
         mType = IInteraction.Type.MONSTER
 
-        if (mProperties.containsKey("speedFactor")) {
-            mSpeedFactor = java.lang.Float.valueOf(mProperties["speedFactor"] as String)
+        if (properties.containsKey("speedFactor")) {
+            mSpeedFactor = java.lang.Float.valueOf(properties["speedFactor"] as String)
         }
-        if (mProperties.containsKey("autoStart")) {
-            mIsAutoStart = java.lang.Boolean.valueOf(mProperties["autoStart"] as String)
+        if (properties.containsKey("autoStart")) {
+            mIsAutoStart = java.lang.Boolean.valueOf(properties["autoStart"] as String)
         }
-        if (mProperties.containsKey("orientation")) {
-            mOrientation = Orientation.valueOf(mProperties["orientation"] as String)
+        if (properties.containsKey("orientation")) {
+            mOrientation = Orientation.valueOf(properties["orientation"] as String)
         }
         initialize(x, y, aMapping)
     }
@@ -148,11 +148,11 @@ class InteractionMonsterFireball(
                     setMovable(false)
                     setState(InteractionState.STATE_EXPLODE)
                     // targetDuration -1: the burn lasts exactly as long as the explode state plays.
-                    val effectAction = Effect()
-                    effectAction.id = Effect.Type.BURN
-                    effectAction.targetDuration = -1f
-                    effectAction.targetState = InteractionState.STATE_EXPLODE
-                    mEffectAction = effectAction
+                    val burnEffect = Effect()
+                    burnEffect.id = Effect.Type.BURN
+                    burnEffect.targetDuration = -1f
+                    burnEffect.targetState = InteractionState.STATE_EXPLODE
+                    effectAction = burnEffect
                 }
                 return true
             }
