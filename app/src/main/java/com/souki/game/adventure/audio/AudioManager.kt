@@ -92,7 +92,10 @@ class AudioManager private constructor() : AudioEventListener {
             music.setVolume(PersistenceProvider.getInstance().musicVolume)
             music.play()
         } else if (AssetsUtility.isAssetLoaded(fullFilePath)) {
-            music = AssetsUtility.getMusicAsset(fullFilePath)
+            // !! : getMusicAsset returns null when the path is not loaded, which the branch above just
+            // ruled out. The Java relied on the same guarantee and would have thrown here — the asset
+            // manager answering false to isLoaded and null to get in the same call is the only way in.
+            music = AssetsUtility.getMusicAsset(fullFilePath)!!
             music.setLooping(isLooping)
             music.setVolume(PersistenceProvider.getInstance().musicVolume)
             music.play()
@@ -110,7 +113,7 @@ class AudioManager private constructor() : AudioEventListener {
             val soundId = sound.play()
             sound.setLooping(soundId, isLooping)
         } else if (AssetsUtility.isAssetLoaded(fullFilePath)) {
-            sound = AssetsUtility.getSoundAsset(fullFilePath)
+            sound = AssetsUtility.getSoundAsset(fullFilePath)!!
             val soundId = sound.play()
             sound.setLooping(soundId, isLooping)
             mQueuedSounds.put(fullFilePath, sound)

@@ -451,8 +451,13 @@ open class Interaction(
 
             AssetsUtility.loadTextureAtlasAsset(mAtlasFilename)
 
+            // !! : the Java passed the possibly-null result of getTextureAtlasAsset to init(TextureAtlas),
+            // which threw inside InteractionState.init on the first aAtlas call. InteractionState.init
+            // takes a non-null TextureAtlas, so the assert marks the same failure the Java had — an
+            // interaction whose atlas file is missing from the build.
+            val atlas = AssetsUtility.getTextureAtlasAsset(mAtlasFilename)!!
             mDef.states?.forEach { state ->
-                state.init(AssetsUtility.getTextureAtlasAsset(mAtlasFilename))
+                state.init(atlas)
             }
             mCurrentFrame = mCurrentState?.getTextureRegion(0F)
             if (mCurrentFrame != null) {

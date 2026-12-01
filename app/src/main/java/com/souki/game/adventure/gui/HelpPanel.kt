@@ -86,8 +86,11 @@ class HelpPanel : Table() {
                                 mSelectedItem!!.setSelected(true)
                                 // The !! are the Java's: a scroll slot with no item on top or no
                                 // description threw here too.
+                                // The second !! is the Java's too: genericStart.length() threw on a
+                                // missing "item_scroll_generic_start" key, which is the same failure this
+                                // line has always had.
                                 val page = mSelectedItem!!.getItemOnTop()!!.itemShortDescription!!
-                                    .substring(genericStart.length)
+                                    .substring(genericStart!!.length)
 
                                 mDetails.setText(page)
                                 mDetails.setVisible(true)

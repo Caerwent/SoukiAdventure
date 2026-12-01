@@ -77,7 +77,9 @@ class ChallengePortalCheckpoint : ChallengeUI() {
 
         AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())
 
-        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())
+        // !! : getTextureAtlasAsset can hand back null (it logs and returns null when the path never
+        // loaded), and the Java dereferenced it two lines later through mAtlas.findRegion("bkg").
+        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())!!
         mCompletedImage = Image(mAtlas.findRegion("bkg"))
     }
 

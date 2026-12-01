@@ -393,7 +393,11 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
             mGroup.addActor(mCompletedImage)
         } else {
             val state = mPuzzleState!!
-            val originalImgSplitSizeX = region.getWidth() / mSize
+            // !! : getTextureAsset returns null when the file is missing, and the Java's first real
+            // dereference of it is right here (Image(null) only stores a null drawable). An unresolved
+            // puzzle with a missing image file threw on this line and still does — note that a *resolved*
+            // puzzle takes the other branch and never notices.
+            val originalImgSplitSizeX = region!!.getWidth() / mSize
             val originalImgSplitSizeY = region.getHeight() / mSize
             val initRegions = TextureRegion.split(region, originalImgSplitSizeX, originalImgSplitSizeY)
             for (i in 0 until mSize) {

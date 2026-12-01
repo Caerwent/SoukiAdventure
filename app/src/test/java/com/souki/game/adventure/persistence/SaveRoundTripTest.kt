@@ -1,6 +1,7 @@
 package com.souki.game.adventure.persistence
 
 import com.badlogic.gdx.math.Vector2
+import com.souki.game.adventure.Settings
 import com.souki.game.adventure.effects.Effect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -97,6 +98,40 @@ class SaveRoundTripTest {
         assertTrue(encoded, encoded.contains("MODE_NORMAL"))
         assertTrue(encoded, encoded.contains("availableEffects"))
         assertTrue(encoded, encoded.contains("persistentGameSession"))
+    }
+
+    @Test
+    fun settingsKeepTheirFourKeysWithoutJvmField() {
+        // settings.json is the one file the app re-reads after an upgrade, so its four keys are pinned
+        // literally. Wave 8 dropped @JvmField from them once AssetsUtility stopped being Java, and
+        // "does kotlinx still write these keys when the property has no backing Java field" is exactly
+        // the question a build cannot answer — hence this test rather than a look at the code.
+        val settings = Settings().apply {
+            musicVolume = 42F
+            musicActivated = false
+            language = "fr"
+            countryCode = "FR"
+        }
+
+        val encoded = json.encodeToString(Settings.serializer(), settings)
+        listOf("musicVolume", "musicActivated", "language", "countryCode").forEach { key ->
+            assertTrue("$key vanished from settings.json: $encoded", encoded.contains("\"$key\""))
+        }
+        assertTrue(encoded, encoded.contains("42.0"))
+        assertTrue(encoded, encoded.contains("\"fr\""))
+
+        val restored = json.decodeFromString(Settings.serializer(), encoded)
+        assertEquals(42F, restored.musicVolume, 0f)
+        assertEquals(false, restored.musicActivated)
+        assertEquals("fr", restored.language)
+        assertEquals("FR", restored.countryCode)
+
+        // A language never chosen must stay absent-or-null rather than the string "null": AssetsUtility
+        // tests both forms, and the file the Java wrote had "language":null in it.
+        val fresh = json.encodeToString(Settings.serializer(), Settings())
+        val freshRestored = json.decodeFromString(Settings.serializer(), fresh)
+        assertNull(freshRestored.language)
+        assertNull(freshRestored.countryCode)
     }
 
     @Test
