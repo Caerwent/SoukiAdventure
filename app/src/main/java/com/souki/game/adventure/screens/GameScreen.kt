@@ -69,9 +69,10 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     }
 
     // Public and uninitialised, exactly as the Java had them: both were only ever written by resize()
-    // and read by nobody else in the project (checked by find_usages across .java and .kt). They stay
-    // public because wave 8 still has five Java move controllers to convert, and renaming or narrowing
-    // them is a wave 9 question.
+    // and read by nobody else in the project (checked by find_usages). They had stayed public through
+    // wave 7 out of caution for the five move controllers, but those are Kotlin now (wave 8) and do NOT
+    // read either field — so these are effectively dead public state. The @JvmField is no longer guarding
+    // a Java field access; dropping it, narrowing to private, or deleting the pair is wave 9's call.
     @JvmField
     var viewport: Rectangle? = null
 

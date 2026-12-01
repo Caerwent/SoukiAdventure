@@ -139,9 +139,11 @@ class AudioManager private constructor() : AudioEventListener {
 
         private const val SOUND_ROOT_PATH = "data/sounds/"
 
-        // @JvmField keeps these as real static fields: seven Java files write
-        // `AudioManager.ITEM_FOUND_SOUND` / `AudioManager.UI_CLIC_SOUND` directly. They cannot be
-        // `const val` because AudioEvent is not a compile-time constant.
+        // Not `const val`: AudioEvent is not a compile-time constant, so these must be real static
+        // fields, hence @JvmField. The old comment justified the annotation by "seven Java files" reading
+        // them — those callers (the screens, InteractionChest, InteractionHero) are all Kotlin now, and a
+        // Kotlin `val` in a companion is reached by the same AudioManager.UI_CLIC_SOUND spelling, so the
+        // annotation is now about the non-const requirement rather than any cross-language field access.
         @JvmField
         val ITEM_FOUND_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "item_found.mp3")
 

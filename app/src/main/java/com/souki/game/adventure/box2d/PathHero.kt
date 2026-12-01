@@ -13,9 +13,11 @@ import com.souki.game.adventure.entity.components.PathComponent
  */
 
 class PathHero : PathMap {
-    // Redeclared in Java with its own value (0.01f) and read as a static field by the
-    // CharacterMoveControllers, hence `const val` + @JvmField. PathMap.CHECK_RADIUS (0.05f) is a static
-    // of the superclass too and stays untouched — same shadowing as in Java.
+    // Redeclared with its own value (0.01f), shadowing PathMap.CHECK_RADIUS (0.05f) exactly as the Java
+    // shadowed it. The CharacterMoveControllers read PathHero.CHECK_RADIUS, which is why these are
+    // @JvmField statics; those callers are Kotlin now (wave 8) and reach the same spelling either way,
+    // so the annotations are no longer load-bearing — dropping them is wave 9, and must keep both static
+    // names reachable so the two CHECK_RADIUS values stay distinct.
     companion object {
         @JvmField
         val CHECK_RADIUS: Float = 0.01f

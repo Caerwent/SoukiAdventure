@@ -235,11 +235,13 @@ open class PathMap {
         @JvmField
         val CHECK_RADIUS: Float = 0.05f
 
-        // @JvmStatic: six Java call sites still do PathMap.computeVelocityForDisplacement(…).
-        // The call on the line above is explicitly qualified with `PathMap.` so that it resolves to
-        // this static and not to the instance method computeVelocity(…), which would otherwise inherit
-        // it and cause a static/instance override clash — mirroring Java, where the instance method
-        // calls the static in the same class.
+        // @JvmStatic so the function is reachable as PathMap.computeVelocityForDisplacement(…). When it
+        // was written, six Java files called it that way; those callers are Kotlin now (wave 8), and a
+        // Kotlin companion function is spelled the same from outside, so @JvmStatic is no longer
+        // load-bearing (dropping it is wave 9). It is NOT merely cosmetic for the line below: the call
+        // above is explicitly qualified `PathMap.` so it resolves to this static and not to the instance
+        // method computeVelocity(…), which would otherwise inherit it and cause a static/instance clash —
+        // mirroring Java, where the instance method calls the static in the same class.
         @JvmStatic
         fun computeVelocityForDisplacement(aVelocity: Vector2, dx: Double, dy: Double, aVelocityCte: Float) {
             val D = Math.sqrt(dx * dx + dy * dy)

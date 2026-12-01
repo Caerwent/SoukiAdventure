@@ -14,9 +14,9 @@ class GenericUI {
     companion object {
         private var sInstance: GenericUI? = null
 
-        // A function and not a property, so both sides of the language boundary say getInstance():
-        // MyGame.java calls GenericUI.getInstance() and the ~20 Kotlin callers in interactions/,
-        // effects/ and gui/ were written against that name too.
+        // A function and not a property, so every caller says getInstance(): MyGame (Kotlin since wave 8)
+        // calls GenericUI.getInstance() and the ~20 callers in interactions/, effects/ and gui/ were
+        // written against that name. A `val instance` would rename all of them to `.instance`.
         @Synchronized
         @JvmStatic
         fun createInstance() {

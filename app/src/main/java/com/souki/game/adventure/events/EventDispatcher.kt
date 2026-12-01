@@ -348,9 +348,11 @@ class EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerL
     companion object {
         private var _instance: EventDispatcher? = null
 
-        // A function rather than a property, so the name stays getInstance() for the ~30 Java callers
-        // that all go through it. The lazy "create on first use" is kept as it was, constructor public
-        // included — the Java class never locked the singleton either.
+        // A function rather than a property, so the name stays getInstance() for the ~30 callers that all
+        // go through it (they were Java when this was written; they are Kotlin now, but a `val instance`
+        // would still rename the call to `.instance`, so the function is the shape every caller wants).
+        // The lazy "create on first use" is kept as it was, constructor public included — the Java class
+        // never locked the singleton either.
         @JvmStatic
         fun getInstance(): EventDispatcher {
             var instance = _instance
