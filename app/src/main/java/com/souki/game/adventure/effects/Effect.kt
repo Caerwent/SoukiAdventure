@@ -20,10 +20,10 @@ import kotlinx.serialization.Transient
 // A spell effect: its animation frames or particle file, how long it lasts, and what it does to the
 // target. Loaded from data/effects/effects.json by EffectFactory.
 //
-// The data fields are @JvmField, so they stay real Java fields: Interaction, the monsters and the GUI
-// panels read and write about thirty of them directly (effectLaunched.distance, effectAction.id =
-// Effect.Type.BURN), and kotlinx reads the field itself rather than a getter — exactly as it did for
-// Settings in wave 2.
+// The property names are the JSON keys of effects.json: kotlinx binds a key to the property name, so
+// nothing here may be renamed. The annotation never influenced which key was written (measured), and
+// Interaction, the monsters and the GUI panels read and write about thirty of them through the generated
+// accessors (effectLaunched.distance, effectAction.id = Effect.Type.BURN).
 //
 // The nullables are ArrayDeque-backed generics rather than boxed primitives, so nullable Int/Float is
 // not on the table here; the data always carries every key, and a genuine gap reads as 0 / null just as
@@ -48,53 +48,40 @@ class Effect {
         WAVE
     }
 
-    @JvmField
     var id: Type? = null
 
-    @JvmField
     var atlasFile: String? = null
 
-    @JvmField
     var particuleFile: String? = null
 
-    @JvmField
     @Serializable(with = FlexFloatSerializer::class)
     var particuleScale: Float = 0f
 
-    @JvmField
     @Serializable(with = FlexFloatSerializer::class)
     var distance: Float = 0f
 
-    @JvmField
     @Serializable(with = FlexFloatSerializer::class)
     var duration: Float = 0f
 
-    @JvmField
     var targetState: String? = null
 
     // 0 => the effect lasts as long as the collision, -1 => as long as the target state, >0 that many seconds.
-    @JvmField
     @Serializable(with = FlexFloatSerializer::class)
     var targetDuration: Float = 0f
 
-    @JvmField
     var description: String? = null
 
-    @JvmField
     var sound: String? = null
 
-    @JvmField
     @Serializable(with = FlexIntSerializer::class)
     var fps: Int = 0
 
-    @JvmField
     var frames: ArrayList<String>? = null
 
-    @JvmField
     var icon: String? = null
 
-    // mEffect is the field name Java callers see; @SerialName keeps it out of the JSON, where gdx never
-    // wrote it either (it was not a field gdx could have read: the file has no "mEffect" key).
+    // @SerialName keeps it out of the JSON, where gdx never wrote it either (the file has no "mEffect"
+    // key). The name stays because that is the name the Java field carried.
     @Transient
     @SerialName("mEffect")
     var mEffect: ParticleEffect = ParticleEffect()

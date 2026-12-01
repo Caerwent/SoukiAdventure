@@ -46,10 +46,9 @@ class MyGame : Game(), ISystemEventListener {
 
     // lateinit: the Java declared them uninitialised and assigned both in create(), and every read is
     // in create()/dispose(), always after create(). No caller outside the class reads them — checked
-    // across .java and .kt, including the five move controllers — because GameScreen and each screen
+    // across the codebase, including the five move controllers — because GameScreen and each screen
     // build their own SpriteBatch and BitmapFont. They could therefore be private; they stay public,
-    // as the Java had them. (No @JvmField here even though the Java had public fields: the annotation
-    // cannot apply to a lateinit property, and with wave 8 there is no Java caller left to serve.)
+    // as the Java had them.
     lateinit var batch: SpriteBatch
 
     lateinit var font: BitmapFont

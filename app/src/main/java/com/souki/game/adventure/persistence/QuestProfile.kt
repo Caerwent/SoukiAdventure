@@ -4,17 +4,15 @@ import kotlinx.serialization.Serializable
 
 // A quest's saved progress: whether it was started, whether it finished, and the state of each task.
 //
-// Read as fields by QuestManager (`questProfile.isActivated`, `questProfile.tasks`, `taskProfile.id`),
-// so they are exposed as @JvmField.
+// Written to save.json, so every property name here is an on-disk key and must never be renamed. The
+// annotation never influenced which key kotlinx wrote (measured); QuestManager reaches these through the
+// accessors (`questProfile.isActivated`, `questProfile.tasks`, `taskProfile.id`).
 @Serializable
 class QuestProfile {
 
-    @JvmField
     var isActivated: Boolean = false
 
-    @JvmField
     var isCompleted: Boolean = false
 
-    @JvmField
     var tasks: ArrayList<QuestTaskProfile> = ArrayList()
 }

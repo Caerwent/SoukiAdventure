@@ -11,8 +11,9 @@ import kotlinx.serialization.Serializable
 // The template of one kind of interaction, read from data/interactions/<template>.json by
 // InteractionFactory. One instance is shared by every interaction of that kind on a map.
 //
-// Every field stayed @JvmField because kotlinx reads the field itself rather than a getter, and because
-// Interaction reads them directly — def.isRendable, def.atlas, def.states, aDef.persistence,
+// The property names are the JSON keys: kotlinx binds a key to the property name, so nothing here may be
+// renamed. The annotation does not influence which key is written (measured), and Interaction reaches
+// these through the generated accessors — def.isRendable, def.atlas, def.states, aDef.persistence,
 // aDef.eventsAction.
 //
 // The properties carry the JSON names and no @SerialName, because gdx resolved a JSON key against the
@@ -29,37 +30,27 @@ import kotlinx.serialization.Serializable
 @Serializable
 class InteractionDef {
 
-    @JvmField
     var type: String? = null
 
-    @JvmField
     var atlas: String? = null
 
-    @JvmField
     var persistence: IInteraction.Persistence? = null
 
-    @JvmField
     var defaultState: String? = null
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isClickable: Boolean = false
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isRendable: Boolean = false
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isMovable: Boolean = false
 
-    @JvmField
     var states: ArrayList<InteractionState>? = null
 
-    @JvmField
     var eventsAction: ArrayList<InteractionEventAction>? = null
 
-    @JvmField
     var outputEvents: ArrayList<InteractionEvent>? = null
 
     // HashMap — kotlin.collections.HashMap, and specifically NOT java.util.HashMap. Adding
@@ -77,7 +68,6 @@ class InteractionDef {
     // (Float) get("ZIndex"), (Boolean) get("hasLight"), (String) get("startState"). It stays nullable
     // because Interaction falls back to a fresh map when it is null, which is what the ~30 template files
     // with no "properties" key produced before.
-    @JvmField
     @Serializable(with = PropertiesMapSerializer::class)
     var properties: HashMap<String, Any?>? = null
 }

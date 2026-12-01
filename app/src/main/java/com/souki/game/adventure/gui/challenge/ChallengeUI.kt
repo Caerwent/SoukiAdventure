@@ -47,10 +47,8 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
 
     private lateinit var mClose: Image
 
-    // Plain protected properties: the @JvmField these carried through packet 3 existed only because the
-    // six panels used to *assign* them from Java (wave 6b's rule for a converted base class). All seven
-    // subclasses are Kotlin now, so a protected property reaches them and the backing-field restriction is
-    // lifted — same release the Interaction base class got at the end of wave 6c.
+    // Protected properties: all seven subclasses are Kotlin, so a protected property reaches them and the
+    // panels can assign them.
     //
     // mContent is assigned at the declaration rather than with lateinit, and before the createView() call
     // at the end of init below, because the overrides read it while building their own layout.

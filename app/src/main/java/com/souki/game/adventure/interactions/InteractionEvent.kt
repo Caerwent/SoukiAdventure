@@ -26,12 +26,13 @@ import kotlinx.serialization.Transient
 //
 // @JvmOverloads used to be what put the four Java constructors back for the eight sites that wrote the
 // three-argument form. Wave 7 took the last of them (DialogTable, ChallengeUI), and no .java file
-// mentions this class any more, so neither annotation guards a Java access any longer. @JvmOverloads is
-// gone. @JvmField was gone too until it was briefly reinstated on the theory that kotlinx might bind keys
-// differently without a backing Java field — that theory is wrong, measured directly: the same JSON comes
-// out with and without the annotation. The property *names* are what bind to the JSON, and this class is
-// only ever read out of data/interactions/*.json, never written to a save. GdxJsonParityTest is the oracle
-// that would notice a key drift.
+// mentions this class any more, so @JvmOverloads is gone.
+//
+// @JvmField was briefly reinstated on the theory that kotlinx might bind keys differently without a
+// backing Java field — that theory is wrong, measured directly: the same JSON comes out with and without
+// the annotation. The property *names* are what bind to the JSON, and this class is only ever read out of
+// data/interactions/*.json, never written to a save. GdxJsonParityTest is the oracle that would notice a
+// key drift.
 //
 // isPersistent and isVolatile are quoted in most of the data ("isPersistent": "true" in template.json
 // — where it is an unknown key for InteractionDef, but "isPersistent":"true" on an outputEvents entry

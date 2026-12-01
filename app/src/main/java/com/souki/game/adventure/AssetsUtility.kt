@@ -50,9 +50,8 @@ object AssetsUtility {
     // Built at class-init, exactly as the Java static initialiser did: the atlas is loaded the first
     // time anything touches this object, and ItemFactory relies on it being there.
     //
-    // No @JvmField: nothing ever reached this as a field, from either language. The SCREAMING_SNAKE
-    // name is the Java's and stays — it names a texture atlas constant, which is what the convention is
-    // for.
+    // The SCREAMING_SNAKE name is the Java's and stays — it names a texture atlas constant, which is what
+    // the convention is for.
     val ITEMS_TEXTUREATLAS = TextureAtlas(ITEMS_TEXTURE_ATLAS_PATH)
 
     fun unloadAsset(assetFilenamePath: String?) {
@@ -109,10 +108,8 @@ object AssetsUtility {
         return map
     }
 
-    // Reads and writes Settings.language as a field, which is exactly what kept @JvmField on that
-    // property through wave 7. With this file in Kotlin the annotation no longer guards a Java field
-    // access, and the same is true of the `!!` below: PersistenceProvider.settings is a nullable
-    // Kotlin property, and the Java dereferenced the getter with no test at all.
+    // The `!!` below is inherited behaviour, not a claim about the value: PersistenceProvider.settings is
+    // a nullable Kotlin property, and the Java dereferenced the getter with no test at all.
     fun loadLanguage(): Locale {
         val settings = PersistenceProvider.getInstance().settings!!
         val savedLanguage = settings.language

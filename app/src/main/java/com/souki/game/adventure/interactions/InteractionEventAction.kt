@@ -8,10 +8,10 @@ import kotlinx.serialization.Serializable
 
 // An action and the set of events that must all have fired for it to run.
 //
-// No @JvmField: it existed for Interaction's direct field reads while that class was Java. The property
-// names are the JSON keys and must not be renamed, but the annotation is not what binds them — measured,
-// kotlinx writes the same JSON with or without it. This class is read out of data/interactions/*.json and
-// never written to a save, so a key drift would show up in GdxJsonParityTest, not in a player's progress.
+// The property names are the JSON keys and must not be renamed — kotlinx binds a key to the property
+// name, and Interaction reads action and inputEvents through the accessors. This class is read out of
+// data/interactions/*.json and never written to a save, so a key drift would show up in GdxJsonParityTest,
+// not in a player's progress.
 @Serializable
 class InteractionEventAction {
 

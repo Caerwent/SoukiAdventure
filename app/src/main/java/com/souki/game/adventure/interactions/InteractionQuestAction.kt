@@ -9,11 +9,10 @@ import kotlinx.serialization.Serializable
 // What an interaction does when one of its quests changes state: the questActions array of a
 // data/interactions/*_interactions_mapping.json entry.
 //
-// No @JvmField: it stayed from when Interaction read questAction.questId, questAction.questState and
-// questAction.action as fields while that class was Java. The property names are the JSON keys and stay
-// as they are; the annotation is not what binds them (measured — same JSON either way). QuestState is left
-// unannotated: kotlinx serialises an enum by name, exactly as gdx did, and the data quotes the names
-// ("questState": "NOT_COMPLETED").
+// questId/questState/action are the JSON keys of a questActions entry, so they stay exactly as they are:
+// kotlinx binds a key to the property name. Interaction reads questAction.questId, questAction.questState
+// and questAction.action through the accessors. QuestState is left unannotated: kotlinx serialises an enum
+// by name, exactly as gdx did, and the data quotes the names ("questState": "NOT_COMPLETED").
 @Serializable
 class InteractionQuestAction {
 

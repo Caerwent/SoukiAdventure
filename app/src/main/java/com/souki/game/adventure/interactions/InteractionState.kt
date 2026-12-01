@@ -16,8 +16,8 @@ import kotlinx.serialization.Transient
 // Loaded from the "states" array of data/interactions/<template>.json.
 //
 // name/isLooping/fps/frames carry the JSON names and must not be renamed — kotlinx binds a key to the
-// property name. They no longer need @JvmField: the annotation never influenced which key was written
-// (measured), and every reader (Interaction, the monsters) is Kotlin now.
+// property name. The annotation never influenced which key was written (measured), so it was never what
+// protected these names; the property names themselves are.
 //
 // No getter is written by hand for the same reason gdx worked in the first place: the property carries
 // the JSON name.

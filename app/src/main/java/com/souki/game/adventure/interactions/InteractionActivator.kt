@@ -29,17 +29,15 @@ class InteractionActivator(
         PUSH_ONLY
     }
 
-    // protected as in the Java, although nothing outside this class reads them today.
-    @JvmField
+    // protected as in the Java, although nothing outside this class reads them today. None of them is
+    // serialised: InteractionActivator is not a @Serializable class, so these runtime fields never reach
+    // JSON either way.
     protected var mMode = MODE.NORMAL
 
-    @JvmField
     protected var mDelay: Float = 0f
 
-    @JvmField
     protected var mDelayTime: Float = 0f
 
-    @JvmField
     protected var mDelayRunning: Boolean = false
 
     // Pushed/pushed-and-pulled activators sit on the ground plane and must not block the hero, so they

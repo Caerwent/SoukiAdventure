@@ -25,8 +25,7 @@ open class InteractionFollowPath(
     aMap: GameMap?
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
-    // protected properties rather than @JvmField fields: every subclass is Kotlin since this wave, so
-    // Kotlin can reach them — unlike the members of Interaction, which the Java subclasses assigned.
+    // protected properties: every subclass is Kotlin, so Kotlin can reach them through the accessors.
     protected var mPath: PathMap? = null
     protected var mIsAutoStart: Boolean = false
     protected var mIsInterruptedByObstacle: Boolean = false

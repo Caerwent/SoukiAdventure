@@ -40,9 +40,9 @@ class InteractionHero(
     // so shadowing was never intended and the subclass field is the one that had to give.
     private var mWalkTime: Float = 0f // elapsed time of the current walk order
 
-    // private, and no @JvmField any more: these were package-private fields in the Java, and with the
-    // subclasses now Kotlin nothing outside this class touches them — GameScreen reads the path through
-    // getPath(), GameMap and the move controllers go through setPath()/setTownPortalInfo().
+    // private: these were package-private fields in the Java, and with the subclasses now Kotlin nothing
+    // outside this class touches them — GameScreen reads the path through getPath(), GameMap and the move
+    // controllers go through setPath()/setTownPortalInfo().
     private var mPortalInfo: MapTownPortalInfo? = null
 
     private var mPath: PathHero? = null

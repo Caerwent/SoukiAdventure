@@ -13,15 +13,13 @@ import kotlinx.serialization.encoding.Encoder
 
 // Where the player has already picked an item up, per map, so it does not respawn.
 //
-// `items` stays a real field (@JvmField) because GameMap reaches it as `mapProfile.items`; turning it
-// into a property would rewrite those call sites. The inner lists are ArrayList rather than List
-// because GameMap assigns them to a declared ArrayList<Vector2>, and a Kotlin MutableList<X> erases to
-// List<X> in Java signatures. Vector2 itself needs Vector2Serializer, as libGDX types cannot carry
-// @Serializable.
+// Written to save.json, so `items` is an on-disk key and must not be renamed; the annotation never
+// influenced which key kotlinx wrote (measured). The inner lists are ArrayList rather than List
+// because GameMap assigns them to a declared ArrayList<Vector2>. Vector2 itself needs Vector2Serializer,
+// as libGDX types cannot carry @Serializable.
 @Serializable
 class MapProfile {
 
-    @JvmField
     @Serializable(with = Vector2PositionsMapSerializer::class)
     var items: MutableMap<String, ArrayList<Vector2>> = HashMap()
 }

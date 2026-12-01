@@ -41,8 +41,8 @@ class InteractionMonsterFireball(
         UP(1.0),
         BOTTOM(-1.0);
 
-        // @JvmField does not apply to an enum entry's accessor; the generator below is Kotlin now, so a
-        // Kotlin property is enough. The Java name of the field was the public `velocity`.
+        // A Kotlin property: the generator is Kotlin now, so nothing needs the public Java field name
+        // `velocity` that this replaced.
         val velocity: Double
             get() = mVelocitySign
     }
