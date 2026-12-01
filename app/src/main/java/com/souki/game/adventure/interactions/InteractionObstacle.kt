@@ -115,7 +115,7 @@ class InteractionObstacle(
             .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
         aGameSession.put(map.mapName, id, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
         aGameSession.put(
-            map.mapName, id, KEY_OPEN_STATE, SessionValue.StringValue(mCurrentState!!.name!!)
+            map.mapName, id, KEY_OPEN_STATE, SessionValue.StringValue(mCurrentState?.name)
         )
         return aGameSession
     }

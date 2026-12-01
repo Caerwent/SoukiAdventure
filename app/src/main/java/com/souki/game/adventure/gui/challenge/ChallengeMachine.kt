@@ -209,21 +209,25 @@ class ChallengeMachine : ChallengeUI() {
         val mapName = mInteractionChallenge!!.getMap()!!.mapName
         val entityId = mInteractionChallenge!!.getId()
 
+        // `?.let { mHasBlue = it.value ?: false }`: the Java tested the boxed Boolean for null and then
+        // unboxed it (`hasBlue.booleanValue()`), so a leaf stored as null threw NPE there. The `?: false`
+        // is the minimum that keeps this compiling now that BoolValue.value is nullable; it reads the same
+        // as the field's own default, which is what the Java would have fallen back to had it not crashed.
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_BLUE)?.let {
-            mHasBlue = it.value
+            mHasBlue = it.value ?: false
         }
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_YELLOW_OR_GREEN)?.let {
-            mHasYellowOrGreen = it.value
+            mHasYellowOrGreen = it.value ?: false
         }
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_RED)?.let {
-            mHasRed = it.value
+            mHasRed = it.value ?: false
         }
         // IntValue, where the Java read an Integer out of the Any map: same int, no cast to get wrong.
         aGameSession.get<SessionValue.IntValue>(mapName, entityId, KEY_MIX_RESULT)?.let {
-            mMixResult = it.value
+            mMixResult = it.value ?: LIQUID_RESULT_NONE
         }
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_ACTIVATOR)?.let {
-            mHasActivator = it.value
+            mHasActivator = it.value ?: false
         }
         updateUI()
     }

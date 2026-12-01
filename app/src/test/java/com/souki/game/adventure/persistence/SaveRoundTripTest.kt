@@ -168,4 +168,39 @@ class SaveRoundTripTest {
                 .get<SessionValue.StringValue>("forest1", "puzzle1", "absent")?.value,
         )
     }
+
+    // Regression for the crash that wave 8's in-game run revealed: leaving a map ran
+    // GameScreen.releaseMap -> GameMap.destroy -> Interaction.destroy -> saveInPersistence, and
+    // InteractionNPC forced its dialogue id non-null. An NPC whose Tiled object carries no `dialogId`
+    // is a ordinary case — the Java wrote that null into the session as a JSON null leaf. Forcing the
+    // leaf types non-null at construction pushed the null check out of `put` (where it is free) onto
+    // the call site as a `!!`, which killed the GLThread.
+    @Test
+    fun aNullSessionValueSurvivesTheSave() {
+        val profile = Profile()
+        // Exactly what InteractionNPC.saveInPersistence writes for a dialogue-less NPC, and what the
+        // state-bearing interactions now write for an interaction that never entered a state.
+        profile.persistentGameSession.put("forest1", "npc1", "dialog_id", SessionValue.StringValue(null))
+        profile.persistentGameSession.put("forest1", "portal1", "state", SessionValue.StringValue(null))
+        profile.persistentGameSession.put("forest1", "chest1", "is_open", SessionValue.BoolValue(null))
+
+        val restored = roundTrip(profile)
+
+        // The leaf survives as a stored null: `get` finds it and hands back a null value, so
+        // "stored as null" stays distinguishable from "never stored" (the Absent key below).
+        assertEquals(
+            null,
+            restored.persistentGameSession
+                .get<SessionValue.StringValue>("forest1", "npc1", "dialog_id")?.value,
+        )
+        assertEquals(
+            null,
+            restored.persistentGameSession
+                .get<SessionValue.BoolValue>("forest1", "chest1", "is_open")?.value,
+        )
+        assertNull(
+            restored.persistentGameSession
+                .get<SessionValue.StringValue>("forest1", "npc1", "Absent"),
+        )
+    }
 }

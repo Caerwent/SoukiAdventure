@@ -96,7 +96,9 @@ class InteractionChallenge(
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         var session = aGameSession
-        session.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState!!.name!!))
+        // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
+        // must not crash on it. The Java wrote whatever it had.
+        session.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
         val challengeUI = mChallengeUI
         if (challengeUI != null) {
             session = challengeUI.saveInPersistence(session)

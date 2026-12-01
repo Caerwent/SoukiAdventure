@@ -151,7 +151,9 @@ class InteractionPortal(
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState!!.name!!))
+        // `?.` not `!!`: the Java dereferenced `mCurrentState.name` but a portal is not required to
+        // have a `startState`, and unload must not crash on one that has none.
+        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
 
         return aGameSession
     }

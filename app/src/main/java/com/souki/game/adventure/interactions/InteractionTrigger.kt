@@ -38,7 +38,9 @@ class InteractionTrigger(
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState!!.name!!))
+        // Written straight through, as the Java did with `mCurrentState` (an object, not a name). A
+        // stateless interaction stores a null leaf rather than taking the GLThread down with it.
+        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
         return aGameSession
     }
 

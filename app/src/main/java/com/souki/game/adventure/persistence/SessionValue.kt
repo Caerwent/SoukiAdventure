@@ -17,14 +17,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface SessionValue {
 
+    // The two primitives take a nullable boxed value. Every writer in the game passed the Java a
+    // primitive, so the boxing was never visible — but wrapping the leaf types in a constructor that
+    // demanded a non-null value pushed the null check away from `put`, where it is free, onto the call
+    // site, where it became a `!!`. That `!!` is what crashed the GLThread on map unload. `Integer` was
+    // already nullable here for the same reason.
     @Serializable
-    data class BoolValue(val value: Boolean) : SessionValue
+    data class BoolValue(val value: Boolean?) : SessionValue
 
     @Serializable
-    data class IntValue(val value: Int) : SessionValue
+    data class IntValue(val value: Int?) : SessionValue
 
     @Serializable
-    data class StringValue(val value: String) : SessionValue
+    data class StringValue(val value: String?) : SessionValue
 
     // The sliding puzzle board, previously persisted as a raw int[][].
     @Serializable

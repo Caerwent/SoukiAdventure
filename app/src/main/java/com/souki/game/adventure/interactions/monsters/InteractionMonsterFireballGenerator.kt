@@ -63,7 +63,8 @@ class InteractionMonsterFireballGenerator(
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState!!.name!!))
+        // `?.` not `!!`: a generator with no `startState` stores a null leaf instead of crashing unload.
+        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
 
         return aGameSession
     }

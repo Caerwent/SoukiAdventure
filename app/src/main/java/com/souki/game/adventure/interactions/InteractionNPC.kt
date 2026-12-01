@@ -63,8 +63,11 @@ class InteractionNPC(
         }
     }
 
+    // No `!!` on the dialogue id: the Java handed `getDialogId()` straight to the session, and an NPC
+    // with no `dialogId` in its Tiled object — or one whose quest has not assigned it yet — is a
+    // ordinary case, not a bug. It used to write a JSON null leaf and come back as null.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()!!))
+        aGameSession.put(mMap!!.mapName, mId!!, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
         return aGameSession
     }
 
