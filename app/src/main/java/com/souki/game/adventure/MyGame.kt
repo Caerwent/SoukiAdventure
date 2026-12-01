@@ -54,11 +54,6 @@ class MyGame : Game(), ISystemEventListener {
 
     lateinit var font: BitmapFont
 
-    // Written by the two map-request handlers, read by nobody — dead in the Java as well, where the
-    // field existed only to be assigned false twice. Kept so the field list stays reviewable; wave 9
-    // can drop it along with the two assignments.
-    @Suppress("unused")
-    private var mIsGameReadyToBeShown = true
     private var mScreenRequested: Screen? = null
     private var mCurrentScreen: Screen? = null
 
@@ -89,7 +84,6 @@ class MyGame : Game(), ISystemEventListener {
         val gameScreen = mGameScreen
         if (gameScreen != null) {
             mScreenRequested = mLoadingScreen
-            mIsGameReadyToBeShown = false
             if (aMapId != null && aMapId.compareTo(FINAL_PORTAL_TARGET_ID) == 0) {
                 // unload current map
                 gameScreen.loadMap(null, gameScreen.getMap()!!.mapName, aTownPortalInfo)
@@ -103,7 +97,6 @@ class MyGame : Game(), ISystemEventListener {
         val gameScreen = mGameScreen
         if (gameScreen != null) {
             mScreenRequested = mLoadingScreen
-            mIsGameReadyToBeShown = false
             gameScreen.loadMap(aMapId, aFromMapId, null)
         }
     }

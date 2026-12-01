@@ -23,13 +23,6 @@ import com.souki.game.adventure.persistence.Profile
  */
 class ChallengePortalCheckpoint : ChallengeUI() {
 
-    companion object {
-        // Declared and never used in the Java either: this panel's own state lives entirely in
-        // Profile.portalCheckpoints. Kept so the constant list stays reviewable; wave 9 can drop it.
-        @Suppress("unused")
-        private const val KEY_ACTIVATION_MAP = "ACTIVATION_MAP"
-    }
-
     enum class PortalMap(
         val mMapName: String,
         val mEmptyStone: String,
@@ -62,8 +55,8 @@ class ChallengePortalCheckpoint : ChallengeUI() {
             checkpoints.add(portal.name)
             Profile.getInstance().updatePortalCheckpoints(checkpoints)
         }
-        // KEY_ACTIVATION_MAP is declared but never written nor read — the Java left it that way too, so
-        // this panel's own state lives entirely in Profile.portalCheckpoints.
+        // This panel's own state lives entirely in Profile.portalCheckpoints — there is no separate
+        // activation-map key to write.
         return aGameSession
     }
 

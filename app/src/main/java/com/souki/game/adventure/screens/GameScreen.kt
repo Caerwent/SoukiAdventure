@@ -17,7 +17,6 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.input.GestureDetector
-import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Array
@@ -52,7 +51,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         private const val IRIS_DURATION = 1f
 
         // Left over from the fixed-step physics loop the Java no longer runs: accumulator and
-        // physicsDeltaTime below are the other two remnants. Kept so wave 9 can see what is dead.
+        // physicsDeltaTime below are the other two remnants. Kept for the same reason the Java kept them.
         @Suppress("unused")
         private const val VELOCITY_ITERATIONS = 6
 
@@ -67,17 +66,6 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         var mFromMapId: String? = null
         var mTownPortalInfo: MapTownPortalInfo? = null
     }
-
-    // Public and uninitialised, exactly as the Java had them: both were only ever written by resize()
-    // and read by nobody else in the project (checked by find_usages). They had stayed public through
-    // wave 7 out of caution for the five move controllers, but those are Kotlin now (wave 8) and do NOT
-    // read either field — so these are effectively dead public state. The @JvmField is no longer guarding
-    // a Java field access; dropping it, narrowing to private, or deleting the pair is wave 9's call.
-    @JvmField
-    var viewport: Rectangle? = null
-
-    @JvmField
-    var orientation = 0
 
     private var map: GameMap? = null
 
@@ -320,29 +308,11 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         }
     }
 
-    override fun resize(width: Int, height: Int) {
-        val aspectRatio = width.toFloat() / height.toFloat()
-        var scale = 1f
-        val crop = Vector2(0f, 0f)
-
-        // The parentheses around the subtraction matter: the Java divided the *letterboxed* extent by 2,
-        // not the scale term alone.
-        if (aspectRatio > Settings.ASPECT_RATIO) {
-            scale = height.toFloat() / Settings.TARGET_HEIGHT.toFloat()
-            crop.x = (width - Settings.TARGET_WIDTH * scale) / 2f
-        } else if (aspectRatio < Settings.ASPECT_RATIO) {
-            scale = width.toFloat() / Settings.TARGET_WIDTH.toFloat()
-            crop.y = (height - Settings.TARGET_HEIGHT * scale) / 2f
-        } else {
-            scale = width.toFloat() / Settings.TARGET_WIDTH.toFloat()
-        }
-
-        val w = Settings.TARGET_WIDTH * scale
-        val h = Settings.TARGET_HEIGHT.toFloat() * scale
-
-        viewport = Rectangle(crop.x, crop.y, w, h)
-        orientation = if (height > width) 0 else 1
-    }
+    // The Java computed a letterbox crop and an orientation from the window size, stored both in the
+    // public viewport/orientation fields, and read them from nothing. With those fields gone, the whole
+    // computation is dead — and every arithmetic operation in it was a pure local expression feeding only
+    // those two stores, so dropping it changes no behaviour. resize() has nothing left to do.
+    override fun resize(width: Int, height: Int) = Unit
 
     override fun pause() = Unit
 

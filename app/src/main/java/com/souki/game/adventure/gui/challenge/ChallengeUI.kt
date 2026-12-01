@@ -45,11 +45,6 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
         }
     }
 
-    // Dead in the Java too: declared, never assigned nor read. Kept so the field list stays reviewable;
-    // wave 9 can drop it.
-    @Suppress("unused")
-    protected var mTable: Table? = null
-
     private lateinit var mClose: Image
 
     // Plain protected properties: the @JvmField these carried through packet 3 existed only because the
@@ -94,7 +89,7 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
     }
 
     // No caller anywhere — InteractionChallenge goes through the GameSession-taking overload below.
-    // Kept for the same reason the Java kept it; wave 9 can drop it.
+    // Not part of the dead-field pass: it is a public method on the Java surface, so it stays.
     @Suppress("unused")
     fun restoreFromPersistence() {
         mInteractionChallenge?.restoreFromPersistence()

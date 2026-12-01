@@ -10,11 +10,6 @@ import com.souki.game.adventure.interactions.InteractionState
  */
 class AnimatedImage : Image() {
 
-    // Dead in the Java too (a `private float stateTime = 0` nothing ever read), kept so the field list
-    // of the original stays reviewable; wave 9 can drop it.
-    @Suppress("unused")
-    private var stateTime = 0f
-
     // A plain slot the panels write before act() animates it.
     var mState: InteractionState? = null
 

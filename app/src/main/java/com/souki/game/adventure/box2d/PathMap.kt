@@ -235,13 +235,13 @@ open class PathMap {
         // redeclares in its own companion.
         val CHECK_RADIUS: Float = 0.05f
 
-        // @JvmStatic so the function is reachable as PathMap.computeVelocityForDisplacement(…). When it
-        // was written, six Java files called it that way; those callers are Kotlin now (wave 8), and a
-        // Kotlin companion function is spelled the same from outside, so @JvmStatic is no longer
-        // load-bearing (dropping it is wave 9). It is NOT merely cosmetic for the line below: the call
-        // above is explicitly qualified `PathMap.` so it resolves to this static and not to the instance
-        // method computeVelocity(…), which would otherwise inherit it and cause a static/instance clash —
-        // mirroring Java, where the instance method calls the static in the same class.
+        // @JvmStatic is kept. It is no longer needed for reachability — the six Java callers that
+        // originally wanted a real static are Kotlin now (wave 8), and a Kotlin companion function is
+        // spelled the same from outside. It stays because it is NOT merely cosmetic for the call above:
+        // that call is explicitly qualified `PathMap.` so it resolves to this static and not to the
+        // instance method computeVelocity(…), which would otherwise inherit it and cause a
+        // static/instance clash — mirroring Java, where the instance method calls the static in the same
+        // class. Removing the annotation would risk that clash, so it is deliberately preserved.
         @JvmStatic
         fun computeVelocityForDisplacement(aVelocity: Vector2, dx: Double, dy: Double, aVelocityCte: Float) {
             val D = Math.sqrt(dx * dx + dy * dy)

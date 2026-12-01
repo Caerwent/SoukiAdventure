@@ -10,9 +10,11 @@ import kotlinx.serialization.Serializable
 // data/interactions/*_interactions_mapping.json entry.
 //
 // @JvmField stayed from when Interaction read questAction.questId, questAction.questState and
-// questAction.action as fields; Interaction is Kotlin since wave 6b, so the annotation is kept only until
-// wave 9 re-checks the JSON keys without it. QuestState is left unannotated: kotlinx serialises an enum by name,
-// exactly as gdx did, and the data quotes the names ("questState": "NOT_COMPLETED").
+// questAction.action as fields; Interaction is Kotlin since wave 6b, so the annotation no longer guards a
+// field access. It stays because these objects are serialised and the property name is the JSON key, so
+// the annotation is only removable together with a re-check that kotlinx still writes the same keys — the
+// same reasoning recorded for InteractionEventAction. QuestState is left unannotated: kotlinx serialises
+// an enum by name, exactly as gdx did, and the data quotes the names ("questState": "NOT_COMPLETED").
 @Serializable
 class InteractionQuestAction {
 

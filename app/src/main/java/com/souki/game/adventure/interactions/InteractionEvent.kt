@@ -26,9 +26,11 @@ import kotlinx.serialization.Transient
 //
 // @JvmOverloads used to be what put the four Java constructors back for the eight sites that wrote the
 // three-argument form. Wave 7 took the last of them (DialogTable, ChallengeUI), and no .java file
-// mentions this class any more, so the annotation — like the @JvmField on the fields below — is no longer
-// load-bearing. Both stay until wave 9, where dropping them needs a re-check that kotlinx still writes
-// the same keys without the fields being real Java fields.
+// mentions this class any more, so the annotation — like the @JvmField on the fields below — no longer
+// guards any Java access. Both are kept anyway: instances of this class are serialised inside
+// InteractionEventAction, the property names are the JSON keys, and a save that cannot be read is
+// discarded, so the annotations are only removable together with a re-check that kotlinx still writes the
+// same keys without the fields being real Java fields.
 //
 // isPersistent and isVolatile are quoted in most of the data ("isPersistent": "true" in template.json
 // — where it is an unknown key for InteractionDef, but "isPersistent":"true" on an outputEvents entry
