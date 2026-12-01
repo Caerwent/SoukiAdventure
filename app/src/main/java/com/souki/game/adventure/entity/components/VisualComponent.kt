@@ -9,11 +9,7 @@ import com.souki.game.adventure.map.IMapRendable
  */
 
 class VisualComponent(
-    // @JvmField: Interaction.java assigns `visual.region = mCurrentFrame` and reads it twice more,
-    // and MapAndSpritesRenderer2 reads `vm.get(e).rendable`.
-    @JvmField
     var region: TextureRegion?,
 
-    @JvmField
     var rendable: IMapRendable?
 ) : Component

@@ -8,10 +8,9 @@ import com.souki.game.adventure.persistence.PersistenceProvider
 
 import java.util.Hashtable
 
-// PersistenceProvider.getSettings() is a Kotlin property (@get:JvmName) returning Settings?, and
-// Settings' fields are @JvmField vars, so from Kotlin they are read as properties. The Java code read
-// them as `getSettings().musicActivated` with no null test; the `?:` below keeps that behaviour while
-// satisfying the compiler.
+// PersistenceProvider.settings is a nullable Kotlin property, so every read below has to handle the
+// null. The original callers tested none of them; the `?:` keeps that behaviour while satisfying the
+// compiler.
 private val PersistenceProvider.musicActivated: Boolean
     get() = settings?.musicActivated == true
 
@@ -139,15 +138,10 @@ class AudioManager private constructor() : AudioEventListener {
 
         private const val SOUND_ROOT_PATH = "data/sounds/"
 
-        // Not `const val`: AudioEvent is not a compile-time constant, so these must be real static
-        // fields, hence @JvmField. The old comment justified the annotation by "seven Java files" reading
-        // them — those callers (the screens, InteractionChest, InteractionHero) are all Kotlin now, and a
-        // Kotlin `val` in a companion is reached by the same AudioManager.UI_CLIC_SOUND spelling, so the
-        // annotation is now about the non-const requirement rather than any cross-language field access.
-        @JvmField
+        // Not `const val`: AudioEvent is not a compile-time constant, so these have to be initialised
+        // at class-load time.
         val ITEM_FOUND_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "item_found.mp3")
 
-        @JvmField
         val UI_CLIC_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "menu_click.wav")
 
         private var sInstance: AudioManager? = null

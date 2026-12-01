@@ -8,7 +8,5 @@ import com.souki.game.adventure.box2d.PathHero
  */
 
 class PathComponent(
-    // @JvmField: PathRenderSystem.java reads `path.mPath` as a field.
-    @JvmField
     var mPath: PathHero?
 ) : Component

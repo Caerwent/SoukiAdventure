@@ -7,11 +7,7 @@ import com.badlogic.ashley.core.Component
  */
 
 class VelocityComponent : Component {
-    // @JvmField: MovementSystem.java does `transform.position.x += velocity.x * deltaTime` on plain
-    // float fields.
-    @JvmField
     var x = 0.0f
 
-    @JvmField
     var y = 0.0f
 }

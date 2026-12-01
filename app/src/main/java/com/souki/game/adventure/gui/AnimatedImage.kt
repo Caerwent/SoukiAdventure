@@ -15,9 +15,7 @@ class AnimatedImage : Image() {
     @Suppress("unused")
     private var stateTime = 0f
 
-    // Public field with the Java name: it is a plain slot the panels write, and @JvmField keeps it a
-    // field rather than hiding it behind accessors nothing uses.
-    @JvmField
+    // A plain slot the panels write before act() animates it.
     var mState: InteractionState? = null
 
     // elapsed time

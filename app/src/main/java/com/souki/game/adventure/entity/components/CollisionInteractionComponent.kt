@@ -10,15 +10,11 @@ import com.souki.game.adventure.interactions.IInteraction
 
 class CollisionInteractionComponent : Component {
 
-    // @JvmField: CollisionInteractionSystem reads mHandler and mShape as fields, and the interaction
-    // is reached the same way by the hasCollisionInteraction() overrides.
-    @JvmField
+    // Nullable because the no-arg constructor leaves them unset; the three-arg constructor fills them in.
     var mShape: Shape<*>? = null
 
-    @JvmField
     var mHandler: ICollisionInteractionHandler? = null
 
-    @JvmField
     var mInteraction: IInteraction? = null
 
     constructor()

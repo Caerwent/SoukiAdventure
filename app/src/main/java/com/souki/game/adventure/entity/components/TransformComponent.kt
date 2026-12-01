@@ -5,26 +5,18 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 
 class TransformComponent : Component {
-    // @JvmField: position / originOffset / scale / angle are read and written as fields all over the
-    // Java side (MovementSystem writes transform.position.x, Interaction writes transform.scale and
-    // reads tfm.position + tfm.originOffset).
-
     // Not nullable and initialised inline: the copy constructor delegates to the no-arg one, so the
     // defaults exist before it overwrites them.
-    @JvmField
     var position: Vector3 = Vector3()
 
-    @JvmField
     var originOffset: Vector2 = Vector2(0f, 0f)
 
-    @JvmField
     var scale: Float = 0f
 
-    @JvmField
     var angle: Float = 0f
 
     // The no-arg constructor has to be declared explicitly: as soon as the copy constructor exists,
-    // Kotlin no longer generates a default one, and Interaction.java calls `new TransformComponent()`.
+    // Kotlin no longer generates a default one.
     // reset() gives scale/angle their 1.0f/0.0f starting values, exactly like the Java constructor,
     // and the copy constructor chains to it before overwriting.
     constructor() {
@@ -43,9 +35,8 @@ class TransformComponent : Component {
         angle = 0.0f
     }
 
-    // These three keep their Java signature — a `TransformComponent` return value used for chaining —
-    // so they stay functions and cannot become properties. There is no `position`/`originOffset`
-    // accessor pair to collide with either, because those are @JvmField fields.
+    // These three keep their original signature — a `TransformComponent` return value used for
+    // chaining — so they stay functions and cannot become properties.
     fun setPosition(x: Float, y: Float): TransformComponent {
         return setPosition(x, y, this.position.z)
     }

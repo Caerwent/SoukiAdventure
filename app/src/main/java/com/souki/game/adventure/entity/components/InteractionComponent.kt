@@ -8,8 +8,5 @@ import com.souki.game.adventure.interactions.IInteraction
  */
 
 class InteractionComponent(
-    // @JvmField and named `interaction` as in Java: InteractionSystem.java reads `it.interaction`
-    // as a field (and gdx reads by field name), so a property named after a getter would break it.
-    @JvmField
     var interaction: IInteraction?
 ) : Component

@@ -9,24 +9,17 @@ import com.souki.game.adventure.box2d.Shape
 
 class CollisionObstacleComponent : Component {
 
-    // @JvmField: mType/mName/mData/mShape/mHandler are read as fields from about thirty Java call
-    // sites (ShapeUtils, the CharacterMoveControllers, every Interaction subclass, the collision
-    // systems, MapAndSpritesRenderer2).
-    @JvmField
+    // Nullable because the no-arg constructor leaves them unset, exactly as the Java class did.
     var mShape: Shape<*>? = null
 
-    @JvmField
     var mHandler: ICollisionObstacleHandler? = null
 
-    // Not nullable: Java does `(collision.mType & CollisionObstacleComponent.OBSTACLE) != 0` on it,
+    // Not nullable: callers do `(collision.mType & CollisionObstacleComponent.OBSTACLE) != 0` on it,
     // and a Byte? would force every one of those bitwise expressions to unbox.
-    @JvmField
     var mType: Byte = 0
 
-    @JvmField
     var mName: String? = null
 
-    @JvmField
     var mData: Any? = null
 
     constructor()
@@ -41,9 +34,9 @@ class CollisionObstacleComponent : Component {
 
     companion object {
 
-        // const val keeps these as real static byte fields, so the dozen `CollisionObstacleComponent.HERO`
-        // style static accesses in Java (and Interaction.mCollisionType = ...) are untouched. They are
-        // not written as 0x… literals anywhere, so the values are unchanged.
+        // const val keeps these as compile-time constants, so the dozen `CollisionObstacleComponent.HERO`
+        // style static accesses are inlined at the call site. They are not written as 0x… literals
+        // anywhere, so the values are unchanged.
         const val OBSTACLE: Byte = 1
         const val MAPINTERACTION: Byte = 2
         const val MAPINTERACTION_NOT_OBSTACLE: Byte = 4

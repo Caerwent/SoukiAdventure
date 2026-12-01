@@ -10,17 +10,11 @@ import com.souki.game.adventure.effects.Effect
 
 class CollisionEffectComponent : Component {
 
-    // @JvmField: the fields are read as fields from Java (Interaction.java reads `aEntity.mEffect`,
-    // MapAndSpritesRenderer2 reads `effect.mZoneEffect`). A property would replace them with accessors
-    // and break those callers. They stay nullable because the no-arg constructor leaves them null, as
-    // in Java.
-    @JvmField
+    // Nullable because the no-arg constructor leaves them unset, as in the original class.
     var mEffect: Effect? = null
 
-    @JvmField
     var mZoneEffect: Shape<*>? = null
 
-    @JvmField
     var mSourceId: String? = null
 
     constructor()

@@ -18,9 +18,9 @@ open class PathMap {
     protected var mIsCompleted = false
     protected var mId: String?
 
-    // @JvmField with the Java field names: a Kotlin property named isLoop/isLoopReversing/isRevert
-    // would generate isLoop()/setLoop(…)-style accessors and collide with the explicit methods below
-    // (rule 2). PathHero reads them directly, as the Java subclass did.
+    // @JvmField is load-bearing here: a Boolean property named isRevert/isLoop/isLoopReversing generates
+    // isRevert()/setRevert(Z)-style accessors, which collide with the explicit methods declared below —
+    // and, because PathHero inherits them, with PathHero's own too. Verified with a real compile.
     @JvmField
     protected var isRevert = false
 
@@ -32,10 +32,10 @@ open class PathMap {
 
     protected var lastTime: Float = 0f
 
-    // CHECK_RADIUS lives in the companion object below as a static @JvmField, exactly like the Java
-    // `static public final float`; the instance code below reads it qualified as well.
+    // CHECK_RADIUS is in the companion object below and the instance code reads it qualified as
+    // `PathMap.CHECK_RADIUS`, which is what keeps it apart from PathHero's own 0.01f.
 
-    // public, like the Java field: InteractionMovable writes it directly.
+    // Public because InteractionMovable writes it directly.
     var mVelocityCte: Float = 2f
         set(aVelocity) {
             field = aVelocity
@@ -231,8 +231,8 @@ open class PathMap {
 
     companion object {
 
-        // The static field the Java side reads as PathMap.CHECK_RADIUS.
-        @JvmField
+        // Reached as `PathMap.CHECK_RADIUS` and deliberately distinct from the 0.01f that PathHero
+        // redeclares in its own companion.
         val CHECK_RADIUS: Float = 0.05f
 
         // @JvmStatic so the function is reachable as PathMap.computeVelocityForDisplacement(…). When it
