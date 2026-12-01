@@ -86,7 +86,7 @@ class HelpPanel : Table() {
                                 mSelectedItem!!.setSelected(true)
                                 // The !! are the Java's: a scroll slot with no item on top or no
                                 // description threw here too.
-                                val page = mSelectedItem!!.getItemOnTop()!!.getItemShortDescription()!!
+                                val page = mSelectedItem!!.getItemOnTop()!!.itemShortDescription!!
                                     .substring(genericStart.length)
 
                                 mDetails.setText(page)

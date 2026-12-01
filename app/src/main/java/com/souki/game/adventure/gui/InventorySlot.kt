@@ -49,9 +49,9 @@ class InventorySlot : Stack() {
 
     fun add(aItem: Item) {
         if (mItems.size <= 0) {
-            _filterItemType = aItem.getItemTypeID()
+            _filterItemType = aItem.itemTypeID
             mItems.add(aItem)
-            val image = Image(aItem.getTextureRegion())
+            val image = Image(aItem.textureRegion)
             _mImg = image
             _defaultBackground.add(image)
             updateItemCount()

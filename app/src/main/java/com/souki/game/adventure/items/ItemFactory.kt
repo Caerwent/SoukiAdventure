@@ -55,12 +55,14 @@ class ItemFactory private constructor() {
 
     fun getInventoryItem(inventoryItemType: Item.ItemTypeID): Item {
         val item = Item(inventoryItemType)
-        item.setItemShortDescription(
-            AssetsUtility.getString("itemDesc_" + item.getItemTypeID())
-        )
-        item.setTextureRegion(
-            AssetsUtility.ITEMS_TEXTUREATLAS.findRegion(item.getItemTypeID().toString())
-        )
+        item.itemShortDescription =
+            AssetsUtility.getString("itemDesc_" + item.itemTypeID)
+        // !! on the second read: the Java called .toString() on the getter result, which threw on a
+        // null id, while the string concatenation above went through String.valueOf and printed
+        // "null". Kotlin's nullable-aware concat would print "null" in both places, so only this one
+        // needs the assert to keep the original failure point.
+        item.textureRegion =
+            AssetsUtility.ITEMS_TEXTUREATLAS.findRegion(item.itemTypeID!!.toString())
         return item
     }
 

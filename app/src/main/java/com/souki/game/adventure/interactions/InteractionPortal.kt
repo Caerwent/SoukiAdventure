@@ -291,7 +291,7 @@ class InteractionPortal(
         if (activatedByItem != null) {
             val item = ItemFactory.getInstance()
                 .getInventoryItem(Item.ItemTypeID.valueOf(activatedByItem))
-            val itemRegion = item.getTextureRegion()
+            val itemRegion = item.textureRegion!!
             batch.draw(
                 itemRegion,
                 markShape.getX() + (width - itemRegion.regionWidth) / 2 * MyGame.SCALE_FACTOR,

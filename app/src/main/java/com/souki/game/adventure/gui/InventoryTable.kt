@@ -101,13 +101,15 @@ class InventoryTable : Table(), IPlayerListener {
         val inventory = aPlayer!!.getInventory()
         for (i in 0 until inventory.size) {
             val item = inventory.get(i)
-            var inventorySlot = mSlots.get(item.getItemTypeID())
+            // No !! : ArrayMap's key parameter is a platform type, so a null id reaches the map exactly
+            // as it did in the Java, where get(null)/put(null, …) were legal.
+            var inventorySlot = mSlots.get(item.itemTypeID)
             if (inventorySlot == null) {
                 // Fresh val per slot so the listener below closes over this slot and not over a loop
                 // variable the next iteration reassigns.
                 inventorySlot = InventorySlot()
 
-                mSlots.put(item.getItemTypeID(), inventorySlot)
+                mSlots.put(item.itemTypeID, inventorySlot)
                 inventorySlot.setTouchable(Touchable.enabled)
                 mInventoryTable.top().add(inventorySlot).size(mSlotWidth.toFloat(), mSlotHeight.toFloat())
                 inventorySlot.addListener(object : ClickListener() {
@@ -127,7 +129,7 @@ class InventoryTable : Table(), IPlayerListener {
                                 }
                                 mSelectedItem = newSelectedItem
                                 mSelectedItem!!.setSelected(true)
-                                mDetails.setText(mSelectedItem!!.getItemOnTop()!!.getItemShortDescription())
+                                mDetails.setText(mSelectedItem!!.getItemOnTop()!!.itemShortDescription)
                                 mDetails.setVisible(true)
 
                                 val source =

@@ -51,12 +51,12 @@ class ItemInteraction(
         mShape.setShape(
             Rectangle(
                 getX(), getY(),
-                mItem.getTextureRegion().regionWidth * MyGame.SCALE_FACTOR,
-                mItem.getTextureRegion().regionHeight * MyGame.SCALE_FACTOR
+                mItem.textureRegion!!.regionWidth * MyGame.SCALE_FACTOR,
+                mItem.textureRegion!!.regionHeight * MyGame.SCALE_FACTOR
             )
         )
         add(CollisionObstacleComponent(CollisionObstacleComponent.ITEM, mShape, id, this, this))
-        add(VisualComponent(mItem.getTextureRegion(), this))
+        add(VisualComponent(mItem.textureRegion, this))
     }
 
     override fun getX(): Float = mX
@@ -69,11 +69,11 @@ class ItemInteraction(
         get() = mShape
 
     override fun render(batch: Batch?) {
-        val width = mItem.getTextureRegion().regionWidth.toFloat()
-        val height = mItem.getTextureRegion().regionHeight.toFloat()
+        val width = mItem.textureRegion!!.regionWidth.toFloat()
+        val height = mItem.textureRegion!!.regionHeight.toFloat()
 
         batch?.draw(
-            mItem.getTextureRegion(),
+            mItem.textureRegion,
             getX(), getY(),
             0f, 0f, // Allow for Offset — always zero, as in the original
             width, height,

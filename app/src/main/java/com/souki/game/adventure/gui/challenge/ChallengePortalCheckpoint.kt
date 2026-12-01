@@ -120,7 +120,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
 
     private fun setCurrentStone(stone: Item?) {
         if (stone != null) {
-            val stoneImage = Image(stone.getTextureRegion())
+            val stoneImage = Image(stone.textureRegion)
             stoneImage.setScaling(Scaling.none)
             stoneImage.setAlign(Align.center)
             mGroup.addActor(stoneImage)

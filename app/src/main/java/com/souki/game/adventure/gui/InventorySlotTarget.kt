@@ -6,7 +6,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop.Target
 import com.souki.game.adventure.events.EventDispatcher
 import com.souki.game.adventure.items.Item
 import com.souki.game.adventure.items.ItemFactory
-import com.souki.game.adventure.items.Item.HELP_PAGE_ITEM
 import com.souki.game.adventure.persistence.Profile
 
 /**
@@ -37,15 +36,15 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
         val targetItem = _targetSlot.getItemOnTop()
         if (sourceItem == null || targetItem == null) return
 
-        val sourceType = sourceItem.getItemTypeID()
-        val targetType = targetItem.getItemTypeID()
+        val sourceType = sourceItem.itemTypeID!!
+        val targetType = targetItem.itemTypeID!!
 
         when {
             // A scroll dropped on the book is read: it joins the help pages and disappears.
-            sourceType.name.startsWith(HELP_PAGE_ITEM) && targetType == Item.ItemTypeID.Book ->
+            sourceType.name.startsWith(Item.HELP_PAGE_ITEM) && targetType == Item.ItemTypeID.Book ->
                 consumeScroll(sourceItem)
 
-            targetType.name.startsWith(HELP_PAGE_ITEM) && sourceType == Item.ItemTypeID.Book ->
+            targetType.name.startsWith(Item.HELP_PAGE_ITEM) && sourceType == Item.ItemTypeID.Book ->
                 consumeScroll(targetItem)
 
             else -> {
@@ -65,7 +64,7 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
     // The two branches of the Java were identical apart from which of the two items was eaten.
     private fun consumeScroll(scroll: Item) {
         val scrolls = Profile.getInstance().foundScrolls
-        scrolls.add(scroll.getItemTypeID()!!.name)
+        scrolls.add(scroll.itemTypeID!!.name)
         Profile.getInstance().updateFoundScrolls(scrolls)
         EventDispatcher.getInstance().onItemLost(scroll)
         EventDispatcher.getInstance().onNewHelpPage()

@@ -84,7 +84,7 @@ class Profile {
     fun updateInventory(aInventory: Array<Item>) {
         inventory.clear()
         for (item in aInventory) {
-            inventory.add(item.getItemTypeID().name)
+            inventory.add(item.itemTypeID!!.name)
         }
         PersistenceProvider.getInstance().saveInventory(inventory)
     }

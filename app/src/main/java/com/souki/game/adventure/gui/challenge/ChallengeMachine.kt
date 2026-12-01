@@ -127,7 +127,7 @@ class ChallengeMachine : ChallengeUI() {
         mContent.top().add(mHelpTable).expandX().padBottom(20f)
         mContent.row().top().fill().center()
         val helpVialBlue = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialBlue).getTextureRegion(),
+            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialBlue).textureRegion,
         )
         helpVialBlue.setScaling(Scaling.none)
         mHelpTable.add(helpVialBlue)
@@ -138,9 +138,9 @@ class ChallengeMachine : ChallengeUI() {
 
         val helpVialGreen = Image(
             if (IS_ADDITIVE) {
-                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialGreen).getTextureRegion()
+                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialGreen).textureRegion
             } else {
-                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialYellow).getTextureRegion()
+                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialYellow).textureRegion
             },
         )
         helpVialGreen.setScaling(Scaling.none)
@@ -151,7 +151,7 @@ class ChallengeMachine : ChallengeUI() {
         mHelpTable.add(helpPlus2)
 
         val helpVialRed = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialRed).getTextureRegion(),
+            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialRed).textureRegion,
         )
         helpVialRed.setScaling(Scaling.none)
         mHelpTable.add(helpVialRed)

@@ -82,7 +82,7 @@ class Player(aGameMap: GameMap?) : IItemListener {
 
         val result = Array<Item>()
         for (item in mInventory) {
-            if (item.getItemTypeID().name == aItemId) {
+            if (item.itemTypeID!!.name == aItemId) {
                 result.add(item)
             }
         }

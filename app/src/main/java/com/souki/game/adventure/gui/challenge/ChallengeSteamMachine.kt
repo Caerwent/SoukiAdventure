@@ -51,7 +51,7 @@ class ChallengeSteamMachine : ChallengeUI() {
         mHelpTable = Table()
         mContent.top().add(mHelpTable)
         mContent.row()
-        val gearImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Gear).getTextureRegion())
+        val gearImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Gear).textureRegion)
         gearImg.setScaling(Scaling.none)
         mHelpTable.add(gearImg)
 
@@ -59,7 +59,7 @@ class ChallengeSteamMachine : ChallengeUI() {
         helpPlus.setAlignment(Align.center)
         mHelpTable.add(helpPlus)
 
-        val coalImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Coal).getTextureRegion())
+        val coalImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Coal).textureRegion)
         coalImg.setScaling(Scaling.none)
         mHelpTable.add(coalImg)
 

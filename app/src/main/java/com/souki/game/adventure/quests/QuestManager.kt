@@ -180,13 +180,13 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
             if (quests[i].isActivated() && !quests[i].isCompleted()) {
                 for (task in quests[i].tasks!!) {
                     if (!task.isCompleted()) {
-                        if (task.targetId != null && task.targetId == aItem?.getItemTypeID()?.name) {
+                        if (task.targetId != null && task.targetId == aItem?.itemTypeID?.name) {
                             if (task.type == QuestTask.TypeTask.FIND_ITEM) {
                                 val foundItems = currentPlayer.getItemsInventoryById(task.targetId)
                                 var nbItemInInventory = foundItems.size
                                 if (nbItemInInventory <= 0) {
                                     nbItemInInventory =
-                                        if (task.targetId == aItem?.getItemTypeID()?.name) 1 else 0
+                                        if (task.targetId == aItem?.itemTypeID?.name) 1 else 0
                                 }
                                 var nbItem = 1
                                 if (task.value != null) {

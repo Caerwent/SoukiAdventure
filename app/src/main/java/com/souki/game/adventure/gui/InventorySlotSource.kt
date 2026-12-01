@@ -27,7 +27,7 @@ class InventorySlotSource(
     override fun dragStart(event: InputEvent?, x: Float, y: Float, pointer: Int): Payload {
         val payload = Payload()
 
-        val image = Image(_sourceSlot.getItemOnTop()!!.getTextureRegion())
+        val image = Image(_sourceSlot.getItemOnTop()!!.textureRegion)
         img = image
         image.setSize(_sourceSlot.width, _sourceSlot.height)
         image.setScaling(Scaling.fit)
