@@ -26,11 +26,12 @@ import kotlinx.serialization.Transient
 //
 // @JvmOverloads used to be what put the four Java constructors back for the eight sites that wrote the
 // three-argument form. Wave 7 took the last of them (DialogTable, ChallengeUI), and no .java file
-// mentions this class any more, so the annotation — like the @JvmField on the fields below — no longer
-// guards any Java access. Both are kept anyway: instances of this class are serialised inside
-// InteractionEventAction, the property names are the JSON keys, and a save that cannot be read is
-// discarded, so the annotations are only removable together with a re-check that kotlinx still writes the
-// same keys without the fields being real Java fields.
+// mentions this class any more, so neither annotation guards a Java access any longer. @JvmOverloads is
+// gone. @JvmField was gone too until it was briefly reinstated on the theory that kotlinx might bind keys
+// differently without a backing Java field — that theory is wrong, measured directly: the same JSON comes
+// out with and without the annotation. The property *names* are what bind to the JSON, and this class is
+// only ever read out of data/interactions/*.json, never written to a save. GdxJsonParityTest is the oracle
+// that would notice a key drift.
 //
 // isPersistent and isVolatile are quoted in most of the data ("isPersistent": "true" in template.json
 // — where it is an unknown key for InteractionDef, but "isPersistent":"true" on an outputEvents entry
@@ -42,24 +43,18 @@ import kotlinx.serialization.Transient
 @Serializable
 class InteractionEvent @JvmOverloads constructor(
 
-    @JvmField
     var sourceId: String? = null,
 
-    @JvmField
     var type: String? = null,
 
-    @JvmField
     var value: String? = null,
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isNotValue: Boolean = false,
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isPersistent: Boolean = false,
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isVolatile: Boolean = false
 ) {

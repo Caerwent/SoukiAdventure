@@ -27,7 +27,8 @@ import java.util.Locale
 // the ~26 Kotlin callers did not move for this conversion — only for the nullability below.
 //
 // The function names keep their Java spelling (loadMapAsset, getMapAsset, …) rather than being
-// renamed to idiomatic verbs; renaming is wave 9 work and would touch every caller twice.
+// renamed to idiomatic verbs: the names are accurate, the call syntax already reads naturally from
+// Kotlin, and a rename would churn ~26 callers for no gain.
 object AssetsUtility {
 
     val assetManager = AssetManager()
@@ -49,9 +50,9 @@ object AssetsUtility {
     // Built at class-init, exactly as the Java static initialiser did: the atlas is loaded the first
     // time anything touches this object, and ItemFactory relies on it being there.
     //
-    // No @JvmField: the only caller (ItemFactory) is Kotlin, and MyGame — the last Java file that
-    // could have reached it as a field — never did. The SCREAMING_SNAKE name is the Java's and stays
-    // until wave 9 renames it along with the function names.
+    // No @JvmField: nothing ever reached this as a field, from either language. The SCREAMING_SNAKE
+    // name is the Java's and stays — it names a texture atlas constant, which is what the convention is
+    // for.
     val ITEMS_TEXTUREATLAS = TextureAtlas(ITEMS_TEXTURE_ATLAS_PATH)
 
     fun unloadAsset(assetFilenamePath: String?) {
@@ -61,24 +62,6 @@ object AssetsUtility {
         } else {
             Gdx.app.debug(TAG, "Asset is not loaded; Nothing to unload: $assetFilenamePath")
         }
-    }
-
-    // The three progress accessors the Java exposed for a loading screen that was never built (the
-    // comments scattered through this file all say "until we add loading screen"). Public in the Java
-    // too, with no caller. Kept so the surface stays reviewable; wave 9 can drop them.
-    @Suppress("unused")
-    fun loadCompleted(): Float {
-        return assetManager.getProgress()
-    }
-
-    @Suppress("unused")
-    fun numberAssetsQueued(): Int {
-        return assetManager.getQueuedAssets()
-    }
-
-    @Suppress("unused")
-    fun updateAssetLoading(): Boolean {
-        return assetManager.update()
     }
 
     fun isAssetLoaded(fileName: String?): Boolean {

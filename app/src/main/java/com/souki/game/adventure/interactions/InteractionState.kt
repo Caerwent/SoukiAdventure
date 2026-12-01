@@ -15,9 +15,9 @@ import kotlinx.serialization.Transient
 // One named animation of an InteractionDef: its frames, how fast they play, and whether they loop.
 // Loaded from the "states" array of data/interactions/<template>.json.
 //
-// name/isLooping/fps/frames keep their @JvmField: they carry the JSON names that kotlinx binds by
-// property name, and Interaction plus the monsters read them directly (state.name, mCurrentState.name,
-// def.states.get(0).name).
+// name/isLooping/fps/frames carry the JSON names and must not be renamed — kotlinx binds a key to the
+// property name. They no longer need @JvmField: the annotation never influenced which key was written
+// (measured), and every reader (Interaction, the monsters) is Kotlin now.
 //
 // No getter is written by hand for the same reason gdx worked in the first place: the property carries
 // the JSON name.
@@ -50,18 +50,14 @@ class InteractionState {
         const val STATE_EXPLODE = "EXPLODE"
     }
 
-    @JvmField
     var name: String? = null
 
-    @JvmField
     @Serializable(with = FlexBooleanSerializer::class)
     var isLooping: Boolean = false
 
-    @JvmField
     @Serializable(with = FlexIntSerializer::class)
     var fps: Int = 0
 
-    @JvmField
     var frames: ArrayList<String>? = null
 
     @Transient
