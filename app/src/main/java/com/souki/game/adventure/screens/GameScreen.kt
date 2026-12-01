@@ -87,9 +87,15 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     private var mIrisTriY = Array<Array<Vector3>>()
 
     private val mIrisCircleSmoothness = 62 // the higher the more smooth the circle
-    private var IRIS_OUTERBOUND = 500f // the higher this is, the further is expands 'out' at its fullest
+
+    // The iris is a disc of triangles around the screen centre; the outer bound is its closed radius and
+    // must be at least the distance from that centre to a corner, or the four corners stay uncovered at
+    // the moment of the swap. The Java hardcoded 500, which suffices for the 800x480 world it assumed
+    // (corner distance 426) — but uiCamera is an ExtendViewport, so a screen wider than 5:3 extends the
+    // world and pushes the corners further out: 2340x1080 gives a 1040x480 world whose corner sits at 573.
+    // Hardcoding 500 there leaves exactly the four corners showing. Computed from the live camera by
+    // drawIris instead — see irisOuterBound(), which is also why this is not a compile-time constant.
     private val IRIS_INNERBOUND = 1f
-    private var mIrisCurrentBound = IRIS_OUTERBOUND // where it currently is at
 
     private val mPathSpotRenderer: ShapeRenderer
     private var mSpot: Shape<*>? = null
@@ -311,7 +317,18 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     // The Java computed a letterbox crop and an orientation from the window size, stored both in the
     // public viewport/orientation fields, and read them from nothing. With those fields gone, the whole
     // computation is dead — and every arithmetic operation in it was a pure local expression feeding only
-    // those two stores, so dropping it changes no behaviour. resize() has nothing left to do.
+    // Half-diagonal of the world uiCamera actually shows: the radius the iris needs to hide the corners.
+    // Read from the camera rather than from Settings.TARGET_*, because ExtendViewport reports the extended
+    // world size, which is the only size that matters for covering the screen.
+    private fun irisOuterBound(): Float {
+        val halfWidth = uiCamera.viewportWidth / 2f
+        val halfHeight = uiCamera.viewportHeight / 2f
+        return Math.sqrt((halfWidth * halfWidth + halfHeight * halfHeight).toDouble()).toFloat()
+    }
+
+    // The iris bound depends on the world size, and the world size follows the screen: a rotation swaps
+    // which axis ExtendViewport extends. drawIris recomputes it every frame rather than caching it at
+    // construction, where uiCamera still holds its initial 800x480 and resize() has not run yet.
     override fun resize(width: Int, height: Int) = Unit
 
     override fun pause() = Unit
@@ -428,10 +445,13 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
     private fun drawIris(time: Float) {
         // http://sloppycoding.com/index.php/java-libgdx/iris-wipe/
-        mIrisCurrentBound = if (mIsIrisReload) {
-            IRIS_OUTERBOUND - (time * (IRIS_OUTERBOUND - IRIS_INNERBOUND) / IRIS_DURATION)
+        // Recomputed per frame from the live camera: the world an ExtendViewport shows follows the screen
+        // aspect and rotation, and a bound cached at construction would still hold the initial 800x480.
+        val outerBound = irisOuterBound()
+        val currentBound = if (mIsIrisReload) {
+            outerBound - (time * (outerBound - IRIS_INNERBOUND) / IRIS_DURATION)
         } else {
-            IRIS_INNERBOUND + (time * (IRIS_OUTERBOUND - IRIS_INNERBOUND) / IRIS_DURATION)
+            IRIS_INNERBOUND + (time * (outerBound - IRIS_INNERBOUND) / IRIS_DURATION)
         }
         mIrisRenderer.setProjectionMatrix(uiCamera.combined)
         mIrisRenderer.setColor(Color.BLACK)
@@ -446,22 +466,22 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
             val triX = mIrisTriX.get(v).get(0)
             val triY = mIrisTriY.get(v).get(0)
             mIrisRenderer.triangle(
-                triX.x * mIrisCurrentBound + halfScreenWidth,
-                triY.x * mIrisCurrentBound + halfScreenHeight,
-                triX.y * mIrisCurrentBound + halfScreenWidth,
-                triY.y * mIrisCurrentBound + halfScreenHeight,
-                triX.y * IRIS_OUTERBOUND + halfScreenWidth,
-                triY.y * IRIS_OUTERBOUND + halfScreenHeight,
+                triX.x * currentBound + halfScreenWidth,
+                triY.x * currentBound + halfScreenHeight,
+                triX.y * currentBound + halfScreenWidth,
+                triY.y * currentBound + halfScreenHeight,
+                triX.y * outerBound + halfScreenWidth,
+                triY.y * outerBound + halfScreenHeight,
                 blackColor, blackColor, blackColor,
             )
 
             mIrisRenderer.triangle(
-                triX.y * mIrisCurrentBound + halfScreenWidth,
-                triY.y * mIrisCurrentBound + halfScreenHeight,
-                triX.y * IRIS_OUTERBOUND + halfScreenWidth,
-                triY.y * IRIS_OUTERBOUND + halfScreenHeight,
-                triX.z * IRIS_OUTERBOUND + halfScreenWidth,
-                triY.z * IRIS_OUTERBOUND + halfScreenHeight,
+                triX.y * currentBound + halfScreenWidth,
+                triY.y * currentBound + halfScreenHeight,
+                triX.y * outerBound + halfScreenWidth,
+                triY.y * outerBound + halfScreenHeight,
+                triX.z * outerBound + halfScreenWidth,
+                triY.z * outerBound + halfScreenHeight,
                 blackColor, blackColor, blackColor,
             )
         }

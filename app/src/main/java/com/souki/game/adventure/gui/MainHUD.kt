@@ -131,7 +131,17 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mHomeButton.setScaling(Scaling.fill)
         mHomeButton.setAlign(Align.center)
         mHomeButton.setSize(56f, 56f)
-        mHomeButton.setPosition(Settings.TARGET_WIDTH.toFloat(), 0f)
+        // Anchored to the right edge of the actual stage, minus its own width. The Java wrote
+        // `setPosition(TARGET_WIDTH, 0)`, which only lands on the edge when the world is exactly
+        // TARGET_WIDTH wide — but the stage runs on an ExtendViewport, so on a screen wider than 5:3 the
+        // world extends past TARGET_WIDTH (2340x1080 gives 1040 units) and the button stranded itself
+        // ~240 units short of the edge, floating in the middle-right of the screen.
+        //
+        // It is placed here, before addActor: Stage.addActor sizes a child Group to the viewport when it
+        // has none, and a bare Group reports width 0 — so the stage width is read from the viewport
+        // rather than from this group's own width, which is still unset at this point.
+        val uiStage = UIStage.getInstance()
+        mHomeButton.setPosition(uiStage.viewport.getWorldWidth() - 56f, 0f)
         mHomeButton.setDrawable(
             TextureRegionDrawable(GenericUI.getInstance().getTextureAtlas().findRegion("close")),
         )
