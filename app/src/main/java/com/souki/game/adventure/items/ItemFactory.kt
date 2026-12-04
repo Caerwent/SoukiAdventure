@@ -7,7 +7,6 @@ import com.souki.game.adventure.items.Item.ItemTypeID
 import com.souki.game.adventure.serialization.GameJson
 import com.souki.game.adventure.serialization.readUtf8
 import kotlinx.serialization.builtins.ListSerializer
-import java.util.Hashtable
 
 // Loads the crafting recipes and the chest contents, and answers the two questions the inventory asks:
 // what does this item look like, and what do these two items make together.
@@ -18,7 +17,8 @@ class ItemFactory private constructor() {
     private val mCombinaisonList: OrderedMap<ItemTypeID, OrderedMap<ItemTypeID, ItemCombinaison>> =
         OrderedMap()
 
-    private val mChestList: Hashtable<String, Chest> = Hashtable()
+    // Plain map since wave 10 (single render thread — see AudioManager's note).
+    private val chestList: MutableMap<String, Chest> = mutableMapOf()
 
     companion object {
         private const val ITEM_COMBINAISON_FILE = "data/items/item_combinaisons.json"
@@ -44,12 +44,12 @@ class ItemFactory private constructor() {
             addItemCombinaison(itemComb)
         }
 
-        val chestList = GameJson.decodeFromString(
+        val loadedChests = GameJson.decodeFromString(
             ListSerializer(Chest.serializer()),
             Gdx.files.internal(CHEST_FILE).readUtf8()
         )
-        for (chest in chestList) {
-            chest.id?.let { id -> mChestList.put(id, chest) }
+        for (chest in loadedChests) {
+            chest.id?.let { id -> chestList[id] = chest }
         }
     }
 
@@ -66,7 +66,9 @@ class ItemFactory private constructor() {
         return item
     }
 
-    fun getChest(aChestId: String?): Chest? = mChestList[aChestId]
+    // Null id → null chest: the Hashtable threw a NullPointerException on a null key, the typed map
+    // makes it a plain miss, which is what every caller was doing anyway (they null-check the result).
+    fun getChest(aChestId: String?): Chest? = aChestId?.let { chestList[it] }
 
     // A recipe works in either order, so it is filed under both items. The existing entry wins: the
     // file lists a pair once, and a second listing is a mistake rather than an override.

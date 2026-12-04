@@ -6,8 +6,6 @@ import com.badlogic.gdx.audio.Sound
 import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.persistence.PersistenceProvider
 
-import java.util.Hashtable
-
 // PersistenceProvider.settings is a nullable Kotlin property, so every read below has to handle the
 // null. The original callers tested none of them; the `?:` keeps that behaviour while satisfying the
 // compiler.
@@ -23,9 +21,11 @@ private val PersistenceProvider.musicVolume: Float
 
 class AudioManager private constructor() : AudioEventListener {
 
-    // Hashtable, not HashMap: kept exactly as in Java.
-    private val mQueuedMusic: Hashtable<String, Music> = Hashtable<String, Music>()
-    private val mQueuedSounds: Hashtable<String, Sound> = Hashtable<String, Sound>()
+    // Plain maps since wave 10: the whole game runs on the render thread (no Thread/Executor/
+    // postRunnable anywhere in app/src/main), and libGDX audio callbacks are delivered on that same
+    // thread — Hashtable's internal locking protected nothing.
+    private val queuedMusic: MutableMap<String, Music> = mutableMapOf()
+    private val queuedSounds: MutableMap<String, Sound> = mutableMapOf()
 
     init {
         onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_LOAD, "item_found.mp3"))
@@ -55,13 +55,13 @@ class AudioManager private constructor() : AudioEventListener {
                 }
             }
             AudioEvent.Type.MUSIC_STOP -> {
-                val music = mQueuedMusic[SOUND_ROOT_PATH + aAudioEvent.getAudioFile()]
+                val music = queuedMusic[SOUND_ROOT_PATH + aAudioEvent.getAudioFile()]
                 if (music != null) {
                     music.stop()
                 }
             }
             AudioEvent.Type.MUSIC_STOP_ALL -> {
-                for (musicStop in mQueuedMusic.values) {
+                for (musicStop in queuedMusic.values) {
                     musicStop.stop()
                 }
             }
@@ -72,7 +72,7 @@ class AudioManager private constructor() : AudioEventListener {
             AudioEvent.Type.SOUND_PLAY_ONCE ->
                 playSound(false, SOUND_ROOT_PATH + aAudioEvent.getAudioFile())
             AudioEvent.Type.SOUND_STOP -> {
-                val sound = mQueuedSounds[SOUND_ROOT_PATH + aAudioEvent.getAudioFile()]
+                val sound = queuedSounds[SOUND_ROOT_PATH + aAudioEvent.getAudioFile()]
                 if (sound != null) {
                     sound.stop()
                 }
@@ -85,7 +85,7 @@ class AudioManager private constructor() : AudioEventListener {
 
     private fun playMusic(isLooping: Boolean, fullFilePath: String): Music? {
 
-        var music = mQueuedMusic[fullFilePath]
+        var music = queuedMusic[fullFilePath]
         if (music != null) {
             music.setLooping(isLooping)
             music.setVolume(PersistenceProvider.getInstance().musicVolume)
@@ -98,7 +98,7 @@ class AudioManager private constructor() : AudioEventListener {
             music.setLooping(isLooping)
             music.setVolume(PersistenceProvider.getInstance().musicVolume)
             music.play()
-            mQueuedMusic.put(fullFilePath, music)
+            queuedMusic[fullFilePath] = music
         } else {
             Gdx.app.debug(TAG, "Music not loaded")
             return null
@@ -107,7 +107,7 @@ class AudioManager private constructor() : AudioEventListener {
     }
 
     private fun playSound(isLooping: Boolean, fullFilePath: String): Sound? {
-        var sound = mQueuedSounds[fullFilePath]
+        var sound = queuedSounds[fullFilePath]
         if (sound != null) {
             val soundId = sound.play()
             sound.setLooping(soundId, isLooping)
@@ -115,7 +115,7 @@ class AudioManager private constructor() : AudioEventListener {
             sound = AssetsUtility.getSoundAsset(fullFilePath)!!
             val soundId = sound.play()
             sound.setLooping(soundId, isLooping)
-            mQueuedSounds.put(fullFilePath, sound)
+            queuedSounds[fullFilePath] = sound
         } else {
             Gdx.app.debug(TAG, "Sound not loaded")
             return null
@@ -124,11 +124,11 @@ class AudioManager private constructor() : AudioEventListener {
     }
 
     fun dispose() {
-        for (music in mQueuedMusic.values) {
+        for (music in queuedMusic.values) {
             music.dispose()
         }
 
-        for (sound in mQueuedSounds.values) {
+        for (sound in queuedSounds.values) {
             sound.dispose()
         }
     }
