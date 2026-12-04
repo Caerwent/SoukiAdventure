@@ -190,9 +190,7 @@ class MainMenuScreen : Screen {
         val quest = QuestManager.getQuestFromId("quest_malo")!!
         quest.setActivated(false)
         quest.setCompleted(false)
-        for (task in quest.tasks!!) {
-            task.setCompleted(false)
-        }
+        quest.tasks?.forEach { task -> task.setCompleted(false) }
         Profile.getInstance().updateQuestProfile("quest_malo", quest)
 
         /* CHANGE ITEMS*/

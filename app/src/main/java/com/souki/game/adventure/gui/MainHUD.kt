@@ -331,7 +331,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
 
     override fun onQuestCompleted(aQuest: Quest?) {
         // `id` and not getId(): Quest is Kotlin since wave 6a and its `var id` is a property here.
-        val questId = aQuest!!.id!!
+        // A callback with no quest or no id is not one the HUD can react to; the Java made it an NPE.
+        val questId = aQuest?.id ?: return
         // compareTo == 0 rather than equals: identical here (both compare the same way for equal
         // strings), kept literal because the Java chose it.
         when {
