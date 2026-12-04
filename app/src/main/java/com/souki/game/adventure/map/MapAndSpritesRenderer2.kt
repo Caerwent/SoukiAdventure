@@ -47,7 +47,6 @@ import com.souki.game.adventure.entity.components.CollisionInteractionComponent
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VisualComponent
 import com.souki.game.adventure.screens.GameScreen
-import java.util.Arrays
 
 /**
  * Created by vincent on 06/07/2016.
@@ -88,7 +87,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
     // Everything with a VisualComponent, sorted back to front once per frame. A Kotlin array rather
     // than the Java IMapRendable[]: every method that takes it is private now, and kotlin.Array is what
-    // java.util.Arrays.sort and `.indices` understand. `Array` is qualified throughout because the gdx
+    // Kotlin's sortWith and `.indices` understand. `Array` is qualified throughout because the gdx
     // Array of the same name is imported for the shape lists. The empty initial value is never read —
     // render() fills it before anything can look at it, as in the Java.
     private var mMapRendables: kotlin.Array<IMapRendable> = kotlin.emptyArray()
@@ -456,7 +455,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
             mMapRendables[i].setRended(false)
         }
         // z-index band first, then bottom-up within a band; the array ends up back-to-front.
-        Arrays.sort(mMapRendables) { lhs, rhs ->
+        mMapRendables.sortWith(Comparator { lhs, rhs ->
             val lhsY = lhs.getShapeRendering()!!.getBounds().getY()
             val rhsY = rhs.getShapeRendering()!!.getBounds().getY()
             val lhsZIndex = lhs.getZIndex()
@@ -468,7 +467,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
             } else {
                 if (lhsY < rhsY) 1 else -1
             }
-        }
+        })
 
         beginRender()
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)

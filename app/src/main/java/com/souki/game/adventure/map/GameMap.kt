@@ -61,7 +61,6 @@ import com.souki.game.adventure.player.Player
 import com.souki.game.adventure.quests.QuestManager
 import net.dermetfan.gdx.math.BayazitDecomposer
 import net.dermetfan.gdx.math.GeometryUtils
-import java.util.Arrays
 
 /**
  * Created by vincent on 20/01/2017.
@@ -601,7 +600,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         }
         // Painter's order for the renderer: the lowest shape is drawn last, so it ends up in front.
         val sortedShapes = bodies.toArray(Shape::class.java)
-        Arrays.sort(sortedShapes) { lhs, rhs ->
+        sortedShapes.sortWith(Comparator { lhs, rhs ->
             val lhsY = lhs!!.getBounds().getY()
             val rhsY = rhs!!.getBounds().getY()
             when {
@@ -609,7 +608,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 lhsY < rhsY -> 1
                 else -> -1
             }
-        }
+        })
         bodies.clear()
         bodies = Array(sortedShapes)
         return bodies

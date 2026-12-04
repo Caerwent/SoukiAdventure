@@ -13,8 +13,7 @@ import com.souki.game.adventure.box2d.PathMap
 import com.souki.game.adventure.box2d.ShapeUtils
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VelocityComponent
-import java.util.Arrays
-import java.util.Comparator
+
 
 /**
  * Created by vincent on 26/07/2016.
@@ -56,7 +55,7 @@ class CollisionObstacleSystem : EntitySystem() {
             return
 
         entities = theEntities.toArray(Entity::class.java)
-        Arrays.sort(entities, velocityComparator)
+        entities?.sortWith(velocityComparator)
 
         val sortedEntities = entities
         if (sortedEntities == null)
