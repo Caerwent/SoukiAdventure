@@ -20,9 +20,9 @@ import com.souki.game.adventure.serialization.readUtf8
 
 // Turns one data/interactions/<template>.json into the Interaction subclass its "type" names.
 //
-// The if/else chain is translated literally: same order, same types, same `null` when nothing matches,
-// and the same `def.type.compareTo(...)` — which NPEs on a template file with no "type" key, exactly as
-// before.
+// Wave 10 dispatches with a when on the type string: same branch order and same subclasses as the
+// original if/else chain, same `null` when nothing matches — but a missing or unknown "type" now logs
+// and yields null instead of NPE-ing on def.type!! (see createInteractionInstance).
 class InteractionFactory {
 
     companion object {
@@ -54,45 +54,39 @@ class InteractionFactory {
         }
 
         val def = loadDef(aMapping.template)
-        if (def.type!!.compareTo("NULL") == 0) {
-            return InteractionNull(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER1") == 0) {
-            return InteractionMonster1(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER_GHOST1") == 0) {
-            return InteractionMonsterGhost1(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER_SLIME") == 0) {
-            return InteractionMonsterSlime(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER_TANK") == 0) {
-            return InteractionMonsterTank(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("ACTIVATOR1") == 0) {
-            return InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.NORMAL)
-        } else if (def.type!!.compareTo("ACTIVATOR_PUSH_PULL") == 0) {
-            return InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.PUSH_PULL)
-        } else if (def.type!!.compareTo("ACTIVATOR_PUSH_ONLY") == 0) {
-            return InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.PUSH_ONLY)
-        } else if (def.type!!.compareTo("CHEST") == 0) {
-            return InteractionChest(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("PORTAL") == 0) {
-            return InteractionPortal(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("NPC") == 0) {
-            return InteractionNPC(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("OBSTACLE") == 0) {
-            return InteractionObstacle(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("CHALLENGE") == 0) {
-            return InteractionChallenge(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("WALKER") == 0) {
-            return InteractionWalker(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MOVABLE") == 0) {
-            return InteractionMovable(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("FOLLOW_PATH_ACTIVATOR") == 0) {
-            return InteractionFollowPathWithActivationBehavior(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("TRIGGER") == 0) {
-            return InteractionTrigger(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER_FIREBALL") == 0) {
-            return InteractionMonsterFireball(def, x, y, aMapping, aProperties, aMap)
-        } else if (def.type!!.compareTo("MONSTER_FIREBALL_GENERATOR") == 0) {
-            return InteractionMonsterFireballGenerator(def, x, y, aMapping, aProperties, aMap)
+        // Wave 10: the Java if/else chain (translated literally through wave 9) became a when on the
+        // type string, compared with == — String.compareTo(x) == 0 was the Java spelling of equality.
+        // Branch order and constructor arguments are unchanged. One deliberate behaviour change: a
+        // template with no "type" key used to NPE on def.type!!, and an unknown type fell through to
+        // null silently. Both now log and yield null — a data error is diagnosable, and a map still
+        // loads.
+        return when (val type = def.type) {
+            null -> unknownType(aMapping.template, def.type)
+            "NULL" -> InteractionNull(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER1" -> InteractionMonster1(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER_GHOST1" -> InteractionMonsterGhost1(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER_SLIME" -> InteractionMonsterSlime(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER_TANK" -> InteractionMonsterTank(def, x, y, aMapping, aProperties, aMap)
+            "ACTIVATOR1" -> InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.NORMAL)
+            "ACTIVATOR_PUSH_PULL" -> InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.PUSH_PULL)
+            "ACTIVATOR_PUSH_ONLY" -> InteractionActivator(def, x, y, aMapping, aProperties, aMap, InteractionActivator.MODE.PUSH_ONLY)
+            "CHEST" -> InteractionChest(def, x, y, aMapping, aProperties, aMap)
+            "PORTAL" -> InteractionPortal(def, x, y, aMapping, aProperties, aMap)
+            "NPC" -> InteractionNPC(def, x, y, aMapping, aProperties, aMap)
+            "OBSTACLE" -> InteractionObstacle(def, x, y, aMapping, aProperties, aMap)
+            "CHALLENGE" -> InteractionChallenge(def, x, y, aMapping, aProperties, aMap)
+            "WALKER" -> InteractionWalker(def, x, y, aMapping, aProperties, aMap)
+            "MOVABLE" -> InteractionMovable(def, x, y, aMapping, aProperties, aMap)
+            "FOLLOW_PATH_ACTIVATOR" -> InteractionFollowPathWithActivationBehavior(def, x, y, aMapping, aProperties, aMap)
+            "TRIGGER" -> InteractionTrigger(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER_FIREBALL" -> InteractionMonsterFireball(def, x, y, aMapping, aProperties, aMap)
+            "MONSTER_FIREBALL_GENERATOR" -> InteractionMonsterFireballGenerator(def, x, y, aMapping, aProperties, aMap)
+            else -> unknownType(aMapping.template, type)
         }
+    }
+
+    private fun unknownType(template: String?, type: String?): IInteraction? {
+        Gdx.app.log("InteractionFactory", "no interaction for template $template, type=$type")
         return null
     }
 
