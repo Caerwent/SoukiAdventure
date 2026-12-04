@@ -22,7 +22,7 @@ class InteractionTrigger(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
@@ -31,7 +31,7 @@ class InteractionTrigger(
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
             currentState = getState(state)
         }
@@ -40,7 +40,7 @@ class InteractionTrigger(
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         // Written straight through, as the Java did with `currentState` (an object, not a name). A
         // stateless interaction stores a null leaf rather than taking the GLThread down with it.
-        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
+        aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
         return aGameSession
     }
 

@@ -31,7 +31,7 @@ class InteractionMonsterFireball(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     enum class Orientation(private val mVelocitySign: Double) {
@@ -69,10 +69,10 @@ class InteractionMonsterFireball(
 
     fun restoreFromSessionPersistence() {
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_DESTROYED)?.value
         if (isDestroyed != null && isDestroyed) {
             mIsDestroyed = true
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
         } else {
             mIsDestroyed = false
@@ -81,14 +81,14 @@ class InteractionMonsterFireball(
 
     fun saveInSessionPersistence() {
         GameSession.getInstance()
-            .put(map!!.mapName, id!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
+            .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
     }
 
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             mIsDestroyed = true
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
             return true
         }
@@ -165,7 +165,6 @@ class InteractionMonsterFireball(
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
-            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }

@@ -79,14 +79,15 @@ open class Interaction(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Entity(), ICollisionObstacleHandler, ICollisionInteractionHandler, IInteraction,
     GestureDetector.GestureListener, IInteractionEventListener, IQuestListener {
 
-    // private set: the id comes from the mapping in init and never changes — every old getId() caller
-    // only read it.
-    final override var id: String? = null
-        private set
+    // Non-null since wave 10: every data/interactions/*_interactions_mapping.json entry carries an id
+    // (all 965 of them, checked), and the hero's mapping is built in code with id "hero". A val now —
+    // the mapping in init was its only writer, and requireNotNull keeps a hypothetical id-less mapping
+    // as loud as the first id!! ever was.
+    final override val id: String = requireNotNull(aMapping.id) { "interaction mapping without id" }
 
     // protected set: null until a subclass names itself (type = IInteraction.Type.CHEST in its
     // constructor body), exactly the assignment the Java and waves 6-9 kept.
@@ -165,8 +166,11 @@ open class Interaction(
 
     protected var properties: HashMap<String, Any?>
 
-    // The map this interaction lives on; the challenges and monsters used to call getMap().
-    val map: GameMap?
+    // The map this interaction lives on; the challenges and monsters used to call getMap(). Non-null
+    // since wave 10: every constructor chain — GameMap.buildMapInteractions, the fireball generator,
+    // Player through InteractionFactory.createInteractionHero — hands over the live GameMap, and the
+    // aMap: GameMap? parameters are GameMap now, so the map!! chain across the family is gone.
+    val map: GameMap
 
     final override var persistence: IInteraction.Persistence? = null
         private set
@@ -192,7 +196,6 @@ open class Interaction(
         private set
 
     init {
-        id = aMapping.id
         def = aDef
         persistence = aDef.persistence
         if (aMapping.persistence != null) {
@@ -320,7 +323,7 @@ open class Interaction(
     // always a colour string, and the typed call says so.
     open fun restoreFromPersistence(aGameSession: GameSession) {
         val lightColor = aGameSession.get<SessionValue.StringValue>(
-            map!!.mapName, id, "LIGHT"
+            map.mapName, id, "LIGHT"
         )?.value
         if (lightColor != null) {
             initLight(lightColor)
@@ -331,7 +334,7 @@ open class Interaction(
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
             aGameSession.put(
-                map!!.mapName, id!!, "LIGHT",
+                map.mapName, id, "LIGHT",
                 SessionValue.StringValue(lightComponent.color.toString())
             )
         }

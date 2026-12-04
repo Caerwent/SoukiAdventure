@@ -64,7 +64,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
     // on the class next to the private field's accessor. Mirrors the InteractionHero note.
     fun getPath(): PathHero? = path
 
-    fun setMap(aMap: GameMap?) {
+    fun setMap(aMap: GameMap) {
         mMap = aMap
     }
 

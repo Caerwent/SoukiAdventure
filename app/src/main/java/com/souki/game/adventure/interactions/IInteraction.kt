@@ -38,7 +38,7 @@ interface IInteraction : IMapRendable {
         CHALLENGE
     }
 
-    val id: String?
+    val id: String
 
     val x: Float
 

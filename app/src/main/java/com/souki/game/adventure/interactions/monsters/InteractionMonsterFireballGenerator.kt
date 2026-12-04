@@ -21,7 +21,7 @@ class InteractionMonsterFireballGenerator(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     protected var mSpeedFactor: Float = 0f
@@ -55,7 +55,7 @@ class InteractionMonsterFireballGenerator(
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         super.restoreFromPersistence(aGameSession)
-        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
             currentState = getState(state)
         }
@@ -64,7 +64,7 @@ class InteractionMonsterFireballGenerator(
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
         // `?.` not `!!`: a generator with no `startState` stores a null leaf instead of crashing unload.
-        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
+        aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
 
         return aGameSession
     }
@@ -125,7 +125,7 @@ class InteractionMonsterFireballGenerator(
             as InteractionMonsterFireball?
         if (interaction != null) {
             interaction.camera = camera
-            map!!.getInteractions().add(interaction)
+            map.getInteractions().add(interaction)
             interaction.setPosition(
                 x + shapeRendering.getWidth() / 2 - interaction.shapeRendering.getWidth() / 2,
                 y + shapeRendering.getHeight() / 2 - interaction.shapeRendering.getHeight() / 2

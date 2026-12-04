@@ -16,7 +16,7 @@ class InteractionMonsterSlime(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionFollowPlayer(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {

@@ -29,7 +29,7 @@ class InteractionNPC(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap) {
 
     // The Java field was public and DialogTable read it; every caller is inside this class now, and
@@ -57,7 +57,7 @@ class InteractionNPC(
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val dialogId = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_DIALOG_ID)?.value
+        val dialogId = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_DIALOG_ID)?.value
         if (dialogId != null) {
             mDialogId = dialogId
         }
@@ -67,7 +67,7 @@ class InteractionNPC(
     // with no `dialogId` in its Tiled object — or one whose quest has not assigned it yet — is a
     // ordinary case, not a bug. It used to write a JSON null leaf and come back as null.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(map!!.mapName, id!!, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
+        aGameSession.put(map.mapName, id, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
         return aGameSession
     }
 
@@ -189,7 +189,7 @@ class InteractionNPC(
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
             launchEffect(EffectFactory.getEffect(Effect.Type.valueOf(aAction.value!!))!!)
         } else if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
             return true
         }

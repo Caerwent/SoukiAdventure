@@ -25,7 +25,7 @@ import com.souki.game.adventure.serialization.readUtf8
 // and yields null instead of NPE-ing on def.type!! (see createInteractionInstance).
 object InteractionFactory {
 
-    fun createInteractionHero(aMap: GameMap?): InteractionHero {
+    fun createInteractionHero(aMap: GameMap): InteractionHero {
         val mapping = InteractionMapping()
         mapping.template = "hero.json"
         mapping.id = "hero"
@@ -38,7 +38,7 @@ object InteractionFactory {
         y: Float,
         aMapping: InteractionMapping?,
         aProperties: MapProperties?,
-        aMap: GameMap?
+        aMap: GameMap
     ): IInteraction? {
         if (aMapping == null) {
             return null

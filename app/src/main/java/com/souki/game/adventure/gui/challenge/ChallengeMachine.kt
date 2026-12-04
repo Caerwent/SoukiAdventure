@@ -206,7 +206,7 @@ class ChallengeMachine : ChallengeUI() {
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val mapName = mInteractionChallenge!!.map!!.mapName
+        val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
         // `?.let { mHasBlue = it.value ?: false }`: the Java tested the boxed Boolean for null and then
@@ -233,8 +233,8 @@ class ChallengeMachine : ChallengeUI() {
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val mapName = mInteractionChallenge!!.map!!.mapName
-        val entityId = mInteractionChallenge!!.id!!
+        val mapName = mInteractionChallenge!!.map.mapName
+        val entityId = mInteractionChallenge!!.id
         aGameSession.put(mapName, entityId, KEY_HAS_BLUE, SessionValue.BoolValue(mHasBlue))
         aGameSession.put(mapName, entityId, KEY_HAS_RED, SessionValue.BoolValue(mHasRed))
         aGameSession.put(

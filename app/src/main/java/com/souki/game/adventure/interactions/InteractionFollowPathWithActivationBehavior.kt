@@ -12,7 +12,7 @@ class InteractionFollowPathWithActivationBehavior(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap), IInteractionActivateBehavior {
 
     init {

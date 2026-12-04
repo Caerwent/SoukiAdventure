@@ -108,7 +108,7 @@ object EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayer
         systemEventListeners.forEach { it.onMapReloadRequested(aMapId, aFromMapId) }
     }
 
-    override fun onMapLoaded(aMap: GameMap?) {
+    override fun onMapLoaded(aMap: GameMap) {
         systemEventListeners.forEach { it.onMapLoaded(aMap) }
     }
 

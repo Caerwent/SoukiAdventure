@@ -29,7 +29,7 @@ class InteractionChallenge(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     // Declared before the init block: initialize() below, which the base constructor also reaches,
@@ -87,7 +87,7 @@ class InteractionChallenge(
     override val zIndex: Int get() = mZindex
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
             setState(state)
         }
@@ -98,7 +98,7 @@ class InteractionChallenge(
         var session = aGameSession
         // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
         // must not crash on it. The Java wrote whatever it had.
-        session.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
+        session.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
         val challengeUI = mChallengeUI
         if (challengeUI != null) {
             session = challengeUI.saveInPersistence(session)

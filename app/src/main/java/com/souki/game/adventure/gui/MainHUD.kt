@@ -294,7 +294,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         UIStage.getInstance().closeChallengeUI()
     }
 
-    override fun onMapLoaded(aMap: GameMap?) = Unit
+    override fun onMapLoaded(aMap: GameMap) = Unit
 
     override fun onMapUnloaded(aMapName: String?) = Unit
 

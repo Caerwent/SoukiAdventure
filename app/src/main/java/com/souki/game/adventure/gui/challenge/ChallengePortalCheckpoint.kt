@@ -62,7 +62,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
 
     override fun setProperties(aProperties: Map<String, Any?>?) {
 
-        val mapName = mInteractionChallenge!!.map!!.mapName
+        val mapName = mInteractionChallenge!!.map.mapName
         mCurrentPortal = PortalMap.entries.firstOrNull { it.mMapName == mapName }
 
         mIsActivated = mCurrentPortal != null &&
@@ -194,7 +194,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         // dead code and is not reproduced as a guard.
         val portal = PortalMap.valueOf(aPortalName)
         val portalInfo = MapTownPortalInfo()
-        portalInfo.originMap = mInteractionChallenge!!.map!!.mapName
+        portalInfo.originMap = mInteractionChallenge!!.map.mapName
         portalInfo.isCheckpoint = true
 
         EventDispatcher.onNewMapRequested(portal.mMapName, portalInfo)

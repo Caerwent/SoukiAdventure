@@ -19,7 +19,7 @@ class InteractionActivator(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?,
+    aMap: GameMap,
     aMode: MODE
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
@@ -62,7 +62,7 @@ class InteractionActivator(
     // The state name, not the InteractionState object — see the note in InteractionTrigger and in
     // GameSession about what the Java stored here versus what it read back.
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
             currentState = getState(state)
         }
@@ -71,7 +71,7 @@ class InteractionActivator(
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         // Written straight through, as the Java did with `currentState` (an object, not a name). A
         // stateless interaction stores a null leaf rather than taking the GLThread down with it.
-        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
+        aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
         return aGameSession
     }
 

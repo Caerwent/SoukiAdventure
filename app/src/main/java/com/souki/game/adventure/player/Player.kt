@@ -16,7 +16,7 @@ import java.util.ArrayList
  * Created by gwalarn on 05/12/16.
  */
 
-class Player(aGameMap: GameMap?) : IItemListener {
+class Player(aGameMap: GameMap) : IItemListener {
 
     private val mInventory = Array<Item>()
 

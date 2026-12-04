@@ -26,7 +26,7 @@ class InteractionChest(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     // Declared before the init block on purpose: initialize() below is overridden and writes
@@ -40,7 +40,7 @@ class InteractionChest(
     init {
         type = IInteraction.Type.CHEST
         initialize(x, y, aMapping)
-        mChest = ItemFactory.getChest(aMap!!.mapName + "_" + id)
+        mChest = ItemFactory.getChest(aMap.mapName + "_" + id)
     }
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
@@ -50,7 +50,7 @@ class InteractionChest(
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val isOpen = aGameSession.get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_OPEN)?.value
+        val isOpen = aGameSession.get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_OPEN)?.value
         if (isOpen != null && isOpen) {
             mIsOpen = true
             setState("OPEN")
@@ -61,7 +61,7 @@ class InteractionChest(
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(map!!.mapName, id!!, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
+        aGameSession.put(map.mapName, id, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
         return aGameSession
     }
 
@@ -105,14 +105,14 @@ class InteractionChest(
         val needPersistentItem = mPersistentRequiredItem != null && mPersistentRequiredItem!!.isNotEmpty()
         var item: Item? = null
         if (needItem) {
-            val items = map!!.getPlayer()!!.getItemsInventoryById(mRequiredItem)
+            val items = map.getPlayer()!!.getItemsInventoryById(mRequiredItem)
             if (items.size > 0) {
                 item = items[0]
             }
         }
         var persistentItem: Item? = null
         if (needPersistentItem) {
-            val persistentItems = map!!.getPlayer()!!.getItemsInventoryById(mPersistentRequiredItem)
+            val persistentItems = map.getPlayer()!!.getItemsInventoryById(mPersistentRequiredItem)
             if (persistentItems.size > 0) {
                 persistentItem = persistentItems[0]
             }
@@ -127,7 +127,7 @@ class InteractionChest(
         }
 
         if (needItem) {
-            map!!.getPlayer()!!.removeItem(item)
+            map.getPlayer()!!.removeItem(item)
         }
         mIsOpen = true
         setState("OPEN")

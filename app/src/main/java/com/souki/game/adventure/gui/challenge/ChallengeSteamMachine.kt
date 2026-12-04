@@ -71,7 +71,7 @@ class ChallengeSteamMachine : ChallengeUI() {
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val mapName = mInteractionChallenge!!.map!!.mapName
+        val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
         // `?: mHasGear` keeps the Java shape: a missing flag leaves the field at whatever it was, which
@@ -91,8 +91,8 @@ class ChallengeSteamMachine : ChallengeUI() {
     ): Boolean? = aGameSession.get<SessionValue.BoolValue>(aMapName, aEntityId, aKey)?.value
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val mapName = mInteractionChallenge!!.map!!.mapName
-        val entityId = mInteractionChallenge!!.id!!
+        val mapName = mInteractionChallenge!!.map.mapName
+        val entityId = mInteractionChallenge!!.id
         aGameSession.put(mapName, entityId, KEY_HAS_GEAR, SessionValue.BoolValue(mHasGear))
         aGameSession.put(mapName, entityId, KEY_HAS_COAL, SessionValue.BoolValue(mHasCoal))
         aGameSession.put(mapName, entityId, KEY_IS_RESOLVED, SessionValue.BoolValue(mIsResolved))

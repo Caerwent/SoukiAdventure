@@ -33,7 +33,7 @@ class InteractionMovable(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap), IInteractionActivateBehavior {
 
     protected var mDistance: Float = 0f
@@ -85,7 +85,7 @@ class InteractionMovable(
         var canMove: Boolean
         mPath = null
 
-        val hero = map?.getPlayer()?.getHero()
+        val hero = map.getPlayer()?.getHero()
         // shapeInteraction is non-null since wave 10, so only the hero lookup stays a null test.
         if (hero != null) {
             val rectTarget: Rectangle = hero.shapeInteraction.getBounds()

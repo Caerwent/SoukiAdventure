@@ -18,7 +18,7 @@ class InteractionObstacle(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     protected var mIsDestroyed: Boolean = false
@@ -89,11 +89,11 @@ class InteractionObstacle(
     override val zIndex: Int get() = if (mIsOpen) mOpenZIndex else super.zIndex
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val isOpen = aGameSession.get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_OPEN)?.value
+        val isOpen = aGameSession.get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_OPEN)?.value
         if (isOpen != null && isOpen) {
             mIsOpen = true
             val state = aGameSession.get<SessionValue.StringValue>(
-                map?.mapName, id, KEY_OPEN_STATE
+                map.mapName, id, KEY_OPEN_STATE
             )?.value
             if (state != null) {
                 currentState = getState(state)
@@ -102,15 +102,13 @@ class InteractionObstacle(
             mIsOpen = currentState != null && currentState!!.name == InteractionState.STATE_OPEN
         }
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_DESTROYED)?.value
         mIsDestroyed = isDestroyed != null && isDestroyed
     }
 
     // is_destroyed always goes to the run's GameSession, is_open/open_state to whichever store the
     // template's persistence names — the two lines with different receivers are the Java's.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val map = map!!
-        val id = id!!
         GameSession.getInstance()
             .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
         aGameSession.put(map.mapName, id, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
@@ -165,7 +163,7 @@ class InteractionObstacle(
         // hypothetical contact the path checker asks about, and must not reload the map.
         if (ret && (aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
-            aEntity.mHandler === map!!.getPlayer()!!.getHero()
+            aEntity.mHandler === map.getPlayer()!!.getHero()
         ) {
             // The property is smart-cast non-null by the map!!.getPlayer() test in the condition
             // above; this local names it for the two reads the Java made off the field.
@@ -193,7 +191,7 @@ class InteractionObstacle(
     protected fun onStateChanged() {
         if (mIsDestroyed) {
             //Gdx.app.debug("DEBUG", "remove obstacle " + id);
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
             return
         }

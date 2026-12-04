@@ -38,7 +38,7 @@ class InteractionPortal(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap), IQuestListener {
 
     protected var mTargetMapId: String? = null
@@ -141,7 +141,7 @@ class InteractionPortal(
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         super.restoreFromPersistence(aGameSession)
-        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
             currentState = getState(state)
         }
@@ -151,7 +151,7 @@ class InteractionPortal(
         super.saveInPersistence(aGameSession)
         // `?.` not `!!`: the Java dereferenced `currentState.name` but a portal is not required to
         // have a `startState`, and unload must not crash on one that has none.
-        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
+        aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
 
         return aGameSession
     }
@@ -317,7 +317,7 @@ class InteractionPortal(
         } else {
             mIsInteractionShown = true
             if (mActivatedByItem != null) {
-                val items = map!!.getPlayer()!!.getItemsInventoryById(mActivatedByItem)
+                val items = map.getPlayer()!!.getItemsInventoryById(mActivatedByItem)
                 if (items.size > 0) {
                     mActivatedByItem = null
                     //  map.getPlayer().removeItem(items.first());
@@ -366,7 +366,7 @@ class InteractionPortal(
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
             return true
         }

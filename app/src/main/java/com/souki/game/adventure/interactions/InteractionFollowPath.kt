@@ -22,7 +22,7 @@ open class InteractionFollowPath(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     // protected properties: every subclass is Kotlin, so Kotlin can reach them through the accessors.
@@ -35,7 +35,7 @@ open class InteractionFollowPath(
         // The path properties are only looked for as a group: no "pathId" means autoStart, looping and
         // loopingReversing are ignored, exactly as the nested ifs of the Java did.
         if (properties.containsKey("pathId")) {
-            val path = aMap!!.getPaths()[properties["pathId"] as String]
+            val path = aMap.getPaths()[properties["pathId"] as String]
             mPath = path
             if (properties.containsKey("autoStart")) {
                 mIsAutoStart = java.lang.Boolean.valueOf(properties["autoStart"] as String)
@@ -100,7 +100,7 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH == aAction.type) {
-            val newPath = map!!.getPaths()[aAction.value]
+            val newPath = map.getPaths()[aAction.value]
             if (mPath !== newPath) {
                 mPath = newPath
                 newPath!!.setCompleted(false)
@@ -118,7 +118,7 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH_REVERSE == aAction.type) {
-            val newPath = map!!.getPaths()[aAction.value]
+            val newPath = map.getPaths()[aAction.value]
             if (mPath !== newPath) {
                 mPath = newPath
                 applyLoopProperties(newPath)

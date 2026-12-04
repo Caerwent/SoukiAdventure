@@ -97,7 +97,7 @@ class ChallengeInputCode : ChallengeUI() {
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         val isResolved = aGameSession.get<SessionValue.BoolValue>(
-            mInteractionChallenge!!.map!!.mapName,
+            mInteractionChallenge!!.map.mapName,
             mInteractionChallenge!!.id,
             KEY_IS_RESOLVED,
         )?.value
@@ -115,8 +115,8 @@ class ChallengeInputCode : ChallengeUI() {
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         aGameSession.put(
-            mInteractionChallenge!!.map!!.mapName,
-            mInteractionChallenge!!.id!!,
+            mInteractionChallenge!!.map.mapName,
+            mInteractionChallenge!!.id,
             KEY_IS_RESOLVED,
             SessionValue.BoolValue(mIsResolved),
         )

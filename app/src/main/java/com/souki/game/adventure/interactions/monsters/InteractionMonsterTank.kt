@@ -35,7 +35,7 @@ class InteractionMonsterTank(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap), IInteractionActivateBehavior {
 
     protected var mSpeedFactor: Float = 0f
@@ -66,8 +66,7 @@ class InteractionMonsterTank(
         // Once it is moving, or once it has exploded, there is nothing to decide any more.
         if (velocity == null && currentState!!.name != InteractionState.STATE_EXPLODE) {
             var canMove = false
-            val map = map
-            val hero = map?.getPlayer()?.getHero()
+            val hero = map.getPlayer()?.getHero()
             // shapeInteraction/shapeCollision are non-null since wave 10, so only the hero lookup
             // stays a null test; the shapes are read straight from the property.
             if (hero != null) {
@@ -170,7 +169,6 @@ class InteractionMonsterTank(
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
-            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }

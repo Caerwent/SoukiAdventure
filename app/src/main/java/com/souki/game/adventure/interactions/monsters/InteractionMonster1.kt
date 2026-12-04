@@ -23,7 +23,7 @@ open class InteractionMonster1(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap) {
 
     protected var mIsDestroyed: Boolean = false
@@ -34,10 +34,10 @@ open class InteractionMonster1(
 
     fun restoreFromSessionPersistence() {
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_DESTROYED)?.value
         if (isDestroyed != null && isDestroyed) {
             mIsDestroyed = true
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
         } else {
             mIsDestroyed = false
@@ -46,14 +46,14 @@ open class InteractionMonster1(
 
     fun saveInSessionPersistence() {
         GameSession.getInstance()
-            .put(map!!.mapName, id!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
+            .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
     }
 
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             mIsDestroyed = true
-            map!!.getInteractions().removeValue(this, true)
+            map.getInteractions().removeValue(this, true)
             destroy()
             return true
         }

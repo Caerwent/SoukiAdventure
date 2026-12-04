@@ -28,7 +28,7 @@ open class InteractionFollowPlayer(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     protected var mSpeedFactor: Float = 0f
@@ -55,7 +55,7 @@ open class InteractionFollowPlayer(
         val velocity = this.getComponent(VelocityComponent::class.java)
         if (velocity != null) {
             // !! on the hero: the Java reached it unguarded, and a map without a hero was an NPE here.
-            val hero = map!!.getPlayer()!!.getHero()
+            val hero = map.getPlayer()!!.getHero()
             // Declared nullable, and the comparison suppressed, because the Java null-tested the result;
             // getPosition() cannot return null, so the else branch below is unreachable, exactly as it
             // was in the Java.

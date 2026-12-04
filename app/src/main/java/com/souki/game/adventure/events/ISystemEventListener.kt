@@ -17,7 +17,7 @@ interface ISystemEventListener {
 
     fun onMapReloadRequested(aMapId: String?, aFromMapId: String?)
 
-    fun onMapLoaded(aMap: GameMap?)
+    fun onMapLoaded(aMap: GameMap)
 
     fun onMapUnloaded(aMapName: String?)
 

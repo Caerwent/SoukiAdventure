@@ -178,7 +178,7 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val mapName = mInteractionChallenge!!.map!!.mapName
+        val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
         val puzzleState = aGameSession.get<SessionValue.GridValue>(mapName, entityId, KEY_PUZZLE_STATE)
@@ -192,8 +192,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val mapName = mInteractionChallenge!!.map!!.mapName
-        val entityId = mInteractionChallenge!!.id!!
+        val mapName = mInteractionChallenge!!.map.mapName
+        val entityId = mInteractionChallenge!!.id
         // GridValue replaces the raw int[][] the old gdx writer preserved by class name. The explicit
         // NullValue is what the Java stored for an unsolved-and-unbuilt board (its Any-taking put mapped
         // null to NullValue), and restore relies on reading it back as null to leave mPuzzleState alone —

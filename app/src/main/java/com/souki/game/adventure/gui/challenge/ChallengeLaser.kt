@@ -167,7 +167,7 @@ class ChallengeLaser : ChallengeUI() {
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val mapName = mInteractionChallenge!!.map!!.mapName
+        val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
         if (aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_IS_RESOLVED)?.value == true) {
@@ -186,8 +186,8 @@ class ChallengeLaser : ChallengeUI() {
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val mapName = mInteractionChallenge!!.map!!.mapName
-        val entityId = mInteractionChallenge!!.id!!
+        val mapName = mInteractionChallenge!!.map.mapName
+        val entityId = mInteractionChallenge!!.id
         aGameSession.put(mapName, entityId, KEY_IS_RESOLVED, SessionValue.BoolValue(mIsResolved))
         aGameSession.put(mapName, entityId, KEY_HAS_TORCH, SessionValue.BoolValue(mHasTorch))
         aGameSession.put(mapName, entityId, KEY_HAS_CRYSTAL, SessionValue.BoolValue(mHasCrystal))

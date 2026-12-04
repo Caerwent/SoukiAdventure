@@ -208,10 +208,13 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         EntityEngine.getInstance()!!.addSystem(CollisionObstacleSystem())
         EntityEngine.getInstance()!!.addSystem(InteractionSystem())
         EntityEngine.getInstance()!!.addSystem(CollisionInteractionSystem())
-        map = GameMap(targetMapId, info.mFromMapId, camera, info.mTownPortalInfo)
-        bobController.setMap(map)
-        EventDispatcher.onMapLoaded(map)
-        map!!.playMusic(true)
+        // The freshly built map goes through a local: GameMap (hence setMap/onMapLoaded/playMusic)
+        // is non-null since wave 10, and the mLoadMapInfo guard above already returned without one.
+        val gameMap = GameMap(targetMapId, info.mFromMapId, camera, info.mTownPortalInfo)
+        map = gameMap
+        bobController.setMap(gameMap)
+        EventDispatcher.onMapLoaded(gameMap)
+        gameMap.playMusic(true)
     }
 
     override fun show() {

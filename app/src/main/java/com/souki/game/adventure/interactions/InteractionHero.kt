@@ -30,7 +30,7 @@ class InteractionHero(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     // `protected float stateTime` in the Java, read and written only here (the move controllers and
@@ -172,7 +172,7 @@ class InteractionHero(
             // - an invocation into the default map
             val portalInfo = mPortalInfo
             if (portalInfo != null) {
-                if (portalInfo.originMap!!.compareTo(map!!.mapName) == 0) {
+                if (portalInfo.originMap!!.compareTo(map.mapName) == 0) {
                     // it's a come back to the invoking map
                     mPortalInfo = null
                     stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
@@ -186,7 +186,7 @@ class InteractionHero(
             } else {
                 // it's an invocation into a map
                 val newPortalInfo = MapTownPortalInfo()
-                newPortalInfo.originMap = map!!.mapName
+                newPortalInfo.originMap = map.mapName
                 newPortalInfo.x = x
                 newPortalInfo.y = y
                 mPortalInfo = newPortalInfo

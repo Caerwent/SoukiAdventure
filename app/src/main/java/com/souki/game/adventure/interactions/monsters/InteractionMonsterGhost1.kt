@@ -22,7 +22,7 @@ class InteractionMonsterGhost1(
     y: Float,
     aMapping: InteractionMapping,
     aProperties: MapProperties?,
-    aMap: GameMap?
+    aMap: GameMap
 ) : InteractionMonster1(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
@@ -36,7 +36,6 @@ class InteractionMonsterGhost1(
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         // The Java guarded on the handler being set; the component's handler is non-null since wave 10,
         // so the guard went and the map reload it wrapped runs directly.
-        val map = map!!
         EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
     }
 
