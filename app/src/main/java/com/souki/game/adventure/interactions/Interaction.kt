@@ -564,7 +564,10 @@ open class Interaction(
         val state = currentState!!
         if (state.isCompleted(stateTime)) {
             outputEvents?.forEach { event ->
-                if (InteractionEvent.EventType.END_STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
+                // valueOf(event.type!!) was the Java's; an outputEvent with no type cannot name
+                // END_STATE, so it is skipped, which is what any other type already did.
+                val type = event.type ?: return@forEach
+                if (InteractionEvent.EventType.END_STATE == InteractionEvent.EventType.valueOf(type) &&
                     state.name == event.value
                 ) {
                     EventDispatcher.onInteractionEvent(event)
@@ -736,7 +739,9 @@ open class Interaction(
         if (!collisionsObstacle.contains(aEntity, false)) {
             collisionsObstacle.add(aEntity)
             outputEvents?.forEach { event ->
-                if (InteractionEvent.EventType.COLLISION == InteractionEvent.EventType.valueOf(event.type!!)) {
+                // Same skip as update(): a typeless outputEvent cannot name COLLISION.
+                val type = event.type ?: return@forEach
+                if (InteractionEvent.EventType.COLLISION == InteractionEvent.EventType.valueOf(type)) {
                     val emittedEvent = event.clone()
                     emittedEvent.value = aEntity.mName
                     EventDispatcher.onInteractionEvent(emittedEvent)
@@ -776,8 +781,12 @@ open class Interaction(
         if (shouldNotifyStartState) {
             shouldNotifyStartState = false
             outputEvents?.forEach { event ->
-                if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
-                    currentState!!.name == event.value
+                // shouldNotifyStartState is only set where the state machine has a current state, so
+                // the locals name that; a typeless event cannot name STATE and is skipped.
+                val type = event.type ?: return@forEach
+                val state = currentState ?: return@forEach
+                if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(type) &&
+                    state.name == event.value
                 ) {
                     EventDispatcher.onInteractionEvent(event)
                 }

@@ -111,8 +111,10 @@ class InteractionPortal(
         }
         remove(CollisionEffectComponent::class.java)
         if (mActivatedByQuestId != null) {
-            val quest = QuestManager.getQuestFromId(mActivatedByQuestId)!!
-            if (quest.isCompleted()) {
+            // An unknown quest id (the Java's !! NPE) simply has nothing completed to check, so the
+            // portal keeps waiting for it and listens, like for a quest still in progress.
+            val quest = QuestManager.getQuestFromId(mActivatedByQuestId)
+            if (quest?.isCompleted() == true) {
                 mActivatedByQuestId = null
             } else {
                 EventDispatcher.addQuestListener(this)
@@ -270,13 +272,18 @@ class InteractionPortal(
         @Suppress("UNUSED_VARIABLE")
         val heightFrame = shapeInteraction.getHeight() / MyGame.SCALE_FACTOR
 
+        // The regions, the mark and the batch all existed unguarded in the Java — the first two are set
+        // in the constructor whenever the portal is clickable, which is the only way a mark is ever
+        // shown, and the renderer always hands over its batch; each `?: return` marks that boundary.
+        val spriteBatch = batch ?: return
+        val markShape = mMarkShape ?: return
         val interactionRegion: TextureRegion =
-            if (mActivatedByItem != null) mInteractionEmptyTextureRegion!! else mInteractionTextureRegion!!
+            if (mActivatedByItem != null) mInteractionEmptyTextureRegion ?: return
+            else mInteractionTextureRegion ?: return
         val width = interactionRegion.regionWidth.toFloat()
         val height = interactionRegion.regionHeight.toFloat()
-        val markShape = mMarkShape!!
 
-        batch!!.draw(
+        spriteBatch.draw(
             interactionRegion,
             markShape.getX(), markShape.getY(),
             0f, 0f,
@@ -288,8 +295,10 @@ class InteractionPortal(
         if (activatedByItem != null) {
             val item = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(activatedByItem))
-            val itemRegion = item.textureRegion!!
-            batch.draw(
+            // An item whose texture has not been loaded simply has no silhouette to draw (the Java's
+            // textureRegion!! was an NPE for that).
+            val itemRegion = item.textureRegion ?: return
+            spriteBatch.draw(
                 itemRegion,
                 markShape.getX() + (width - itemRegion.regionWidth) / 2 * MyGame.SCALE_FACTOR,
                 markShape.getY() + (height - itemRegion.regionHeight) / 2 * MyGame.SCALE_FACTOR,
@@ -309,16 +318,21 @@ class InteractionPortal(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         def.isClickable && mIsActivated && mIsInteractionShown &&
-            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction.getBounds().contains(x, y))
+            // The mark exists whenever the portal is clickable — which gates this whole && chain; the
+            // ?. lets the compiler see it where the Java dereferenced the field blind.
+            (mMarkShape?.getBounds()?.contains(x, y) == true || shapeInteraction.getBounds().contains(x, y))
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (!def.isClickable) {
             teleport()
         } else {
             mIsInteractionShown = true
-            if (mActivatedByItem != null) {
-                val items = map.getPlayer()!!.getItemsInventoryById(mActivatedByItem)
-                if (items.size > 0) {
+            val activatedByItem = mActivatedByItem
+            if (activatedByItem != null) {
+                // No player, no inventory, no item to hand over: the Java's getPlayer()!! was an NPE
+                // for the first two, a skipped unlock for the third is what the ?. chain says.
+                val items = map.getPlayer()?.getItemsInventoryById(activatedByItem)
+                if (items != null && items.size > 0) {
                     mActivatedByItem = null
                     //  map.getPlayer().removeItem(items.first());
                     // TO DO store activation in persitence before removing item
@@ -350,7 +364,9 @@ class InteractionPortal(
     // The quest it was waiting for is done: the portal unlocks itself, and stops listening.
     override fun onQuestCompleted(aQuest: Quest?) {
         val activatedByQuestId = mActivatedByQuestId
-        if (activatedByQuestId != null && aQuest!!.id!!.compareTo(activatedByQuestId) == 0) {
+        // `==` on the two nullables where the Java wrote aQuest!!.id!!.compareTo(…) == 0: a callback
+        // without a quest or without an id simply is not the one this portal waits for.
+        if (activatedByQuestId != null && aQuest?.id == activatedByQuestId) {
             mActivatedByQuestId = null
         }
     }
