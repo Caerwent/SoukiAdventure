@@ -144,9 +144,15 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             Gdx.app.debug(TAG, "Map not loaded")
         }
 
-        if (map != null) {
-            mCamera = aCamera
-            val mapProperties = map!!.getProperties()
+        // The locals below are what the load guard guarantees from here on — the tiled map, the
+        // camera this class was handed, the player and hero it builds, and the renderer it fills.
+        // Reading them through the fields again (the mCamera!!/mPlayer!!/map!! chain of the Java and
+        // of waves 6-9) asked the compiler to re-trust the guard at every line; the locals do it once.
+        val loadedMap = map
+        if (loadedMap != null) {
+            val camera = aCamera
+            mCamera = camera
+            val mapProperties = loadedMap.getProperties()
             // Integer::class.java and not Int::class.java: gdx checks the read value with
             // type.isInstance(value), and int.class.isInstance(aBoxedInteger) is false — asking for the
             // primitive type makes every one of these four lookups throw. The .toInt() is the unboxing
@@ -158,26 +164,37 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mMapWidth = (mMapWidth * mMapTileWidth * MyGame.SCALE_FACTOR).toInt()
             mMapHeight = (mMapHeight * mMapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
-            if (PersistenceProvider.getInstance().settings!!.musicActivated) {
+            // Settings are absent until the first save of settings.json, and settings.json without a
+            // music choice is the app's default — no music, exactly what musicActivated == false meant.
+            if (PersistenceProvider.getInstance().settings?.musicActivated == true) {
                 mMusic = mapProperties.get("music", String::class.java)
                 val music = mMusic
                 if (music != null && music.isNotEmpty()) {
-                    // The key is a lookup into the strings bundle, not a file name.
-                    val musicKey = AssetsUtility.getString(music)!!
-                    mMusic = musicKey
-                    AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.MUSIC_LOAD, musicKey))
+                    // The key is a lookup into the strings bundle, not a file name. AudioEvent takes a
+                    // non-null file, so a bundle miss (getString returns null for an unknown key) skips
+                    // the load: the Java's !! made the same miss a crash on map load.
+                    val musicKey = AssetsUtility.getString(music)
+                    if (musicKey != null) {
+                        mMusic = musicKey
+                        AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.MUSIC_LOAD, musicKey))
+                    }
                 }
             }
-            mPlayer = Player(this)
-            mPlayer!!.getHero().camera = mCamera
-            mPlayer!!.getHero().setPath(null)
-            mPaths = buildPaths(map!!, "path")
-            mItems = buildItems(map!!, "items")
+            val player = Player(this)
+            mPlayer = player
+            val hero = player.getHero()
+            hero.camera = camera
+            hero.setPath(null)
+            mPaths = buildPaths(loadedMap, "path")
+            mItems = buildItems(loadedMap, "items")
             mInteractionMappingManager.loadMappingFile("data/interactions/${mapName}_interactions_mapping.json")
-            buildMapInteractions(map!!, "interactions")
+            buildMapInteractions(loadedMap, "interactions")
 
+            // originMap == mapName where the Java wrote originMap!!.compareTo(mapName) == 0: a
+            // town-portal info without an origin map is simply not a return to this map, instead of
+            // the NPE the !! made of it.
             val isMapBackWithTownPortal =
-                aTownPortalInfo != null && aTownPortalInfo.originMap!!.compareTo(mapName) == 0 && !aTownPortalInfo.isCheckpoint
+                aTownPortalInfo != null && aTownPortalInfo.originMap == mapName && !aTownPortalInfo.isCheckpoint
             val isCurrentMapIsDefault = mapName.compareTo(MyGame.DEFAULT_MAP_NAME) == 0
             val isCheckpointPortal = aTownPortalInfo != null && aTownPortalInfo.isCheckpoint
 
@@ -187,9 +204,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             if (isMapBackWithTownPortal) {
                 sTownPortalInfo = null
                 // set hero at the town portal position
-                mPlayer!!.getHero().setPosition(aTownPortalInfo.x, aTownPortalInfo.y)
+                hero.setPosition(aTownPortalInfo.x, aTownPortalInfo.y)
                 tryToSetCameraAtPosition(aTownPortalInfo.x, aTownPortalInfo.y)
-                mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
+                hero.launchTownPortalArrivalEffect(aTownPortalInfo)
             }
             if (isCheckpointPortal) {
                 for (interaction in mInteractions) {
@@ -199,9 +216,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                         (interaction as InteractionChallenge).getChallengeType() == ChallengeUI.ChallengeType.PORTAL_CHECKPOINT
                     ) {
                         sTownPortalInfo = null
-                        mPlayer!!.getHero().setPosition(interaction.x, interaction.y)
+                        hero.setPosition(interaction.x, interaction.y)
                         tryToSetCameraAtPosition(interaction.x, interaction.y)
-                        mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
+                        hero.launchTownPortalArrivalEffect(aTownPortalInfo)
                     }
                 }
             }
@@ -219,19 +236,20 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     if (portal.isDefaultStart()) {
                         defaultPortal = portal
                     }
+                    val targetMapId = portal.getTargetMapId()
                     val isDefaultCase = aFromMap == null && portal.isDefaultStart()
                     val isPortalToPortalCase = aTownPortalInfo == null && aFromMap != null &&
-                            portal.getTargetMapId() != null && portal.getTargetMapId()!!.compareTo(aFromMap) == 0
+                            targetMapId != null && targetMapId.compareTo(aFromMap) == 0
                     val isDefaultMapArrivalFromTownPortal =
                         aTownPortalInfo != null && isCurrentMapIsDefault && portal.isDefaultStart()
                     if (isDefaultCase || isPortalToPortalCase || isDefaultMapArrivalFromTownPortal) {
-                        mPlayer!!.getHero().setPosition(control.x, control.y)
+                        hero.setPosition(control.x, control.y)
                         tryToSetCameraAtPosition(control.x, control.y)
                         if (isDefaultMapArrivalFromTownPortal) {
                             sTownPortalInfo = aTownPortalInfo
-                            mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
+                            hero.launchTownPortalArrivalEffect(aTownPortalInfo)
                         } else if (isPortalToPortalCase && MyGame.instance.isDefaultMapOrAssociated(mapName) && sTownPortalInfo != null) {
-                            mPlayer!!.getHero().setTownPortalInfo(sTownPortalInfo)
+                            hero.setTownPortalInfo(sTownPortalInfo)
                         } else {
                             sTownPortalInfo = null
                         }
@@ -243,7 +261,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                         // check hero is not on the portal
                         portal.setActivated(
                             !ShapeUtils.overlaps(
-                                mPlayer!!.getHero().shapeInteraction, portal.shapeInteraction
+                                hero.shapeInteraction, portal.shapeInteraction
                             )
                         )
                     } else {
@@ -252,7 +270,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 }
             }
             if (arrivalPortal == null && defaultPortal != null && !isMapBackWithTownPortal && !isCheckpointPortal) {
-                mPlayer!!.getHero().setPosition(defaultPortal.x, defaultPortal.y)
+                hero.setPosition(defaultPortal.x, defaultPortal.y)
                 tryToSetCameraAtPosition(defaultPortal.x, defaultPortal.y)
 
                 defaultPortal.setActivated(false)
@@ -260,41 +278,41 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 activatePortalQuest(defaultPortal)
             }
 
-            if (mMapWidth <= mCamera!!.viewportWidth) {
-                mCamera!!.position.x = mMapWidth / 2f
-                mCamera!!.update()
+            if (mMapWidth <= camera.viewportWidth) {
+                camera.position.x = mMapWidth / 2f
+                camera.update()
             }
-            if (mMapHeight <= mCamera!!.viewportHeight) {
-                mCamera!!.position.y = mMapHeight / 2f
-                mCamera!!.update()
+            if (mMapHeight <= camera.viewportHeight) {
+                camera.position.y = mMapHeight / 2f
+                camera.update()
             }
 
             renderer = MapAndSpritesRenderer2(this, MyGame.SCALE_FACTOR)
             // A "zindex_<name>" layer names a depth band the renderer can push sprites behind; the plain
             // "zindex" layer is the fallback for every layer without one.
-            for (layer in map!!.getLayers()) {
+            for (layer in loadedMap.getLayers()) {
                 when {
                     layer.getName().startsWith("zindex_") -> mBodiesZindex.put(
-                        layer.getName().substring("zindex_".length), buildShapes(map!!, layer.getName())
+                        layer.getName().substring("zindex_".length), buildShapes(loadedMap, layer.getName())
                     )
 
                     layer.getName().compareTo("zindex") == 0 -> mBodiesZindex.put(
-                        "zindex", buildShapes(map!!, layer.getName())
+                        "zindex", buildShapes(loadedMap, layer.getName())
                     )
                 }
             }
             if (!mBodiesZindex.containsKey("zindex")) {
                 mBodiesZindex.put("zindex", Array())
             }
-            mBodiesCollision = buildShapes(map!!, "collision")
+            mBodiesCollision = buildShapes(loadedMap, "collision")
 
             if (mPaths.containsKey("hero") && firstMapEntrance) {
-                mPlayer!!.getHero().setPath(PathHero(mPaths.getValue("hero")))
+                hero.setPath(PathHero(mPaths.getValue("hero")))
             }
-            mPlayer!!.getHero().startToInteract()
+            hero.startToInteract()
             mIsInitialized = true
 
-            buildLight(map!!)
+            buildLight(loadedMap)
         }
     }
 
@@ -317,8 +335,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mLightSpriteBatch = SpriteBatch()
             AssetsUtility.loadTextureAsset(LIGHT_TEXTURE)
             mLightTexture = AssetsUtility.getTextureAsset(LIGHT_TEXTURE)
-            mLightSprite = Sprite(mLightTexture)
-            mLightSprite!!.setSize(6f, 6f)
+            val sprite = Sprite(mLightTexture)
+            mLightSprite = sprite
+            sprite.setSize(6f, 6f)
             val frameWidth = mMapWidth * mMapTileWidth
             val frameHeight = mMapHeight * mMapTileHeight
             val frameBuffer = mLightFrameBuffer
@@ -338,7 +357,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     }
 
     fun zoomOut(isZoomOut: Boolean) {
-        val camera = mCamera!!
+        // mCamera is only null on a map whose .tmx failed to load; there is nothing to zoom on such
+        // a map, so the Java's NPE and this return end in the same dead-end, minus the crash.
+        val camera = mCamera ?: return
         if (isZoomOut) {
             val xZoom = mMapWidth / camera.viewportWidth
             val yZoom = mMapHeight / camera.viewportHeight
@@ -361,7 +382,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
     // Keeps the hero on screen: the camera follows them until the map edge would show, and then stops.
     protected fun tryToSetCameraAtPosition(x: Float, y: Float) {
-        val camera = mCamera!!
+        // Same load-guard argument as zoomOut: no camera means no loaded map, and a position cannot
+        // be centred on a map that is not there.
+        val camera = mCamera ?: return
         if (mIsZoomOut) {
             mIsZoomOut = false
             camera.zoom = 1f
@@ -401,18 +424,24 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     }
 
     fun destroy() {
-        val entities: ImmutableArray<Entity> = EntityEngine.getInstance()!!.getEntitiesFor(
-            Family.one(
-                CollisionObstacleComponent::class.java, CollisionInteractionComponent::class.java,
-                CollisionEffectComponent::class.java, InteractionComponent::class.java,
-                PathComponent::class.java, TransformComponent::class.java,
-                VelocityComponent::class.java, VisualComponent::class.java
-            ).get()
-        )
-        // Back to front: removing an entity while walking the family forward would skip entries.
-        val size = entities.size()
-        for (i in size - 1 downTo 0) {
-            EntityEngine.getInstance()!!.removeEntity(entities.get(i))
+        // The engine is already gone when a screen tears down after EntityEngine.destroyInstance()
+        // (see the wave 10 note on EntityEngine), so emptying it off it is conditional — the asset
+        // unloads and the interaction/item cleanup are not.
+        val engine = EntityEngine.getInstance()
+        if (engine != null) {
+            val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
+                Family.one(
+                    CollisionObstacleComponent::class.java, CollisionInteractionComponent::class.java,
+                    CollisionEffectComponent::class.java, InteractionComponent::class.java,
+                    PathComponent::class.java, TransformComponent::class.java,
+                    VelocityComponent::class.java, VisualComponent::class.java
+                ).get()
+            )
+            // Back to front: removing an entity while walking the family forward would skip entries.
+            val size = entities.size()
+            for (i in size - 1 downTo 0) {
+                engine.removeEntity(entities.get(i))
+            }
         }
         for (it in mInteractions) {
             it.destroy()
@@ -434,7 +463,11 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     fun render() {
         if (!mIsInitialized) return
 
-        val mapProperties = map!!.getProperties()
+        // mIsInitialized is only set once the map, camera, player and renderer are all in place at
+        // the end of init's load guard, so each `?: return` below is a branch the flag already
+        // excludes — it marks the boundary instead of re-asserting it four times with !!.
+        val loadedMap = map ?: return
+        val mapProperties = loadedMap.getProperties()
         var mapWidth = mapProperties.get("width", Integer::class.java).toInt()
         val mapTileWidth = mapProperties.get("tilewidth", Integer::class.java).toInt()
         var mapHeight = mapProperties.get("height", Integer::class.java).toInt()
@@ -442,8 +475,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         mapWidth = (mapWidth * mapTileWidth * MyGame.SCALE_FACTOR).toInt()
         mapHeight = (mapHeight * mapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
-        val camera = mCamera!!
-        val heroPosition = mPlayer!!.getHero().getPosition()
+        val camera = mCamera ?: return
+        val heroPosition = mPlayer?.getHero()?.getPosition() ?: return
         if (heroPosition.x > camera.viewportWidth / 2 && heroPosition.x < mapWidth - (camera.viewportWidth / 2)) {
             if (mIsZoomOut) mCamXBeforeZoomOut = heroPosition.x else camera.position.x = heroPosition.x
         }
@@ -452,37 +485,46 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         }
 
         camera.update()
-        renderer!!.setView(camera)
-        renderer!!.render()
+        val mapRenderer = renderer ?: return
+        mapRenderer.setView(camera)
+        mapRenderer.render()
         renderLight()
     }
 
     // The light pass: everything the lamps touch is drawn into an offscreen buffer and then multiplied
     // over the frame, which is what darkens the rest of the map.
     private fun renderLight() {
-        val spriteBatch = mLightSpriteBatch
-        if (spriteBatch != null) {
-            val frameBuffer = mLightFrameBuffer!!
-            val sprite = mLightSprite!!
-            val camera = mCamera!!
-            frameBuffer.begin()
+        val spriteBatch = mLightSpriteBatch ?: return
+        // buildLight creates the buffer and the sprite in the same branch as the batch, and the
+        // camera and player are in place whenever mIsInitialized let render() this far — each `?:
+        // return` names that pairing instead of asserting it. They all hoist before frameBuffer
+        // opens, so none can leave the GL between begin() and end().
+        val frameBuffer = mLightFrameBuffer ?: return
+        val sprite = mLightSprite ?: return
+        val camera = mCamera ?: return
+        val heroShape = mPlayer?.getHero()?.shapeInteraction ?: return
 
-            Gdx.gl.glClearColor(.3f, .3f, .3f, 1f)
-            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        frameBuffer.begin()
 
-            spriteBatch.setProjectionMatrix(camera.combined)
-            spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
-            spriteBatch.begin()
-            sprite.setSize(6f, 6f)
-            val heroShape = mPlayer!!.getHero().shapeInteraction
-            sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
-            sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
+        Gdx.gl.glClearColor(.3f, .3f, .3f, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
-            sprite.setColor(Color.WHITE)
-            sprite.draw(spriteBatch)
+        spriteBatch.setProjectionMatrix(camera.combined)
+        spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
+        spriteBatch.begin()
+        sprite.setSize(6f, 6f)
+        sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
+        sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
 
+        sprite.setColor(Color.WHITE)
+        sprite.draw(spriteBatch)
+
+        // The engine cannot be null here (a rendered map has one), but the wave 10 ruling has
+        // getInstance() stay nullable, so the lamp loop reads through a local.
+        val engine = EntityEngine.getInstance()
+        if (engine != null) {
             val entities: ImmutableArray<Entity> =
-                EntityEngine.getInstance()!!.getEntitiesFor(Family.all(LightComponent::class.java).get())
+                engine.getEntitiesFor(Family.all(LightComponent::class.java).get())
             for (entity in entities) {
                 val col: LightComponent = cm.get(entity)
                 sprite.setSize(col.getRadius(), col.getRadius())
@@ -492,21 +534,21 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
                 sprite.draw(spriteBatch)
             }
-
-            spriteBatch.end()
-
-            frameBuffer.end()
-
-            spriteBatch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-
-            spriteBatch.setProjectionMatrix(spriteBatch.getProjectionMatrix().idt())
-
-            spriteBatch.setBlendFunction(GL20.GL_ZERO, GL20.GL_SRC_COLOR)
-            spriteBatch.begin()
-
-            spriteBatch.draw(frameBuffer.getColorBufferTexture(), -1f, 1f, 2f, -2f)
-            spriteBatch.end()
         }
+
+        spriteBatch.end()
+
+        frameBuffer.end()
+
+        spriteBatch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+
+        spriteBatch.setProjectionMatrix(spriteBatch.getProjectionMatrix().idt())
+
+        spriteBatch.setBlendFunction(GL20.GL_ZERO, GL20.GL_SRC_COLOR)
+        spriteBatch.begin()
+
+        spriteBatch.draw(frameBuffer.getColorBufferTexture(), -1f, 1f, 2f, -2f)
+        spriteBatch.end()
     }
 
     fun getTiledMap(): TiledMap? = map
@@ -540,8 +582,10 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     private fun buildShapes(map: Map, layerName: String): Array<Shape<*>> {
         val isCollision = !layerName.contains("zindex")
 
-        var bodies = Array<Shape<*>>()
-        if (map.getLayers().get(layerName) == null) return bodies
+        // A plain Kotlin list: the libGDX Array the Java used forced a Class-tagged toArray() whose
+        // elements came back as platform-nullables, which is all the !! in the comparator below were.
+        val bodies = mutableListOf<Shape<*>>()
+        if (map.getLayers().get(layerName) == null) return Array(bodies.toTypedArray())
 
         val objects = map.getLayers().get(layerName).getObjects()
 
@@ -579,6 +623,10 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 BayazitDecomposer.maxPolygonVertices =
                     Math.max(BayazitDecomposer.maxPolygonVertices, polygon.getVertices().size / 2)
                 val convexPolys = GeometryUtils.decompose(polygon.getTransformedVertices())
+                // The engine exists whenever a map is being built (the ruling of wave 6 keeps
+                // getInstance() nullable), so the obstacle entities are added through one checked
+                // local instead of an assert per convex piece.
+                val engine = EntityEngine.getInstance()
                 for (currPolyId in convexPolys.indices) {
                     val convexPolygon = Polygon(convexPolys[currPolyId])
                     val shape = PolygonShape()
@@ -590,7 +638,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                             CollisionObstacleComponent.OBSTACLE, shape, tmapObject.getName(), this, this
                         )
                     )
-                    EntityEngine.getInstance()!!.addEntity(entity)
+                    engine?.addEntity(entity)
                 }
             } else {
                 val shape = PolygonShape()
@@ -599,19 +647,18 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             }
         }
         // Painter's order for the renderer: the lowest shape is drawn last, so it ends up in front.
-        val sortedShapes = bodies.toArray(Shape::class.java)
-        sortedShapes.sortWith(Comparator { lhs, rhs ->
-            val lhsY = lhs!!.getBounds().getY()
-            val rhsY = rhs!!.getBounds().getY()
+        // sortWith on the non-null List<Shape<*>> — the !! the Java's raw T[] forced are gone.
+        bodies.sortWith(Comparator { lhs, rhs ->
+            val lhsY = lhs.getBounds().getY()
+            val rhsY = rhs.getBounds().getY()
             when {
                 lhsY == rhsY -> 0
                 lhsY < rhsY -> 1
                 else -> -1
             }
         })
-        bodies.clear()
-        bodies = Array(sortedShapes)
-        return bodies
+        // Back into the libGDX Array the fields (mBodiesCollision, mBodiesZindex) and the renderer hold.
+        return Array(bodies.toTypedArray())
     }
 
     // Named polylines the monsters and the hero walk; a path is just an ordered list of points with the
@@ -685,16 +732,16 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         }
         // Two passes on purpose: an interaction can reference another by id in its events, so none of
         // them may start reacting before all of them exist.
-        val interactions = mInteractions.toArray(IInteraction::class.java)
-
-        for (i in interactions.indices) {
-            interactions[i]!!.startToInteract()
+        for (interaction in mInteractions) {
+            interaction.startToInteract()
         }
     }
 
     // An item already picked up in a previous visit does not appear again: its position was written into
     // the map profile by removeItem().
     private fun buildItems(map: Map, layerName: String): Array<IItemInteraction> {
+        // Nothing ever reads the returned array (the instances register themselves with the entity
+        // engine), so this stays the Java's always-empty result.
         val interactions = Array<IItemInteraction>()
         if (map.getLayers().get(layerName) == null) {
             return interactions
@@ -707,21 +754,24 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             if (tmapObject is TextureMapObject || tmapObject is RectangleMapObject) {
                 var x = 0f
                 var y = 0f
+                // The two branches differ only in where the rectangle comes from. name is read as the
+                // non-null String ItemInteraction wants: TiledMapObject inherits getId()'s type from
+                // java.lang.Object, so a null name used to be the name!! NPE — it is now the same NPE
+                // one line earlier, at this assignment, which no map in data/ reaches.
                 var type: String?
-                var name: String?
+                val name: String = tmapObject.getName()
                 if (tmapObject is TextureMapObject) {
                     x = tmapObject.getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getY() * MyGame.SCALE_FACTOR
                     type = tmapObject.getProperties().get("type", String::class.java)
-                    name = tmapObject.getName()
                 } else if (tmapObject is RectangleMapObject) {
+                    // The `is` repeat is for the smart cast: subtracting the TextureMapObject branch
+                    // leaves an intersection type the Java members do not resolve on.
                     x = tmapObject.getRectangle().getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getRectangle().getY() * MyGame.SCALE_FACTOR
                     type = tmapObject.getProperties().get("type", String::class.java)
-                    name = tmapObject.getName()
                 } else {
-                    type = null
-                    name = null
+                    continue
                 }
                 if (type == null) {
                     continue
@@ -741,10 +791,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     }
                     // The instance is built and dropped, exactly as in the Java: ItemInteraction adds
                     // itself to the entity engine from its own constructor, which is the whole point.
-                    // The array this method returns stays empty. name!! — an item object without a name
-                    // had nothing to look its texture up by anyway.
+                    // The array this method returns stays empty.
                     if (!itemAlreadyFound) {
-                        ItemInteraction(x, y, name!!, this)
+                        ItemInteraction(x, y, name, this)
                     }
                 }
             }
@@ -754,7 +803,11 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
     fun removeItem(aItem: ItemInteraction) {
         mItems.removeValue(aItem, true)
-        val mapProfile = Profile.getInstance().getMapProfile(mapName)!!
+        // init registers a MapProfile for mapName before anything can stand on the map to pick an
+        // item up, and mapProfiles is only emptied when Profile itself is destroyed at shutdown —
+        // the !! asserted that pairing; the `?: return` says a discarded profile simply records
+        // nothing, instead of the NPE the Java would have raised.
+        val mapProfile = Profile.getInstance().getMapProfile(mapName) ?: return
         var itemsFound = mapProfile.items[aItem.id]
         if (itemsFound == null) {
             itemsFound = ArrayList()
