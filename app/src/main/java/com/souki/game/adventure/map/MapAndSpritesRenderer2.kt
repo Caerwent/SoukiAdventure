@@ -67,8 +67,8 @@ import com.souki.game.adventure.screens.GameScreen
 class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
     // The first tile layer, whose size/opacity every path through here uses. Null on a map without a
-    // tile layer, where the Java threw an NPE — kept as `!!` rather than guarded. Package-private field
-    // in the Java, and nothing outside this class reads it.
+    // tile layer; the two render paths take it as a hoisted local and return when it is absent, where
+    // the Java threw an NPE. Package-private field in the Java, and nothing outside this class reads it.
     private var mDefaultlayer: TiledMapTileLayer? = null
 
     private val shapeRenderer = ShapeRenderer()
@@ -130,8 +130,11 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     }
 
     private fun renderLayerByLayer(aStartIdxLayer: Int) {
+        // A map with no tile layer at all has nothing for this path to draw — the Java reached into the
+        // null default layer and threw here; the `?: return` skips the pass instead.
+        val defaultLayer = mDefaultlayer ?: return
         val batchColor = batch.getColor()
-        val color = Color.toFloatBits(batchColor.r, batchColor.g, batchColor.b, batchColor.a * mDefaultlayer!!.getOpacity())
+        val color = Color.toFloatBits(batchColor.r, batchColor.g, batchColor.b, batchColor.a * defaultLayer.getOpacity())
 
         // check if a zindex object overlaps the tile and if a rendable should be drawn before above or
         // below zindex object
@@ -140,11 +143,11 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
             if (layer.isVisible()) {
                 val zindexList = mMap.getBodiesZindex(layer.getName())
                 if (layer is TiledMapTileLayer) {
-                    val layerWidth = mDefaultlayer!!.getWidth()
-                    val layerHeight = mDefaultlayer!!.getHeight()
+                    val layerWidth = defaultLayer.getWidth()
+                    val layerHeight = defaultLayer.getHeight()
 
-                    val layerTileWidth = mDefaultlayer!!.getTileWidth() * unitScale
-                    val layerTileHeight = mDefaultlayer!!.getTileHeight() * unitScale
+                    val layerTileWidth = defaultLayer.getTileWidth() * unitScale
+                    val layerTileHeight = defaultLayer.getTileHeight() * unitScale
 
                     val col1 = Math.max(0, (viewBounds.x / layerTileWidth).toInt())
                     val col2 = Math.min(layerWidth, ((viewBounds.x + viewBounds.width + layerTileWidth) / layerTileWidth).toInt())
@@ -257,14 +260,16 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     }
 
     private fun renderCellByCell(aStartIdxLayer: Int) {
+        // Same load-shape guard as renderLayerByLayer.
+        val defaultLayer = mDefaultlayer ?: return
         val batchColor = batch.getColor()
-        val color = Color.toFloatBits(batchColor.r, batchColor.g, batchColor.b, batchColor.a * mDefaultlayer!!.getOpacity())
+        val color = Color.toFloatBits(batchColor.r, batchColor.g, batchColor.b, batchColor.a * defaultLayer.getOpacity())
 
-        val layerWidth = mDefaultlayer!!.getWidth()
-        val layerHeight = mDefaultlayer!!.getHeight()
+        val layerWidth = defaultLayer.getWidth()
+        val layerHeight = defaultLayer.getHeight()
 
-        val layerTileWidth = mDefaultlayer!!.getTileWidth() * unitScale
-        val layerTileHeight = mDefaultlayer!!.getTileHeight() * unitScale
+        val layerTileWidth = defaultLayer.getTileWidth() * unitScale
+        val layerTileHeight = defaultLayer.getTileHeight() * unitScale
 
         val col1 = Math.max(0, (viewBounds.x / layerTileWidth).toInt())
         val col2 = Math.min(layerWidth, ((viewBounds.x + viewBounds.width + layerTileWidth) / layerTileWidth).toInt())
@@ -447,10 +452,13 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     }
 
     override fun render() {
+        // The engine exists whenever GameMap renders (wave 6 ruling keeps getInstance() nullable);
+        // the family query only returns entities that have the component, and every VisualComponent
+        // carries its rendable since wave 10 — so the !! chain of this line is one hoist and nothing.
+        val engine = EntityEngine.getInstance() ?: return
         val entities: ImmutableArray<Entity> =
-            EntityEngine.getInstance()!!.getEntitiesFor(Family.all(VisualComponent::class.java).get())
-        // `!!` on the rendable: the Java assigned it and called setRended() on it straight away.
-        mMapRendables = kotlin.Array(entities.size()) { i -> vm.get(entities.get(i))!!.rendable!! }
+            engine.getEntitiesFor(Family.all(VisualComponent::class.java).get())
+        mMapRendables = kotlin.Array(entities.size()) { i -> vm.get(entities.get(i)).rendable }
         for (i in mMapRendables.indices) {
             mMapRendables[i].isRended = false
         }
@@ -625,13 +633,16 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     @Suppress("unused")
     private fun renderCollisionShapes() {
 
+        // The engine is looked up before the renderer opens so a miss cannot leave the GL between
+        // begin() and end(); a world with no engine has no shapes to draw anyway.
+        val engine = EntityEngine.getInstance() ?: return
         collisionRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
         collisionRenderer.begin(ShapeRenderer.ShapeType.Line)
 
         val mapCollision = mMap.getBodiesCollision()
 
         val entities: ImmutableArray<Entity> =
-            EntityEngine.getInstance()!!.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+            engine.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
         for (entity in entities) {
 
             val col: CollisionObstacleComponent = cm.get(entity)
@@ -656,11 +667,13 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     @Suppress("unused")
     private fun renderInteractionShapes() {
 
+        // Same as renderCollisionShapes: hoisted before begin() so a miss cannot strand the GL.
+        val engine = EntityEngine.getInstance() ?: return
         collisionRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
         collisionRenderer.begin(ShapeRenderer.ShapeType.Line)
         collisionRenderer.setColor(Color.CHARTREUSE)
 
-        val entities: ImmutableArray<Entity> = EntityEngine.getInstance()!!.getEntitiesFor(
+        val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
             Family.one(CollisionInteractionComponent::class.java, CollisionEffectComponent::class.java).get()
         )
         for (entity in entities) {
