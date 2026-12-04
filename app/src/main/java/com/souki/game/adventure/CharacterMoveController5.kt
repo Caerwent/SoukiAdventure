@@ -86,7 +86,9 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             last.set(mCursorPoint)
 
             val posFinale = Vector2()
-            val spot = mPathSpot!!
+            // No spot shape means the drag UI was never armed; returning true is what the too-close
+            // branch above does, and the Java's mPathSpot!!/path!! were NPEs for that state.
+            val spot = mPathSpot ?: return true
             val posTarget = Vector2(spot.getX() + delta.x, spot.getY() + delta.y)
             // The Java passed null for aShapeToIgnore and dereferenced posFinale after; checkMove always
             // writes posFinale before returning true, so the reads below are safe.
@@ -94,7 +96,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
                 spot.setX(posFinale.x)
                 spot.setY(posFinale.y)
                 mLastPoint.set(posFinale.x, posFinale.y)
-                path!!.addPoint(mLastPoint.x, mLastPoint.y)
+                path?.addPoint(mLastPoint.x, mLastPoint.y)
             }
         }
         return true
@@ -126,9 +128,11 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             return false
         }
         mPointer = pointer
-        entities = EntityEngine.getInstance()!!
-            .getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
-            .toArray(Entity::class.java)
+        // Wave 6 ruling: getInstance() stays nullable through teardown; no engine simply means no
+        // obstacle snapshot for this gesture.
+        entities = EntityEngine.getInstance()
+            ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+            ?.toArray(Entity::class.java)
 
         camera.unproject(mCursorPoint.set(x, y, 0f))
 
@@ -137,14 +141,18 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
         if (player != null && player.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)) {
             path?.destroy()
             val hero = player.getHero()
-            path = PathHero(hero.shapeRendering.getWidth() / 2)
+            // The path and the spot are built in locals first: they become the fields and the values
+            // handed to the screen, so the path!!/mPathSpot!! re-reads of the Java are one pass each.
+            val newPath = PathHero(hero.shapeRendering.getWidth() / 2)
+            path = newPath
             hero.setPath(null)
             val bobPos = hero.getPosition()
-            path!!.addPoint(bobPos.x, bobPos.y)
-            mPathSpot = hero.shapeCollision.clone()
-            mPathSpot!!.setX(bobPos.x)
-            mPathSpot!!.setY(bobPos.y)
-            (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(mPathSpot)
+            newPath.addPoint(bobPos.x, bobPos.y)
+            val spot = hero.shapeCollision.clone()
+            mPathSpot = spot
+            spot.setX(bobPos.x)
+            spot.setY(bobPos.y)
+            (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(spot)
             last.set(mCursorPoint)
             mLastPoint.set(bobPos.x, bobPos.y)
             isActive = true

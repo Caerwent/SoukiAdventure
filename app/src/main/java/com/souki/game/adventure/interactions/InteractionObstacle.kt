@@ -80,7 +80,7 @@ class InteractionObstacle(
     override fun startToInteract() {
         super.startToInteract()
         mCollisionObstacleComponent = getComponent(CollisionObstacleComponent::class.java)
-        mIsOpen = currentState != null && currentState!!.name == InteractionState.STATE_OPEN
+        mIsOpen = currentState?.name == InteractionState.STATE_OPEN
         onStateChanged()
     }
 
@@ -99,7 +99,7 @@ class InteractionObstacle(
                 currentState = getState(state)
             }
         } else {
-            mIsOpen = currentState != null && currentState!!.name == InteractionState.STATE_OPEN
+            mIsOpen = currentState?.name == InteractionState.STATE_OPEN
         }
         val isDestroyed = GameSession.getInstance()
             .get<SessionValue.BoolValue>(map.mapName, id, KEY_IS_DESTROYED)?.value
@@ -163,12 +163,11 @@ class InteractionObstacle(
         // hypothetical contact the path checker asks about, and must not reload the map.
         if (ret && (aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
-            aEntity.mHandler === map.getPlayer()!!.getHero()
+            // ?. on the player: a map without a hero has nobody to kill, and mHandler is non-null
+            // since wave 10, so the comparison just answers false. The Java made it an NPE.
+            aEntity.mHandler === map.getPlayer()?.getHero()
         ) {
-            // The property is smart-cast non-null by the map!!.getPlayer() test in the condition
-            // above; this local names it for the two reads the Java made off the field.
-            val gameMap = map
-            EventDispatcher.onMapReloadRequested(gameMap.mapName, gameMap.getFromMapId())
+            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
             return false
         }
 

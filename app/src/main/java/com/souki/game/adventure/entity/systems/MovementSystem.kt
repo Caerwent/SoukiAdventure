@@ -35,10 +35,12 @@ class MovementSystem : EntitySystem() {
             return
         for (i in 0 until theEntities.size()) {
             val entity = theEntities.get(i)
-            // The `!!` mirror the Java dereferences of the entities the Family guarantees present;
-            // `light` stays nullable because the Java code explicitly null-checked it.
-            val transform = tm.get(entity)!!
-            val velocity = vm.get(entity)!!
+            // `?: continue` for the components the Family guarantees are present: the mapper cannot
+            // answer null for an entity the family query returned, so the skip is unreachable and only
+            // names what the Java dereferenced blind. `light` stays nullable because the Java
+            // explicitly null-checked it.
+            val transform = tm.get(entity) ?: continue
+            val velocity = vm.get(entity) ?: continue
             val light = lm.get(entity)
 
             transform.position.x += velocity.x * deltaTime

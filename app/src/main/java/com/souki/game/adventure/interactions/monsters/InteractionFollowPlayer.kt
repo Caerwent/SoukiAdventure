@@ -54,8 +54,9 @@ open class InteractionFollowPlayer(
     override fun update(dt: Float) {
         val velocity = this.getComponent(VelocityComponent::class.java)
         if (velocity != null) {
-            // !! on the hero: the Java reached it unguarded, and a map without a hero was an NPE here.
-            val hero = map.getPlayer()!!.getHero()
+            // A map without a hero gives the monster nothing to follow: it simply does not move this
+            // frame, where the Java's getPlayer()!! was an NPE.
+            val hero = map.getPlayer()?.getHero() ?: return
             // Declared nullable, and the comparison suppressed, because the Java null-tested the result;
             // getPosition() cannot return null, so the else branch below is unreachable, exactly as it
             // was in the Java.
@@ -74,9 +75,11 @@ open class InteractionFollowPlayer(
                 // compute virtual next pos to check collision
                 mTmpPosTarget.set(mPos2D.x + mTmpVelocity.x * dt, mPos2D.y + mTmpVelocity.y * dt)
 
-                mEntities = EntityEngine.getInstance()!!
-                    .getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
-                    .toArray(Entity::class.java)
+                // Wave 6 ruling: getInstance() stays nullable through teardown; no engine means no
+                // obstacle snapshot, and mEntities is nullable for exactly that.
+                mEntities = EntityEngine.getInstance()
+                    ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+                    ?.toArray(Entity::class.java)
 
                 // The shape is moved to the candidate position for the test and put back right after —
                 // the shape objects are the ones the systems use, so this is a scratch use, not a move.
@@ -144,8 +147,10 @@ open class InteractionFollowPlayer(
         val ret = super.onCollisionObstacleStop(aEntity)
         if (ret) {
             // A frozen monster stays stopped when the hero walks away — the freeze is what stops it.
+            // ?. on the action: a monster with no effect action is not frozen, which is what the
+            // `effectAction == null ||` of the Java spelled.
             if ((aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
-                (effectAction == null || effectAction!!.id != Effect.Type.FREEZE)
+                effectAction?.id != Effect.Type.FREEZE
             ) {
                 setMovable(true)
             }

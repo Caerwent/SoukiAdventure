@@ -167,10 +167,15 @@ class InteractionActivator(
     // The two states of a switch are simply its first and second declared states, whichever they are
     // named in the template.
     protected fun toggleActivation() {
-        if (currentState!!.name!!.compareTo(def.states!![0].name!!) == 0) {
-            setState(def.states!![1].name)
+        // A template with fewer than two states has nothing to toggle — the Java reached states[1]
+        // and threw for that; the activator templates in data/ all declare both.
+        val states = def.states ?: return
+        val first = states.getOrNull(0) ?: return
+        val second = states.getOrNull(1) ?: return
+        if (currentState?.name == first.name) {
+            setState(second.name)
         } else {
-            setState(def.states!![0].name)
+            setState(first.name)
         }
     }
 

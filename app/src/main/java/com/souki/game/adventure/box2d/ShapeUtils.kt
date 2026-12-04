@@ -606,13 +606,16 @@ object ShapeUtils {
         }
         var iNumAxes = 0
 
-        xAxis[iNumAxes] = Vector2(-xVel.y, xVel.x)
+        // Each axis goes in a local before the array: the array slot and the vector handed to
+        // intervalIntersect are the same object, which is what xAxis[iNumAxes]!! spelled.
+        val velocityAxis = Vector2(-xVel.y, xVel.x)
+        xAxis[iNumAxes] = velocityAxis
 
         if (fVel2 > 0.00001f) {
 
             if (!intervalIntersect(verticesA,
                     verticesB,
-                    xAxis[iNumAxes]!!,
+                    velocityAxis,
                     xOffset, xVel,
                     taxis[iNumAxes], t.value)
             ) {
@@ -637,11 +640,12 @@ object ShapeUtils {
             E0 = verticej
             E1 = verticei
             E = E1.sub(E0)
-            xAxis[iNumAxes] = Vector2(-E.y, E.x)
+            val edgeAxis = Vector2(-E.y, E.x)
+            xAxis[iNumAxes] = edgeAxis
 
             if (!intervalIntersect(verticesA,
                     verticesB,
-                    xAxis[iNumAxes]!!,
+                    edgeAxis,
                     xOffset, xVel,
                     taxis[iNumAxes], t.value)
             ) {
@@ -662,11 +666,12 @@ object ShapeUtils {
             E0 = verticej
             E1 = verticei
             E = E1.sub(E0)
-            xAxis[iNumAxes] = Vector2(-E.y, E.x)
+            val edgeAxis = Vector2(-E.y, E.x)
+            xAxis[iNumAxes] = edgeAxis
 
             if (!intervalIntersect(verticesA,
                     verticesB,
-                    xAxis[iNumAxes]!!,
+                    edgeAxis,
                     xOffset, xVel,
                     taxis[iNumAxes], t.value)
             ) {
@@ -695,9 +700,13 @@ object ShapeUtils {
         for (i in 0 until iNumAxes) {
             if (taxis[i].value > 0) {
                 if (taxis[i].value > t.value) {
+                    // checkMove writes xAxis[n] in the same step it writes taxis[n] and only then
+                    // raises the count, so a slot below iNumAxes always holds its axis; the ?: only
+                    // names that, where the Java dereferenced the slot blind.
+                    val axis = xAxis[i] ?: continue
                     mini = i
                     t.value = taxis[i].value
-                    N.set(xAxis[i]!!.x, xAxis[i]!!.y)
+                    N.set(axis.x, axis.y)
                     N.nor()
                 }
             }
@@ -710,14 +719,17 @@ object ShapeUtils {
         // nope, find overlaps
         mini = -1
         for (i in 0 until iNumAxes) {
-            val n = xAxis[i]!!.len()
-            xAxis[i]!!.nor()
+            // One local for the three reads of xAxis[i]: the nor() below normalises the very vector the
+            // N.set further down reads back, exactly as the Java's re-reads did.
+            val axis = xAxis[i] ?: continue
+            val n = axis.len()
+            axis.nor()
             taxis[i].value /= n
 
             if (taxis[i].value > t.value || mini == -1) {
                 mini = i
                 t.value = taxis[i].value
-                N.set(xAxis[i]!!.x, xAxis[i]!!.y)
+                N.set(axis.x, axis.y)
             }
         }
 
