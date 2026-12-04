@@ -33,16 +33,16 @@ Classes d'erreurs qu'aucun test existant n'attrape, à surveiller à la review d
 
 ## Mesures de référence (2026-12-04)
 
-À recopier/actualiser dans « Journal d'avancement » après chaque vague.
+À recopier/actualiser dans « Journal d'avancement » après chaque vague. Les compteurs sont en **lignes contenant** le motif (seule la colonne est figée ici) ; les messages de commit de la vague comptent les **occurrences** — les deux lectures sont données dans le journal (ex. sortie de C2 : 232 lignes / 249 occurrences).
 
-| Métrique | Commande | Début |
+| Métrique (compte en **lignes**, sauf mentions « occurrences ») | Commande | Début |
 |---|---|---|
 | `!!` | `grep -rc '!!' app/src/main --include='*.kt' \| awk -F: '{s+=$2} END {print s}'` | 561 |
 | `fun get*` | `grep -rc 'fun get[A-Z]' app/src/main --include='*.kt' \| awk -F: '{s+=$2} END {print s}'` | 153 |
 | `@JvmField` | `grep -rn '@JvmField' app/src/main --include='*.kt' \| wc -l` | 32 |
-| `fun getInstance` | `grep -rn 'fun getInstance' app/src/main --include='*.kt' \| wc -l` | 15 |
-| `else if` (total) | `grep -rc 'else if' app/src/main --include='*.kt' \| awk -F: '{s+=$2} END {print s}'` | ~90 |
-| imports `java.util` hors test | `grep -rn '^import java\.util' app/src/main --include='*.kt' \| wc -l` | 10 |
+| `fun getInstance` | `grep -rn 'fun getInstance' app/src/main --include='*.kt' \| wc -l` | 14 |
+| `else if` (total) | `grep -rc 'else if' app/src/main --include='*.kt' \| awk -F: '{s+=$2} END {print s}'` | 103 |
+| imports `java.util` hors test | `grep -rn '^import java\.util' app/src/main --include='*.kt' \| wc -l` | 9 |
 | fichiers avec `when (` | `grep -rl 'when (' app/src/main --include='*.kt' \| wc -l` | 7 |
 
 ---
@@ -222,7 +222,7 @@ Classes d'erreurs qu'aucun test existant n'attrape, à surveiller à la review d
 - Migration des dernières lectures **gdx Json** (`InteractionDef`, `SessionValue`, `GameSession`) vers kotlinx.serialization + `@SerialName`, puis suppression de `GdxJsonParityTest`.
 - Outillage : ktlint/detekt en CI avec un jeu de règles progressif (commencer par `no-consecutive-blank-lines`, `optional-unit`, `unused-import`).
 - Artefacts `ktx-*` de libGDX (DSL scene2d pour `MainHUD`/`DialogTable`, `ktx-ashley`).
-- Les `!!` restants (< 250 en sortie de C2) : cible long terme < 50.
+- Les `!!` restants (228 lignes / 246 occurrences en sortie de revue ; la majeure partie est dans `gui/challenge/`, sur des champs que la vague 10 a laissés exprès `!!` faute de early-return) : cible long terme < 50.
 - Avertisseurs du compilateur restants (mesurés le 2026-12-04, tous délibérés ou hors périmètre) : 16 dans `map/GameMap.kt` — « This class is not recommended for use in Kotlin. Use 'kotlin.Int' » — ce sont les `mapProperties.get("width", Integer::class.java)` que **gdx** exige en `java.lang.Integer` (le commentaire de la ligne 156 l'explique : `int.class.isInstance` est faux sur un `Integer`), à `@Suppress` plutôt qu'à corriger ; 9 dans `box2d/ShapeUtils.kt` — « No cast needed » — des `as` devenus redondants sous des gardes `is` (retirable mécaniquement, un par un, compilateur en preuve) ; 2 sur `PropertiesMapSerializer` appliqué à `HashMap<String, Any?>?` (`InteractionDef`/`InteractionMapping`), à traiter avec les tests de persistance sous la main.
 - `Profile`/`GameDialogStep`/`ItemCombinaison` : `ArrayList` → `MutableList` (le commentaire de `Profile` attend explicitement la preuve — `arrayListSerialisesLikeAList` la fournit déjà — à refaire vague par vague avec `SaveRoundTripTest`).
 - Centralisation `Disposable` : les écrans et `MyGame` chaînent les `dispose()` à la main → liste de `Disposable` (ou extensions `use`) pour un `dispose()` sans oubli.
@@ -241,14 +241,16 @@ Classes d'erreurs qu'aucun test existant n'attrape, à surveiller à la review d
 | 8 C1 propriétés | ✅ | 530 / 11 / 117 / 6 | `IInteraction`/`IMapRendable` à propriétés ; `Interaction` 13 `mXxx` → 0 |
 | 9 C2 nullabilité | ✅ | **232** (249 occurrences) / 11 / 117 / 6 | 10 commits `Vague 10 (9.x/10)` ; cible < 250 atteinte — détail sous le tableau |
 | 10 C3 sealed | ✅ | **225** (242 occurrences) / 11 / 117 / 6 | `sealed class ChallengeUI` + `ChallengeType.createPanel()` en `when` sans `else` ; réflexion `Class.newInstance` supprimée ; 2 commits (10 et 10.1 pour les avertisseurs) |
+| Revue (10 relectures) | ✅ | 228 (246 occurrences) / 11 / 117 / 6 | 0 critique, 1 important, ~30 mineurs ; correctifs dans `9869725` (commentaires) et `0af708a` (code + commentaires). Détail complet : `revue-vague10.md`, dans le même dossier |
+| Revue (9 reviewers frais) | ✅ | 227 (246 occurrences) / 11 / 117 / 6 | 0 critique, 1 important, ~30 mineurs ; 2 commits de correctifs (`9869725` commentaires, `0af708a` code + commentaires) — détail sous le tableau |
 
 ### Tâche 10 — ce qui a changé et ce que la compilation prouve
 
 - Décision (brief, étape 1) : `sealed class ChallengeUI` plutôt qu'une `sealed interface ChallengeKind` séparée — les sept panneaux partagent déjà la base scene2d `Window` et son plastron protégé (`mContent`, les crochets de persistance, la cible de glisser-déposer) ; un second axe `ChallengeKind` n'aurait fait que répéter la hiérarchie. Le kind nommé par les données reste l'enum `ChallengeType`.
 - `ChallengeUI.createInstance(aType): ChallengeUI?` (payload `Class<out ChallengeUI>` + `getDeclaredConstructor().newInstance()`) devient `ChallengeType.createPanel(): ChallengeUI`, un `when` sans `else`. La preuve est vérifiée dans le dépôt : ajouter une entrée `SCRATCH` dans l'enum sans branche donne `e: 'when' expression must be exhaustive` (journal de compilation gardé dans l'espace de travail).
 - Effet de bord assumé : l'ancienne fabrique avalait l'exception d'un constructeur de panneau et renvoyait null, que `InteractionChallenge` déréférençait à la ligne suivante — le `when` laisse partir l'exception, même échec plus près de sa cause.
-- `InteractionChallenge` : `mChallengeUI` et `mChallengeType` passent `lateinit` non-null (un seul écriteur, `initialize()`, appelé par le `init` de la classe) ; `properties["type"]` passe par `requireNotNull` ; 8 `!!` de moins dans la famille défis.
-- Annexes de tâche, dans un commit séparé (10.1) : les avertisseurs que la vague avait laissés derrière elle — safe-call devenu inutile (`MyGame.onMapLoaded`), l'expression sans effet `QuestManager` de `GameScreen.create` (toucher conservé : c'est le `init` de l'object qui charge `data/quests/quests.json` et enregistre les écouteurs), deux locales `task.value` (`QuestManager`, `Integer.valueOf` attendait un `String`), deux branches `else` rendues redondantes par le compilateur (`AudioManager`, `PropertiesMapSerializer`).
+- `InteractionChallenge` : `mChallengeUI` et `mChallengeType` passent `lateinit` non-null (un seul écriteur, `initialize()`, appelé par le `init` de la classe) ; `properties["type"]` passe par `requireNotNull` ; 7 lignes avec `!!` de moins (module : 297 → 290 lignes, 316 → 309 occurrences).
+- Annexes de tâche, dans un commit séparé (10.1) : les avertisseurs que la vague avait laissés derrière elle — safe-call devenu inutile (`MyGame.onMapLoaded`), l'expression sans effet `QuestManager` dans le `init` de `GameScreen` (l'expression nue qui force le chargement de la classe ; toucher conservé : c'est le `init` de l'object qui charge `data/quests/quests.json` et enregistre les écouteurs), deux locales `task.value` (`QuestManager`, `Integer.valueOf` attendait un `String`), deux branches `else` rendues redondantes par le compilateur (`AudioManager`, `PropertiesMapSerializer`).
 - Smoke test du brief (ouvrir un défi de chaque famille en jeu) : toujours non exécutable ici, aucun émulateur. Les six familles en service dans les données sont `MACHINE`, `PUZZLE`, `PORTAL_CHECKPOINT`, `STEAM_MACHINE`, `INPUT_CODE`, `LASER` ; `TEST` n'est référencé par aucun fichier de données.
 
 ### Tâche 9 — détail (10 commits, `!!` en occurrences)
