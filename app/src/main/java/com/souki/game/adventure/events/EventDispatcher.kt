@@ -10,340 +10,128 @@ import com.souki.game.adventure.player.Player
 import com.souki.game.adventure.quests.Quest
 import com.souki.game.adventure.quests.QuestTask
 
-import java.util.ArrayList
-
 /**
  * Created by vincent on 12/01/2017.
  */
 
+// The hub every game event flows through: it holds one ListenerList per event family and implements
+// the listener interfaces itself, so any subsystem that talks to the dispatcher directly can also be
+// one of its listeners.
+//
+// Wave 10 replaced the seven synchronized ArrayList trios (add/remove/fire, each firing through an
+// arrayOfNulls/toArray snapshot) with ListenerList — same guarantees, one line per fire. The
+// synchronized blocks were a Java inheritance: nothing in app/src/main ever ran off the render
+// thread (no Thread/Executor/postRunnable anywhere), so they never guarded anything.
+// The commented-out mEventsQueue/processInteractionEvent the Java carried was dead code and is gone;
+// events dispatch straight to the listeners, as they already did.
+//
+// The onXxx parameters stay nullable exactly as the Java declared them; deciding which of those
+// nulls are real is the nullability wave, not this one.
 class EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerListener, ISystemEventListener, IGameEventListener, IInteractionEventListener {
-    // The listener lists stay ArrayList rather than MutableList, and are private vals: nothing outside
-    // ever read them (all access goes through the add/remove/onXxx methods).
-    private val mGameEventsListeners = ArrayList<IGameEventListener>()
-    private val mDialogListeners = ArrayList<IDialogListener>()
-    private val mItemListeners = ArrayList<IItemListener>()
-    private val mQuestListeners = ArrayList<IQuestListener>()
-    private val mPlayerListeners = ArrayList<IPlayerListener>()
-    private val mSystemEventListeners = ArrayList<ISystemEventListener>()
-    private val mInteractionEventListeners = ArrayList<IInteractionEventListener>()
-    private val mEventsQueue = ArrayList<InteractionEvent>()
 
-    // Kotlin only emits the warning because the commented-out processInteractionEvent() below is the
-    // only other reader; the queue is kept exactly as it was in Java.
+    private val gameEventsListeners = ListenerList<IGameEventListener>()
+    private val dialogListeners = ListenerList<IDialogListener>()
+    private val itemListeners = ListenerList<IItemListener>()
+    private val questListeners = ListenerList<IQuestListener>()
+    private val playerListeners = ListenerList<IPlayerListener>()
+    private val systemEventListeners = ListenerList<ISystemEventListener>()
+    private val interactionEventListeners = ListenerList<IInteractionEventListener>()
+
     override fun onGameEvent(aGameEvent: String?) {
-        synchronized(mGameEventsListeners) {
-            var listeners = arrayOfNulls<IGameEventListener>(mGameEventsListeners.size)
-            listeners = mGameEventsListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onGameEvent(aGameEvent)
-            }
-        }
+        gameEventsListeners.forEach { it.onGameEvent(aGameEvent) }
     }
 
-    fun addGameEventListener(aListener: IGameEventListener) {
-        synchronized(mGameEventsListeners) {
-            if (!mGameEventsListeners.contains(aListener)) {
-                mGameEventsListeners.add(aListener)
-            }
-        }
-    }
+    fun addGameEventListener(aListener: IGameEventListener) = gameEventsListeners.add(aListener)
 
-    fun removeGameEventListener(aListener: IGameEventListener) {
-        synchronized(mGameEventsListeners) {
-            if (mGameEventsListeners.contains(aListener)) {
-                mGameEventsListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeGameEventListener(aListener: IGameEventListener) = gameEventsListeners.remove(aListener)
 
-    fun addDialogListener(aListener: IDialogListener) {
-        synchronized(mDialogListeners) {
-            if (!mDialogListeners.contains(aListener)) {
-                mDialogListeners.add(aListener)
-            }
-        }
-    }
+    fun addDialogListener(aListener: IDialogListener) = dialogListeners.add(aListener)
 
-    fun removeDialogListener(aListener: IDialogListener) {
-        synchronized(mDialogListeners) {
-            if (mDialogListeners.contains(aListener)) {
-                mDialogListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeDialogListener(aListener: IDialogListener) = dialogListeners.remove(aListener)
 
     override fun onStartDialog(aDialog: GameDialog?) {
-        synchronized(mDialogListeners) {
-            var listeners = arrayOfNulls<IDialogListener>(mDialogListeners.size)
-            listeners = mDialogListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onStartDialog(aDialog)
-            }
-        }
+        dialogListeners.forEach { it.onStartDialog(aDialog) }
     }
 
     override fun onStopDialog(aDialog: GameDialog?) {
-        synchronized(mDialogListeners) {
-            var listeners = arrayOfNulls<IDialogListener>(mDialogListeners.size)
-            listeners = mDialogListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onStopDialog(aDialog)
-            }
-        }
+        dialogListeners.forEach { it.onStopDialog(aDialog) }
     }
 
-    fun addItemListener(aListener: IItemListener) {
-        synchronized(mItemListeners) {
-            if (!mItemListeners.contains(aListener)) {
-                mItemListeners.add(aListener)
-            }
-        }
-    }
+    fun addItemListener(aListener: IItemListener) = itemListeners.add(aListener)
 
-    fun removeItemListener(aListener: IItemListener) {
-        synchronized(mItemListeners) {
-            if (mItemListeners.contains(aListener)) {
-                mItemListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeItemListener(aListener: IItemListener) = itemListeners.remove(aListener)
 
     override fun onItemFound(aItem: Item?) {
-        synchronized(mItemListeners) {
-            var listeners = arrayOfNulls<IItemListener>(mItemListeners.size)
-            listeners = mItemListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onItemFound(aItem)
-            }
-        }
+        itemListeners.forEach { it.onItemFound(aItem) }
     }
 
     override fun onItemLost(aItem: Item?) {
-        synchronized(mItemListeners) {
-            var listeners = arrayOfNulls<IItemListener>(mItemListeners.size)
-            listeners = mItemListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onItemLost(aItem)
-            }
-        }
+        itemListeners.forEach { it.onItemLost(aItem) }
     }
 
-    fun addQuestListener(aListener: IQuestListener) {
-        synchronized(mQuestListeners) {
-            if (!mQuestListeners.contains(aListener)) {
-                mQuestListeners.add(aListener)
-            }
-        }
-    }
+    fun addQuestListener(aListener: IQuestListener) = questListeners.add(aListener)
 
-    fun removeQuestListener(aListener: IQuestListener) {
-        synchronized(mQuestListeners) {
-            if (mQuestListeners.contains(aListener)) {
-                mQuestListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeQuestListener(aListener: IQuestListener) = questListeners.remove(aListener)
 
     override fun onQuestActivated(aQuest: Quest?) {
-        synchronized(mQuestListeners) {
-            var listeners = arrayOfNulls<IQuestListener>(mQuestListeners.size)
-            listeners = mQuestListeners.toArray(listeners)
-
-            for (listener in listeners) {
-                listener?.onQuestActivated(aQuest)
-            }
-        }
+        questListeners.forEach { it.onQuestActivated(aQuest) }
     }
 
     override fun onQuestCompleted(aQuest: Quest?) {
-        synchronized(mQuestListeners) {
-            var listeners = arrayOfNulls<IQuestListener>(mQuestListeners.size)
-            listeners = mQuestListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onQuestCompleted(aQuest)
-            }
-        }
+        questListeners.forEach { it.onQuestCompleted(aQuest) }
     }
 
     override fun onQuestTaskCompleted(aQuest: Quest?, aTask: QuestTask?) {
-        synchronized(mQuestListeners) {
-            var listeners = arrayOfNulls<IQuestListener>(mQuestListeners.size)
-            listeners = mQuestListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onQuestTaskCompleted(aQuest, aTask)
-            }
-        }
+        questListeners.forEach { it.onQuestTaskCompleted(aQuest, aTask) }
     }
 
-    fun addPlayerListener(aListener: IPlayerListener) {
-        synchronized(mPlayerListeners) {
-            if (!mPlayerListeners.contains(aListener)) {
-                mPlayerListeners.add(aListener)
-            }
-        }
-    }
+    fun addPlayerListener(aListener: IPlayerListener) = playerListeners.add(aListener)
 
-    fun removePlayerListener(aListener: IPlayerListener) {
-        synchronized(mPlayerListeners) {
-            if (mPlayerListeners.contains(aListener)) {
-                mPlayerListeners.remove(aListener)
-            }
-        }
-    }
+    fun removePlayerListener(aListener: IPlayerListener) = playerListeners.remove(aListener)
 
     override fun onInventoryChanged(aPlayer: Player?) {
-        synchronized(mPlayerListeners) {
-            var listeners = arrayOfNulls<IPlayerListener>(mPlayerListeners.size)
-            listeners = mPlayerListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onInventoryChanged(aPlayer)
-            }
-        }
+        playerListeners.forEach { it.onInventoryChanged(aPlayer) }
     }
 
-    fun addSystemEventListener(aListener: ISystemEventListener) {
-        synchronized(mSystemEventListeners) {
-            if (!mSystemEventListeners.contains(aListener)) {
-                mSystemEventListeners.add(aListener)
-            }
-        }
-    }
+    fun addSystemEventListener(aListener: ISystemEventListener) = systemEventListeners.add(aListener)
 
-    fun removeSystemEventListener(aListener: ISystemEventListener) {
-        synchronized(mSystemEventListeners) {
-            if (mSystemEventListeners.contains(aListener)) {
-                mSystemEventListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeSystemEventListener(aListener: ISystemEventListener) = systemEventListeners.remove(aListener)
 
     override fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onNewMapRequested(aMapId, aTownPortalInfo)
-            }
-        }
+        systemEventListeners.forEach { it.onNewMapRequested(aMapId, aTownPortalInfo) }
     }
 
     override fun onMapReloadRequested(aMapId: String?, aFromMapId: String?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onMapReloadRequested(aMapId, aFromMapId)
-            }
-        }
+        systemEventListeners.forEach { it.onMapReloadRequested(aMapId, aFromMapId) }
     }
 
     override fun onMapLoaded(aMap: GameMap?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onMapLoaded(aMap)
-            }
-        }
+        systemEventListeners.forEach { it.onMapLoaded(aMap) }
     }
 
     override fun onMapUnloaded(aMapName: String?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onMapUnloaded(aMapName)
-            }
-        }
+        systemEventListeners.forEach { it.onMapUnloaded(aMapName) }
     }
 
     override fun onNewSelectedEffect(aEffectType: Effect.Type?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onNewSelectedEffect(aEffectType)
-            }
-        }
+        systemEventListeners.forEach { it.onNewSelectedEffect(aEffectType) }
     }
 
     override fun onEffectFound(aEffectType: Effect.Type?) {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onEffectFound(aEffectType)
-            }
-        }
+        systemEventListeners.forEach { it.onEffectFound(aEffectType) }
     }
 
     override fun onNewHelpPage() {
-        synchronized(mSystemEventListeners) {
-            var listeners = arrayOfNulls<ISystemEventListener>(mSystemEventListeners.size)
-            listeners = mSystemEventListeners.toArray(listeners)
-            for (listener in listeners) {
-                listener?.onNewHelpPage()
-            }
-        }
+        systemEventListeners.forEach { it.onNewHelpPage() }
     }
 
-    fun addInteractionEventListener(aListener: IInteractionEventListener) {
-        synchronized(mInteractionEventListeners) {
-            if (!mInteractionEventListeners.contains(aListener)) {
-                mInteractionEventListeners.add(aListener)
-            }
-        }
-    }
+    fun addInteractionEventListener(aListener: IInteractionEventListener) = interactionEventListeners.add(aListener)
 
-    fun removeInteractionEventListener(aListener: IInteractionEventListener) {
-        synchronized(mInteractionEventListeners) {
-            if (mInteractionEventListeners.contains(aListener)) {
-                mInteractionEventListeners.remove(aListener)
-            }
-        }
-    }
+    fun removeInteractionEventListener(aListener: IInteractionEventListener) = interactionEventListeners.remove(aListener)
 
     override fun onInteractionEvent(aEvent: InteractionEvent?) {
-      /*  synchronized (mEventsQueue) {
-            //Gdx.app.debug("DEBUG","--- onInteractionEvent --------");
-            mEventsQueue.add(aEvent);
-        }*/
-        synchronized(mInteractionEventListeners) {
-
-            var listeners = arrayOfNulls<IInteractionEventListener>(mInteractionEventListeners.size)
-            listeners = mInteractionEventListeners.toArray(listeners)
-
-            for (listener in listeners) {
-                listener?.onInteractionEvent(aEvent)
-
-            }
-
-        }
-
-
+        interactionEventListeners.forEach { it.onInteractionEvent(aEvent) }
     }
-/*
-    public void processInteractionEvent()
-    {
-
-        synchronized (mInteractionEventListeners) {
-            synchronized (mEventsQueue) {
-               // Gdx.app.debug("DEBUG","--- processInteractionEvent --------");
-                InteractionEvent[] eventsQueue = new InteractionEvent[mEventsQueue.size()];
-                eventsQueue = mEventsQueue.toArray(eventsQueue);
-                IInteractionEventListener[] listeners = new IInteractionEventListener[mInteractionEventListeners.size()];
-                listeners = mInteractionEventListeners.toArray(listeners);
-                for (InteractionEvent event : eventsQueue) {
-
-                    for (IInteractionEventListener listener : listeners) {
-                        listener.onInteractionEvent(event);
-
-                    }
-                    mEventsQueue.remove(event);
-                }
-            }
-        }
-    }*/
 
     companion object {
         private var _instance: EventDispatcher? = null
