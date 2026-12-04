@@ -86,11 +86,10 @@ class InteractionMovable(
         mPath = null
 
         val hero = map?.getPlayer()?.getHero()
-        val heroShapeInteraction = hero?.shapeInteraction
-        val interactionShape = shapeInteraction
-        if (hero != null && heroShapeInteraction != null && interactionShape != null) {
-            val rectTarget: Rectangle = heroShapeInteraction.getBounds()
-            val bounds: Rectangle = interactionShape.getBounds()
+        // shapeInteraction is non-null since wave 10, so only the hero lookup stays a null test.
+        if (hero != null) {
+            val rectTarget: Rectangle = hero.shapeInteraction.getBounds()
+            val bounds: Rectangle = shapeInteraction.getBounds()
             val transform = this.getComponent(TransformComponent::class.java)
             val selfPos2D = Vector2()
             selfPos2D.set(transform.position.x + bounds.width / 2, transform.position.y)
@@ -113,14 +112,14 @@ class InteractionMovable(
 
             canMove = true
             if (entities.isNotEmpty()) {
-                val myShapeCollision: Shape<*>? = shapeCollision
+                val myShapeCollision = shapeCollision
                 for (i in entities.indices) {
-                    // !! on the component: the Java dereferenced it without a guard, so an entity in this
-                    // family without one was an NPE there too.
-                    val collision = entities[i].getComponent(CollisionObstacleComponent::class.java)!!
+                    // The family query above only returns entities that have the component, so the
+                    // Java's unguarded dereference cannot miss; `?: continue` says that as a skip.
+                    val collision = entities[i].getComponent(CollisionObstacleComponent::class.java) ?: continue
                     val collisionShape = collision.mShape
-                    // An obstacle with no shape, or this very crate, says nothing about the path.
-                    if (collisionShape == null || collisionShape === myShapeCollision) continue
+                    // This very crate says nothing about the path.
+                    if (collisionShape === myShapeCollision) continue
 
                     if ((collision.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
                         ((collision.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0)

@@ -226,7 +226,7 @@ class InteractionPortal(
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
         !mCollisionObstacle && mActivatedByQuestId == null && mIsActivated &&
             InteractionState.STATE_ACTIVATED == currentState!!.name &&
-            aEntity.mInteraction!!.type == IInteraction.Type.HERO
+            aEntity.mInteraction.type == IInteraction.Type.HERO
 
     protected fun teleport() {
         if (mIsActivated && mTargetMapId != null &&

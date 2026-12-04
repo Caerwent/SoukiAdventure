@@ -9,10 +9,12 @@ import com.souki.game.adventure.box2d.Shape
 
 class CollisionObstacleComponent : Component {
 
-    // Nullable because the no-arg constructor leaves them unset, exactly as the Java class did.
-    var mShape: Shape<*>? = null
+    // Non-null since wave 10: the only constructor takes these, every call site hands over a shape it
+    // just built and itself as the handler, and the no-arg constructor that left them unset — which no
+    // code ever called — is gone. The systems that used to mShape!!/mHandler!! read them plainly now.
+    var mShape: Shape<*>
 
-    var mHandler: ICollisionObstacleHandler? = null
+    var mHandler: ICollisionObstacleHandler
 
     // Not nullable: callers do `(collision.mType & CollisionObstacleComponent.OBSTACLE) != 0` on it,
     // and a Byte? would force every one of those bitwise expressions to unbox.
@@ -22,9 +24,7 @@ class CollisionObstacleComponent : Component {
 
     var mData: Any? = null
 
-    constructor()
-
-    constructor(aType: Byte, shape: Shape<*>?, aName: String?, aData: Any?, aHandler: ICollisionObstacleHandler?) {
+    constructor(aType: Byte, shape: Shape<*>, aName: String?, aData: Any?, aHandler: ICollisionObstacleHandler) {
         mShape = shape
         mHandler = aHandler
         mType = aType

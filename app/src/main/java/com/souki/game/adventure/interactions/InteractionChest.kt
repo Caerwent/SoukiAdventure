@@ -95,7 +95,7 @@ class InteractionChest(
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        !mIsOpen && aEntity.mInteraction!!.type == IInteraction.Type.HERO
+        !mIsOpen && aEntity.mInteraction.type == IInteraction.Type.HERO
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         shapeInteraction.getBounds().contains(x, y) && !mIsOpen

@@ -294,18 +294,12 @@ open class Interaction(
         }
         val transformComponent = getComponent(TransformComponent::class.java)
 
-        val renderingShape = shapeRendering
-        if (renderingShape != null) {
-            lightComponent.setPosition(
-                transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
-                transformComponent.position.y + transformComponent.originOffset.y + renderingShape.getHeight() / 2
-            )
-        } else {
-            lightComponent.setPosition(
-                transformComponent.position.x + transformComponent.originOffset.x,
-                transformComponent.position.y + transformComponent.originOffset.y
-            )
-        }
+        // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
+        // shapeless interaction is unreachable: the light always sits at the shape's centre.
+        lightComponent.setPosition(
+            transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
+            transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
+        )
 
         add(lightComponent)
     }
@@ -514,18 +508,12 @@ open class Interaction(
         transformComponent.position.y = y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = shapeRendering
-            if (renderingShape != null) {
-                lightComponent.setPosition(
-                    transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
-                    transformComponent.position.y + transformComponent.originOffset.y + renderingShape.getHeight() / 2
-                )
-            } else {
-                lightComponent.setPosition(
-                    transformComponent.position.x + transformComponent.originOffset.x,
-                    transformComponent.position.y + transformComponent.originOffset.y
-                )
-            }
+            // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
+            // shapeless interaction is unreachable: the light always sits at the shape's centre.
+            lightComponent.setPosition(
+                transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
+                transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
+            )
         }
     }
 
@@ -535,18 +523,12 @@ open class Interaction(
         transformComponent.position.y = pos.y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = shapeRendering
-            if (renderingShape != null) {
-                lightComponent.setPosition(
-                    transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
-                    transformComponent.position.y + transformComponent.originOffset.y + renderingShape.getHeight() / 2
-                )
-            } else {
-                lightComponent.setPosition(
-                    transformComponent.position.x + transformComponent.originOffset.x,
-                    transformComponent.position.y + transformComponent.originOffset.y
-                )
-            }
+            // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
+            // shapeless interaction is unreachable: the light always sits at the shape's centre.
+            lightComponent.setPosition(
+                transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
+                transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
+            )
         }
     }
 

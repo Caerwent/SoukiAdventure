@@ -107,7 +107,7 @@ class InteractionChallenge(
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        aEntity.mInteraction!!.type == IInteraction.Type.HERO
+        aEntity.mInteraction.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (isClickable) {

@@ -107,12 +107,13 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
         camera.unproject(mCursorPoint.set(x, y, 0f))
 
         val map = mMap
-        if (map != null && map.getPlayer() != null && map.getPlayer()!!.getHero() != null &&
-            map.getPlayer()!!.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
-        ) {
+        // getPlayer() is the only genuinely nullable link now — getHero() became a non-null method in
+        // wave 8, so the Java's hero null test is gone and the hero comes from the player local.
+        val player = map?.getPlayer()
+        if (player != null && player.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)) {
             path?.destroy()
             path = PathHero()
-            map.getPlayer()!!.getHero().setPath(null)
+            player.getHero().setPath(null)
             isActive = false
             (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
             return true
@@ -132,11 +133,10 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
         camera.unproject(mCursorPoint.set(x, y, 0f))
 
         val map = mMap
-        if (map != null && map.getPlayer() != null && map.getPlayer()!!.getHero() != null &&
-            map.getPlayer()!!.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
-        ) {
+        val player = map?.getPlayer()
+        if (player != null && player.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)) {
             path?.destroy()
-            val hero = map.getPlayer()!!.getHero()
+            val hero = player.getHero()
             path = PathHero(hero.shapeRendering.getWidth() / 2)
             hero.setPath(null)
             val bobPos = hero.getPosition()
@@ -157,9 +157,10 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             return false
         last.set(-1f, -1f, -1f)
         val map = mMap
-        if (map != null && map.getPlayer() != null && map.getPlayer()!!.getHero() != null && isActive) {
+        val player = map?.getPlayer()
+        if (player != null && isActive) {
             isActive = false
-            map.getPlayer()!!.getHero().setPath(path)
+            player.getHero().setPath(path)
             path = null
             (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
         }

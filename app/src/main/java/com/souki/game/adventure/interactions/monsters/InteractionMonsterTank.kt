@@ -68,12 +68,12 @@ class InteractionMonsterTank(
             var canMove = false
             val map = map
             val hero = map?.getPlayer()?.getHero()
-            val heroShapeInteraction = hero?.shapeInteraction
-            val interactionShape = shapeInteraction
-            if (hero != null && heroShapeInteraction != null && interactionShape != null) {
+            // shapeInteraction/shapeCollision are non-null since wave 10, so only the hero lookup
+            // stays a null test; the shapes are read straight from the property.
+            if (hero != null) {
                 val target = hero.getPosition()
-                val rectTarget: Rectangle = heroShapeInteraction.getBounds()
-                val bounds: Rectangle = interactionShape.getBounds()
+                val rectTarget: Rectangle = hero.shapeInteraction.getBounds()
+                val bounds: Rectangle = shapeInteraction.getBounds()
                 val transform = this.getComponent(TransformComponent::class.java)
                 mPos2D.set(transform.position.x, transform.position.y)
 
@@ -100,15 +100,16 @@ class InteractionMonsterTank(
                         for (i in entities.indices) {
                             val collision =
                                 entities[i].getComponent(CollisionObstacleComponent::class.java)
-                            // The hero and this tank itself are not obstacles for the tank.
-                            if (collision == null || collision.mShape == null ||
+                            // The hero and this tank itself are not obstacles for the tank; the shape
+                            // comparison covers "the same shape" now that every component has one.
+                            if (collision == null ||
                                 collision.mShape === heroShapeCollision || collision.mShape === myShapeCollision
                             ) continue
 
                             if ((collision.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
                                 ((collision.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0)
                             ) {
-                                if (ShapeUtils.segmentIntersectShape(mPos2D, target, collision.mShape!!)) {
+                                if (ShapeUtils.segmentIntersectShape(mPos2D, target, collision.mShape)) {
                                     canMove = false
                                     break
                                 }
@@ -168,7 +169,7 @@ class InteractionMonsterTank(
         aEntity.mInteraction is InteractionHero
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (aEntity.mHandler != null && currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
+        if (currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
             val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }

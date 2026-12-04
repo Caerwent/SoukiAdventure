@@ -636,8 +636,8 @@ object ShapeUtils {
             verticei.set(verticesA[i], verticesA[i + 1])
             E0 = verticej
             E1 = verticei
-            E = E1!!.sub(E0)
-            xAxis[iNumAxes] = Vector2(-E!!.y, E!!.x)
+            E = E1.sub(E0)
+            xAxis[iNumAxes] = Vector2(-E.y, E.x)
 
             if (!intervalIntersect(verticesA,
                     verticesB,
@@ -661,8 +661,8 @@ object ShapeUtils {
             verticei.set(verticesB[i], verticesB[i + 1])
             E0 = verticej
             E1 = verticei
-            E = E1!!.sub(E0)
-            xAxis[iNumAxes] = Vector2(-E!!.y, E!!.x)
+            E = E1.sub(E0)
+            xAxis[iNumAxes] = Vector2(-E.y, E.x)
 
             if (!intervalIntersect(verticesA,
                     verticesB,
@@ -747,14 +747,14 @@ object ShapeUtils {
                     continue
 
                 if ((collision.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 || (collision.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0) {
-                    if (collision.mShape!!.getBounds().overlaps(aShapeToTest.getBounds()) || aShapeToTest.getBounds().overlaps(collision.mShape!!.getBounds())) {
+                    if (collision.mShape.getBounds().overlaps(aShapeToTest.getBounds()) || aShapeToTest.getBounds().overlaps(collision.mShape.getBounds())) {
                         if (overlaps(aShapeToTest, collision.mShape, mvt)) {
                             mvt.normal.setLength(Math.max(mvt.depth * 1.1, Math.sqrt(PathMap.CHECK_RADIUS.toDouble())).toFloat())
                             aPosFinale.set(aShapeToTest.getX() + mvt.normal.x, aShapeToTest.getY() + mvt.normal.y)
 
                             //Gdx.app.debug("DEBUG", "checkMove overlaps "+logShape(collision.mShape)+" mvt=(" + mvt.normal.x + "," + mvt.normal.y + ")");
 
-                            if (!segmentIntersectShape(posOrigin, aPosFinale, collision.mShape!!)) {
+                            if (!segmentIntersectShape(posOrigin, aPosFinale, collision.mShape)) {
                                 //Gdx.app.debug("DEBUG", "posFinal intersects Shape aPosFinale=(" + aPosFinale.x + "," + aPosFinale.y + ")");
 
                                 if (maxDepth > 0) {
@@ -779,7 +779,7 @@ object ShapeUtils {
                     }
 
                     aPosFinale.set(aShapeToTest.getX(), aShapeToTest.getY())
-                    if (segmentIntersectShape(posOrigin, aPosFinale, collision.mShape!!)) {
+                    if (segmentIntersectShape(posOrigin, aPosFinale, collision.mShape)) {
                         aShapeToTest.setX(posOrigin.x)
                         aShapeToTest.setY(posOrigin.y)
                         aPosFinale.set(posOrigin)

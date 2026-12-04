@@ -165,7 +165,7 @@ class InteractionObstacle(
         // hypothetical contact the path checker asks about, and must not reload the map.
         if (ret && (aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
-            aEntity.mHandler != null && aEntity.mHandler === map!!.getPlayer()!!.getHero()
+            aEntity.mHandler === map!!.getPlayer()!!.getHero()
         ) {
             // The property is smart-cast non-null by the map!!.getPlayer() test in the condition
             // above; this local names it for the two reads the Java made off the field.
@@ -178,7 +178,7 @@ class InteractionObstacle(
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        mIsOpen && aEntity.mInteraction!!.type == IInteraction.Type.HERO
+        mIsOpen && aEntity.mInteraction.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         super.onStartCollisionInteraction(aEntity)
@@ -209,7 +209,7 @@ class InteractionObstacle(
                 // Whoever is currently touching the barrier has to be told it is gone, or they stay stuck
                 // against an obstacle that no longer exists.
                 for (otherCollisionObstacleComponent in collisionsObstacle) {
-                    otherCollisionObstacleComponent.mHandler?.onCollisionObstacleStop(
+                    otherCollisionObstacleComponent.mHandler.onCollisionObstacleStop(
                         getComponent(CollisionObstacleComponent::class.java)
                     )
                 }

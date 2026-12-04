@@ -34,10 +34,10 @@ class InteractionMonsterGhost1(
         aEntity.mInteraction is InteractionHero
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (aEntity.mHandler != null) {
-            val map = map!!
-            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
-        }
+        // The Java guarded on the handler being set; the component's handler is non-null since wave 10,
+        // so the guard went and the map reload it wrapped runs directly.
+        val map = map!!
+        EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
     }
 
     // Ghosts and slimes ignore each other; everything else in the MAPINTERACTION group is solid, which

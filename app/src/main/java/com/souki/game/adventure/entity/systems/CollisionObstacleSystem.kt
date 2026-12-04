@@ -21,7 +21,6 @@ import com.souki.game.adventure.entity.components.VelocityComponent
 
 class CollisionObstacleSystem : EntitySystem() {
 
-    private var entities: Array<Entity>? = null
     private var mImmutablesEntities: ImmutableArray<Entity>? = null
 
     private val velocityComparator = Comparator<Entity> { lhs, rhs ->
@@ -50,31 +49,27 @@ class CollisionObstacleSystem : EntitySystem() {
     }
 
     override fun update(deltaTime: Float) {
-        val theEntities = mImmutablesEntities
-        if (theEntities == null)
-            return
+        val theEntities = mImmutablesEntities ?: return
 
-        entities = theEntities.toArray(Entity::class.java)
-        entities?.sortWith(velocityComparator)
+        // The sorted array is a local now, not the field the Java kept between update() and
+        // processEntity(): processEntity had to entities!! it back, and a Kotlin property could not
+        // be the non-null field the Java's array parameter effectively was.
+        val sortedEntities = theEntities.toArray(Entity::class.java)
+        sortedEntities.sortWith(velocityComparator)
 
-        val sortedEntities = entities
-        if (sortedEntities == null)
-            return
-        for (i in 0 until sortedEntities.size) {
-            val entity = sortedEntities[i]
-            processEntity(entity, deltaTime, i)
-
+        for (i in sortedEntities.indices) {
+            processEntity(sortedEntities, i, deltaTime)
         }
     }
 
-    fun processEntity(entity: Entity, deltaTime: Float, startIdx: Int) {
-        val collisionObstacleComponent: CollisionObstacleComponent = entity.getComponent(CollisionObstacleComponent::class.java)
+    // Named as the Java (entity, deltaTime, startIdx) apart from the array coming first: this is the
+    // pairwise sweep — entity against every entity after it in the velocity order.
+    private fun processEntity(sortedEntities: Array<Entity>, startIdx: Int, deltaTime: Float) {
+        val entity = sortedEntities[startIdx]
+        val collisionObstacleComponent = entity.getComponent(CollisionObstacleComponent::class.java)
             ?: return
-        if (collisionObstacleComponent.mHandler == null)
-            return
-        // No early return when the field is still unset: the Java read the field and would throw an
-        // NPE, so the null dereference is kept observable (the field is filled by update()).
-        val sortedEntities = entities!!
+        val handler = collisionObstacleComponent.mHandler
+        val shape = collisionObstacleComponent.mShape
         val mvt = Intersector.MinimumTranslationVector()
 
         for (j in startIdx + 1 until sortedEntities.size) {
@@ -84,23 +79,25 @@ class CollisionObstacleSystem : EntitySystem() {
 
             val otherCollisionObstacleComponent: CollisionObstacleComponent =
                 otherEntity.getComponent(CollisionObstacleComponent::class.java) ?: continue
+            val otherHandler = otherCollisionObstacleComponent.mHandler
+            val otherShape = otherCollisionObstacleComponent.mShape
 
-            val areBoundsOverlap = ShapeUtils.isBoundsOverlap(collisionObstacleComponent.mShape!!, otherCollisionObstacleComponent.mShape!!, 0.5f)
+            val areBoundsOverlap = ShapeUtils.isBoundsOverlap(shape, otherShape, 0.5f)
 
-            if (areBoundsOverlap && ShapeUtils.overlaps(collisionObstacleComponent.mShape, otherCollisionObstacleComponent.mShape)) {
-                if (!otherCollisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
-                    otherCollisionObstacleComponent.mHandler!!.onCollisionObstacleStart(collisionObstacleComponent, false)
+            if (areBoundsOverlap && ShapeUtils.overlaps(shape, otherShape)) {
+                if (!otherHandler.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
+                    otherHandler.onCollisionObstacleStart(collisionObstacleComponent, false)
                 }
-                if (!collisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
-                    collisionObstacleComponent.mHandler!!.onCollisionObstacleStart(otherCollisionObstacleComponent, false)
+                if (!handler.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
+                    handler.onCollisionObstacleStart(otherCollisionObstacleComponent, false)
                 }
-            } else if (areBoundsOverlap && ShapeUtils.overlaps(collisionObstacleComponent.mShape, otherCollisionObstacleComponent.mShape, mvt)) {
+            } else if (areBoundsOverlap && ShapeUtils.overlaps(shape, otherShape, mvt)) {
                 if (mvt.depth >= Math.sqrt(PathMap.CHECK_RADIUS.toDouble())) {
-                    if (!otherCollisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
-                        otherCollisionObstacleComponent.mHandler!!.onCollisionObstacleStart(collisionObstacleComponent, false)
+                    if (!otherHandler.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
+                        otherHandler.onCollisionObstacleStart(collisionObstacleComponent, false)
                     }
-                    if (!collisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
-                        collisionObstacleComponent.mHandler!!.onCollisionObstacleStart(otherCollisionObstacleComponent, false)
+                    if (!handler.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
+                        handler.onCollisionObstacleStart(otherCollisionObstacleComponent, false)
                     }
 
                 }
@@ -111,20 +108,20 @@ class CollisionObstacleSystem : EntitySystem() {
                     hasCollisionInTime = hasCollisionInTime(otherEntity, otherCollisionObstacleComponent, collisionObstacleComponent, deltaTime)
                 }
                 if (hasCollisionInTime && areBoundsOverlap) {
-                    if (!otherCollisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
-                        otherCollisionObstacleComponent.mHandler!!.onCollisionObstacleStart(collisionObstacleComponent, true)
+                    if (!otherHandler.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
+                        otherHandler.onCollisionObstacleStart(collisionObstacleComponent, true)
                     }
-                    if (!collisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
-                        collisionObstacleComponent.mHandler!!.onCollisionObstacleStart(otherCollisionObstacleComponent, true)
+                    if (!handler.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
+                        handler.onCollisionObstacleStart(otherCollisionObstacleComponent, true)
                     }
 
                 } else {
 
-                    if (collisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
-                        collisionObstacleComponent.mHandler!!.onCollisionObstacleStop(otherCollisionObstacleComponent)
+                    if (handler.getCollisionObstacle().contains(otherCollisionObstacleComponent, false)) {
+                        handler.onCollisionObstacleStop(otherCollisionObstacleComponent)
                     }
-                    if (otherCollisionObstacleComponent.mHandler!!.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
-                        otherCollisionObstacleComponent.mHandler!!.onCollisionObstacleStop(collisionObstacleComponent)
+                    if (otherHandler.getCollisionObstacle().contains(collisionObstacleComponent, false)) {
+                        otherHandler.onCollisionObstacleStop(collisionObstacleComponent)
                     }
                 }
             }
@@ -140,26 +137,28 @@ class CollisionObstacleSystem : EntitySystem() {
             val dy = velocity.y * deltaTime
             val p1 = Vector2()
             val p2 = Vector2()
-            val bounds = aCollisionObstacleComponent.mShape!!.getBounds()
+            val bounds = aCollisionObstacleComponent.mShape.getBounds()
+            // One local for the other shape the four corner tests below share.
+            val otherShape = aOtherCollisionObstacleComponent.mShape
 
             p1.set(bounds.x, bounds.y)
             p2.set(bounds.x + dx, bounds.y + dy)
-            if (ShapeUtils.segmentIntersectShape(p1, p2, aOtherCollisionObstacleComponent.mShape!!)) {
+            if (ShapeUtils.segmentIntersectShape(p1, p2, otherShape)) {
                 return true
             } else {
                 p1.set(bounds.x + bounds.getWidth(), bounds.y)
                 p2.set(bounds.x + bounds.getWidth() + dx, bounds.y + dy)
-                if (ShapeUtils.segmentIntersectShape(p1, p2, aOtherCollisionObstacleComponent.mShape!!)) {
+                if (ShapeUtils.segmentIntersectShape(p1, p2, otherShape)) {
                     return true
                 } else {
                     p1.set(bounds.x, bounds.y + bounds.getHeight())
                     p2.set(bounds.x + dx, bounds.y + bounds.getHeight() + dy)
-                    if (ShapeUtils.segmentIntersectShape(p1, p2, aOtherCollisionObstacleComponent.mShape!!)) {
+                    if (ShapeUtils.segmentIntersectShape(p1, p2, otherShape)) {
                         return true
                     } else {
                         p1.set(bounds.x + bounds.getWidth(), bounds.y + bounds.getHeight())
                         p2.set(bounds.x + bounds.getWidth() + dx, bounds.y + bounds.getHeight() + dy)
-                        if (ShapeUtils.segmentIntersectShape(p1, p2, aOtherCollisionObstacleComponent.mShape!!)) {
+                        if (ShapeUtils.segmentIntersectShape(p1, p2, otherShape)) {
                             return true
                         }
                     }

@@ -138,7 +138,7 @@ class InteractionActivator(
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
         !(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) &&
-            aEntity.mInteraction!!.type == IInteraction.Type.HERO
+            aEntity.mInteraction.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (!(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) && !isClickable) {

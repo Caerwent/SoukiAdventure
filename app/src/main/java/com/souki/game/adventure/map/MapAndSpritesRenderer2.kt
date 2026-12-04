@@ -509,8 +509,10 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         for (idx in mMapRendables.indices) {
             val rendable = mMapRendables[idx]
             if (rendable.isRendable() && !rendable.isRended) {
+                // shapeRendering is non-null since wave 10, so the null test joined the overlaps call
+                // and dropped out.
                 val rendableShape = rendable.shapeRendering
-                if (rendableShape != null && ShapeUtils.overlaps(rendableShape, aTileShape)) {
+                if (ShapeUtils.overlaps(rendableShape, aTileShape)) {
 
                     for (i in 0 until aZindexList.size) {
                         val currentZIndex = aZindexList.get(i)

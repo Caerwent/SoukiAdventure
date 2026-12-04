@@ -618,7 +618,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             } else {
                 continue
             }
-            if (isCollision && polygon != null) {
+            // Both branches above assign a polygon or continue, so the null test the Java's mutable
+            // local needed is gone.
+            if (isCollision) {
 
                 BayazitDecomposer.maxPolygonVertices =
                     Math.max(BayazitDecomposer.maxPolygonVertices, polygon.getVertices().size / 2)
