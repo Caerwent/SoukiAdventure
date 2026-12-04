@@ -33,7 +33,7 @@ class InteractionObstacle(
     protected var mDefaultCollisionHeightFactor: Int = 0
 
     init {
-        mType = IInteraction.Type.OBSTACLE
+        type = IInteraction.Type.OBSTACLE
 
         // closedBoundsAsObstacle : true if collision when closed should be manage as obstacle and not as interaction obstacle
         // killableWhenClosed : restart map if hero has collision with bounds when obstacle becomes closed
@@ -67,7 +67,7 @@ class InteractionObstacle(
         mOpenZIndex = if (properties.containsKey("openZIndex")) {
             (properties["openZIndex"] as Float).toInt()
         } else {
-            super.getZIndex()
+            super.zIndex
         }
         if (properties.containsKey("setStateOnCollision")) {
             mSetStateOnCollision = properties["setStateOnCollision"] as String?
@@ -80,42 +80,42 @@ class InteractionObstacle(
     override fun startToInteract() {
         super.startToInteract()
         mCollisionObstacleComponent = getComponent(CollisionObstacleComponent::class.java)
-        mIsOpen = mCurrentState != null && mCurrentState!!.name == InteractionState.STATE_OPEN
+        mIsOpen = currentState != null && currentState!!.name == InteractionState.STATE_OPEN
         onStateChanged()
     }
 
     // An open gate with openZIndex 0 is drawn behind the hero, which is what makes a raised portcullis
     // look raised.
-    override fun getZIndex(): Int = if (mIsOpen) mOpenZIndex else super.getZIndex()
+    override val zIndex: Int get() = if (mIsOpen) mOpenZIndex else super.zIndex
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val isOpen = aGameSession.get<SessionValue.BoolValue>(mMap?.mapName, mId, KEY_IS_OPEN)?.value
+        val isOpen = aGameSession.get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_OPEN)?.value
         if (isOpen != null && isOpen) {
             mIsOpen = true
             val state = aGameSession.get<SessionValue.StringValue>(
-                mMap?.mapName, mId, KEY_OPEN_STATE
+                map?.mapName, id, KEY_OPEN_STATE
             )?.value
             if (state != null) {
-                mCurrentState = getState(state)
+                currentState = getState(state)
             }
         } else {
-            mIsOpen = mCurrentState != null && mCurrentState!!.name == InteractionState.STATE_OPEN
+            mIsOpen = currentState != null && currentState!!.name == InteractionState.STATE_OPEN
         }
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(mMap?.mapName, mId, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
         mIsDestroyed = isDestroyed != null && isDestroyed
     }
 
     // is_destroyed always goes to the run's GameSession, is_open/open_state to whichever store the
     // template's persistence names — the two lines with different receivers are the Java's.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val map = mMap!!
-        val id = mId!!
+        val map = map!!
+        val id = id!!
         GameSession.getInstance()
             .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
         aGameSession.put(map.mapName, id, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
         aGameSession.put(
-            map.mapName, id, KEY_OPEN_STATE, SessionValue.StringValue(mCurrentState?.name)
+            map.mapName, id, KEY_OPEN_STATE, SessionValue.StringValue(currentState?.name)
         )
         return aGameSession
     }
@@ -127,21 +127,21 @@ class InteractionObstacle(
         var stateChanged = false
         when (aAction?.type) {
             InteractionActionType.ActionType.OPEN -> {
-                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + mId);
+                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + id);
 
                 mIsOpen = true
                 stateChanged = true
             }
 
             InteractionActionType.ActionType.CLOSE -> {
-                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + mId);
+                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + id);
 
                 mIsOpen = false
                 stateChanged = true
             }
 
             InteractionActionType.ActionType.REMOVED -> {
-                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + mId);
+                //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + id);
 
                 mIsDestroyed = true
                 stateChanged = true
@@ -159,15 +159,15 @@ class InteractionObstacle(
 
     override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
         val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
-        // Gdx.app.debug("DEBUG", "onCollisionObstacleStart id=" + getId() + " aEntity=" + aEntity.mName + " ret=" + ret);
+        // Gdx.app.debug("DEBUG", "onCollisionObstacleStart id=" + id + " aEntity=" + aEntity.mName + " ret=" + ret);
 
         // A closed killable barrier kills the hero on real contact only — aIsPrediction is precisely the
         // hypothetical contact the path checker asks about, and must not reload the map.
         if (ret && (aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
-            aEntity.mHandler != null && aEntity.mHandler === mMap!!.getPlayer()!!.getHero()
+            aEntity.mHandler != null && aEntity.mHandler === map!!.getPlayer()!!.getHero()
         ) {
-            val map = mMap!!
+            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
             return false
         }
@@ -176,7 +176,7 @@ class InteractionObstacle(
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        mIsOpen && aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+        mIsOpen && aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         super.onStartCollisionInteraction(aEntity)
@@ -190,8 +190,8 @@ class InteractionObstacle(
     // listeners already registered against it — comes back when the obstacle closes again.
     protected fun onStateChanged() {
         if (mIsDestroyed) {
-            //Gdx.app.debug("DEBUG", "remove obstacle " + getId());
-            mMap!!.getInteractions().removeValue(this, true)
+            //Gdx.app.debug("DEBUG", "remove obstacle " + id);
+            map!!.getInteractions().removeValue(this, true)
             destroy()
             return
         }
@@ -203,7 +203,7 @@ class InteractionObstacle(
                     addReusableCollisionComponent()
                 }
             } else {
-                //Gdx.app.debug("DEBUG", "remove obstacle when open" + getId());
+                //Gdx.app.debug("DEBUG", "remove obstacle when open" + id);
                 // Whoever is currently touching the barrier has to be told it is gone, or they stay stuck
                 // against an obstacle that no longer exists.
                 for (otherCollisionObstacleComponent in collisionsObstacle) {
@@ -217,7 +217,7 @@ class InteractionObstacle(
         } else {
             collisionHeightFactor = if (mClosedBoundsAsObstacle) 1 else mDefaultCollisionHeightFactor
             if (getComponent(CollisionObstacleComponent::class.java) == null) {
-                //Gdx.app.debug("DEBUG", "add obstacle when close" + getId());
+                //Gdx.app.debug("DEBUG", "add obstacle when close" + id);
                 addReusableCollisionComponent()
             }
         }
@@ -228,7 +228,7 @@ class InteractionObstacle(
     private fun addReusableCollisionComponent() {
         if (mCollisionObstacleComponent == null && isRendable()) {
             mCollisionObstacleComponent = CollisionObstacleComponent(
-                collisionType, getShapeCollision(), mId, this, this
+                collisionType, shapeCollision, id, this, this
             )
         }
         add(mCollisionObstacleComponent)

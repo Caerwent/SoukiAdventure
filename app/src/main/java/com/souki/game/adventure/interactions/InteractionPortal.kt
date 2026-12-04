@@ -61,7 +61,7 @@ class InteractionPortal(
     private var mIsInteractionShown: Boolean = false
 
     init {
-        mType = IInteraction.Type.PORTAL
+        type = IInteraction.Type.PORTAL
 
         if (properties.containsKey("activateQuestId")) {
             mQuestId = properties["activateQuestId"] as String?
@@ -90,7 +90,7 @@ class InteractionPortal(
             mCollisionObstacle = properties["forceObstacleCollision"] as Boolean
         }
         initialize(x, y, aMapping)
-        if (isClickable()) {
+        if (isClickable) {
             mInteractionTextureRegion = GenericUI.getInstance().getTextureAtlas().findRegion("Interaction")
             mInteractionEmptyTextureRegion =
                 GenericUI.getInstance().getTextureAtlas().findRegion("InteractionEmpty")
@@ -119,48 +119,42 @@ class InteractionPortal(
 
     // The depth-sorting stand-in for an invisible portal: it reports the mark's shape and its position in
     // the depth order, and draws the mark itself. Extracted from the anonymous class of the Java; the
-    // `mIsRended` flag was its own field there and is its own property here.
+    // rended flag was its own field there and is its own property here.
     private inner class MarkRendable : IMapRendable {
 
-        private var mIsRended: Boolean = false
+        override var isRended: Boolean = false
 
         override fun isRendable(): Boolean = true
-
-        override fun isRended(): Boolean = mIsRended
-
-        override fun setRended(aRended: Boolean) {
-            mIsRended = aRended
-        }
 
         override fun render(batch: Batch?) {
             renderMark(batch)
         }
 
-        override fun getShapeRendering(): Shape<*>? = mMarkShape
+        override val shapeRendering: Shape<*>? get() = mMarkShape
 
-        override fun getZIndex(): Int = 2
+        override val zIndex: Int get() = 2
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         super.restoreFromPersistence(aGameSession)
-        val state = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, mId, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
         if (state != null) {
-            mCurrentState = getState(state)
+            currentState = getState(state)
         }
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
-        // `?.` not `!!`: the Java dereferenced `mCurrentState.name` but a portal is not required to
+        // `?.` not `!!`: the Java dereferenced `currentState.name` but a portal is not required to
         // have a `startState`, and unload must not crash on one that has none.
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
+        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
 
         return aGameSession
     }
 
     override fun updateInteraction(dt: Float) {
         super.updateInteraction(dt)
-        if (isClickable()) {
+        if (isClickable) {
             updateInteractionMarkShape()
         }
     }
@@ -169,7 +163,7 @@ class InteractionPortal(
         val markShape = mMarkShape ?: return
         val interactionRegion = mInteractionTextureRegion ?: return
 
-        val interactionShape = mShapeInteraction!!
+        val interactionShape = shapeInteraction!!
         var widthFrame = interactionShape.getWidth() / MyGame.SCALE_FACTOR
         var heightFrame = interactionShape.getHeight() / MyGame.SCALE_FACTOR
         if (mWidth > 0) {
@@ -220,20 +214,19 @@ class InteractionPortal(
         val interactionShape = CircleShape()
         interactionShape.setY(getPosition().x)
         interactionShape.setX(getPosition().y)
-        val radius = /*isClickable() ? 1F :*/ 0.5f
+        val radius = /*isClickable ? 1F :*/ 0.5f
         interactionShape.setRadius(radius)
-        mShapeInteraction = interactionShape
-        return mShapeInteraction!!
+        return interactionShape
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
         !mCollisionObstacle && mActivatedByQuestId == null && mIsActivated &&
-            InteractionState.STATE_ACTIVATED == mCurrentState!!.name &&
-            aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+            InteractionState.STATE_ACTIVATED == currentState!!.name &&
+            aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     protected fun teleport() {
         if (mIsActivated && mTargetMapId != null &&
-            InteractionState.STATE_ACTIVATED == mCurrentState!!.name
+            InteractionState.STATE_ACTIVATED == currentState!!.name
         ) {
             EventDispatcher.onNewMapRequested(mTargetMapId, null)
         }
@@ -245,13 +238,12 @@ class InteractionPortal(
         shapeCollision.setY(0f)
         shapeCollision.setX(0f)
         shapeCollision.setRadius(0.5f)
-        mShapeCollision = shapeCollision
-        return mShapeCollision!!
+        return shapeCollision
     }
 
     override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
         val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
-        if (ret && mActivatedByItem == null && InteractionState.STATE_ACTIVATED == mCurrentState!!.name) {
+        if (ret && mActivatedByItem == null && InteractionState.STATE_ACTIVATED == currentState!!.name) {
             teleport()
         }
         return ret
@@ -270,9 +262,9 @@ class InteractionPortal(
 
         // The Java computed these two and never used them; kept for fidelity, silenced for the reader.
         @Suppress("UNUSED_VARIABLE")
-        val widthFrame = mShapeInteraction!!.getWidth() / MyGame.SCALE_FACTOR
+        val widthFrame = shapeInteraction!!.getWidth() / MyGame.SCALE_FACTOR
         @Suppress("UNUSED_VARIABLE")
-        val heightFrame = mShapeInteraction!!.getHeight() / MyGame.SCALE_FACTOR
+        val heightFrame = shapeInteraction!!.getHeight() / MyGame.SCALE_FACTOR
 
         val interactionRegion: TextureRegion =
             if (mActivatedByItem != null) mInteractionEmptyTextureRegion!! else mInteractionTextureRegion!!
@@ -306,14 +298,14 @@ class InteractionPortal(
     }
 
     override fun onTouchInteraction() {
-        if (mActivatedByItem == null && InteractionState.STATE_ACTIVATED == mCurrentState!!.name) {
+        if (mActivatedByItem == null && InteractionState.STATE_ACTIVATED == currentState!!.name) {
             teleport()
         }
     }
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         def.isClickable && mIsActivated && mIsInteractionShown &&
-            (mMarkShape!!.getBounds().contains(x, y) || getShapeInteraction()!!.getBounds().contains(x, y))
+            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction!!.getBounds().contains(x, y))
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (!def.isClickable) {
@@ -321,10 +313,10 @@ class InteractionPortal(
         } else {
             mIsInteractionShown = true
             if (mActivatedByItem != null) {
-                val items = mMap!!.getPlayer()!!.getItemsInventoryById(mActivatedByItem)
+                val items = map!!.getPlayer()!!.getItemsInventoryById(mActivatedByItem)
                 if (items.size > 0) {
                     mActivatedByItem = null
-                    //  mMap.getPlayer().removeItem(items.first());
+                    //  map.getPlayer().removeItem(items.first());
                     // TO DO store activation in persitence before removing item
                 }
             }
@@ -332,7 +324,7 @@ class InteractionPortal(
     }
 
     override fun onStopCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (mActivatedByQuestId == null && InteractionState.STATE_ACTIVATED == mCurrentState!!.name) {
+        if (mActivatedByQuestId == null && InteractionState.STATE_ACTIVATED == currentState!!.name) {
             mIsActivated = true
         }
         mIsInteractionShown = false
@@ -370,7 +362,7 @@ class InteractionPortal(
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
             return true
         }

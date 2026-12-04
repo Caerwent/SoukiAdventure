@@ -39,7 +39,7 @@ class InteractionMovable(
     protected var mDistance: Float = 0f
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
         // "distance" is quoted in the data ("distance": "1"), hence valueOf on a String rather than a
         // cast to Float.
         if (properties.containsKey("distance")) {
@@ -85,9 +85,9 @@ class InteractionMovable(
         var canMove: Boolean
         mPath = null
 
-        val hero = mMap?.getPlayer()?.getHero()
-        val heroShapeInteraction = hero?.getShapeInteraction()
-        val interactionShape = mShapeInteraction
+        val hero = map?.getPlayer()?.getHero()
+        val heroShapeInteraction = hero?.shapeInteraction
+        val interactionShape = shapeInteraction
         if (hero != null && heroShapeInteraction != null && interactionShape != null) {
             val rectTarget: Rectangle = heroShapeInteraction.getBounds()
             val bounds: Rectangle = interactionShape.getBounds()
@@ -113,7 +113,7 @@ class InteractionMovable(
 
             canMove = true
             if (entities.isNotEmpty()) {
-                val myShapeCollision: Shape<*>? = getShapeCollision()
+                val myShapeCollision: Shape<*>? = shapeCollision
                 for (i in entities.indices) {
                     // !! on the component: the Java dereferenced it without a guard, so an entity in this
                     // family without one was an NPE there too.
@@ -142,7 +142,7 @@ class InteractionMovable(
                     PathHero.HERO_VELOCITY
                 )
                 setMovable(true)
-                mPath = PathMap(mId)
+                mPath = PathMap(id)
                 mPath!!.addPoint(transform.position.x, transform.position.y)
                 mPath!!.addPoint(finalPos2D.x, finalPos2D.y)
                 canMove = true

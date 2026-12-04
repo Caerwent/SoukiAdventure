@@ -62,17 +62,17 @@ class ChallengePortalCheckpoint : ChallengeUI() {
 
     override fun setProperties(aProperties: Map<String, Any?>?) {
 
-        val mapName = mInteractionChallenge!!.getMap()!!.mapName
+        val mapName = mInteractionChallenge!!.map!!.mapName
         mCurrentPortal = PortalMap.entries.firstOrNull { it.mMapName == mapName }
 
         mIsActivated = mCurrentPortal != null &&
             Profile.getInstance().portalCheckpoints.contains(mCurrentPortal!!.name)
 
-        AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())
+        AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)
 
         // !! : getTextureAtlasAsset can hand back null (it logs and returns null when the path never
         // loaded), and the Java dereferenced it two lines later through mAtlas.findRegion("bkg").
-        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())!!
+        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)!!
         mCompletedImage = Image(mAtlas.findRegion("bkg"))
     }
 
@@ -194,7 +194,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         // dead code and is not reproduced as a guard.
         val portal = PortalMap.valueOf(aPortalName)
         val portalInfo = MapTownPortalInfo()
-        portalInfo.originMap = mInteractionChallenge!!.getMap()!!.mapName
+        portalInfo.originMap = mInteractionChallenge!!.map!!.mapName
         portalInfo.isCheckpoint = true
 
         EventDispatcher.onNewMapRequested(portal.mMapName, portalInfo)

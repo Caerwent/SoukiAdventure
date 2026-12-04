@@ -206,8 +206,8 @@ class ChallengeMachine : ChallengeUI() {
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val mapName = mInteractionChallenge!!.getMap()!!.mapName
-        val entityId = mInteractionChallenge!!.getId()
+        val mapName = mInteractionChallenge!!.map!!.mapName
+        val entityId = mInteractionChallenge!!.id
 
         // `?.let { mHasBlue = it.value ?: false }`: the Java tested the boxed Boolean for null and then
         // unboxed it (`hasBlue.booleanValue()`), so a leaf stored as null threw NPE there. The `?: false`
@@ -233,8 +233,8 @@ class ChallengeMachine : ChallengeUI() {
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        val mapName = mInteractionChallenge!!.getMap()!!.mapName
-        val entityId = mInteractionChallenge!!.getId()!!
+        val mapName = mInteractionChallenge!!.map!!.mapName
+        val entityId = mInteractionChallenge!!.id!!
         aGameSession.put(mapName, entityId, KEY_HAS_BLUE, SessionValue.BoolValue(mHasBlue))
         aGameSession.put(mapName, entityId, KEY_HAS_RED, SessionValue.BoolValue(mHasRed))
         aGameSession.put(

@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 //
 // The property names are the JSON keys: kotlinx binds a key to the property name, so nothing here may be
 // renamed, and the annotation never influenced which key was written (measured). Interaction reads them
-// (mId = aMapping.id, aMapping.persistence, aMapping.properties, aMapping.eventsAction,
+// (id = aMapping.id, aMapping.persistence, aMapping.properties, aMapping.eventsAction,
 // aMapping.outputEvents, aMapping.questActions), and InteractionFactory and the fireball generator build
 // one by hand and assign the same properties.
 //

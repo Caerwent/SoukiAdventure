@@ -42,7 +42,7 @@ class InteractionWalker(
     protected var mOrientation: Orientation = Orientation.NONE
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
 
         // Both values are quoted strings in the mapping files ("autoStart": "true", "orientation":
         // "VERTICAL"), which is why they go through valueOf/valueOf-on-String rather than a cast.
@@ -61,10 +61,10 @@ class InteractionWalker(
 
     fun restoreFromSessionPersistence() {
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(mMap?.mapName, mId, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
         if (isDestroyed != null && isDestroyed) {
             mIsDestroyed = true
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
         } else {
             mIsDestroyed = false
@@ -73,19 +73,19 @@ class InteractionWalker(
 
     fun saveInSessionPersistence() {
         GameSession.getInstance()
-            .put(mMap!!.mapName, mId!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
+            .put(map!!.mapName, id!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
     }
 
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             mIsDestroyed = true
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.WAKEUP == aAction.type) {
-            if (!isMovable()) {
+            if (!isMovable) {
                 setMovable(true)
                 setVelocityForNonPathMovement()
             }

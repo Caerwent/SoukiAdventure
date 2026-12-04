@@ -38,9 +38,9 @@ class InteractionChest(
     protected var mPersistentRequiredItem: String? = null
 
     init {
-        mType = IInteraction.Type.CHEST
+        type = IInteraction.Type.CHEST
         initialize(x, y, aMapping)
-        mChest = ItemFactory.getChest(aMap!!.mapName + "_" + getId())
+        mChest = ItemFactory.getChest(aMap!!.mapName + "_" + id)
     }
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
@@ -50,7 +50,7 @@ class InteractionChest(
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val isOpen = aGameSession.get<SessionValue.BoolValue>(mMap?.mapName, getId(), KEY_IS_OPEN)?.value
+        val isOpen = aGameSession.get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_OPEN)?.value
         if (isOpen != null && isOpen) {
             mIsOpen = true
             setState("OPEN")
@@ -61,7 +61,7 @@ class InteractionChest(
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
+        aGameSession.put(map!!.mapName, id!!, KEY_IS_OPEN, SessionValue.BoolValue(mIsOpen))
         return aGameSession
     }
 
@@ -74,12 +74,12 @@ class InteractionChest(
             val shapeCollision = CircleShape()
             shapeCollision.setY(0f)
             shapeCollision.setX(0f)
-            val radius = /*isClickable() ? 1F :*/ 0.5f
+            val radius = /*isClickable ? 1F :*/ 0.5f
             shapeCollision.setRadius(radius)
-            mShapeCollision = shapeCollision
-            // !! : the Java returned the field it had just assigned; the local and the field are the
-            // same object, and the base signature is non-null.
-            return mShapeCollision!!
+            // The Java assigned the mShapeCollision field here on top of returning the shape; the base
+            // init already stores the return value in the property, so the assignment is gone and the
+            // local — non-null, unlike the property — is returned directly.
+            return shapeCollision
         }
     }
 
@@ -91,29 +91,28 @@ class InteractionChest(
         interactionShape.setY(0f)
         interactionShape.setX(0f)
         interactionShape.setRadius(1f)
-        mShapeInteraction = interactionShape
-        return mShapeInteraction!!
+        return interactionShape
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        !mIsOpen && aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+        !mIsOpen && aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
-        getShapeInteraction()!!.getBounds().contains(x, y) && !mIsOpen
+        shapeInteraction!!.getBounds().contains(x, y) && !mIsOpen
 
     override fun onTouchInteraction() {
         val needItem = mRequiredItem != null && mRequiredItem!!.isNotEmpty()
         val needPersistentItem = mPersistentRequiredItem != null && mPersistentRequiredItem!!.isNotEmpty()
         var item: Item? = null
         if (needItem) {
-            val items = mMap!!.getPlayer()!!.getItemsInventoryById(mRequiredItem)
+            val items = map!!.getPlayer()!!.getItemsInventoryById(mRequiredItem)
             if (items.size > 0) {
                 item = items[0]
             }
         }
         var persistentItem: Item? = null
         if (needPersistentItem) {
-            val persistentItems = mMap!!.getPlayer()!!.getItemsInventoryById(mPersistentRequiredItem)
+            val persistentItems = map!!.getPlayer()!!.getItemsInventoryById(mPersistentRequiredItem)
             if (persistentItems.size > 0) {
                 persistentItem = persistentItems[0]
             }
@@ -128,7 +127,7 @@ class InteractionChest(
         }
 
         if (needItem) {
-            mMap!!.getPlayer()!!.removeItem(item)
+            map!!.getPlayer()!!.removeItem(item)
         }
         mIsOpen = true
         setState("OPEN")
@@ -138,12 +137,12 @@ class InteractionChest(
         for (itemId in mChest!!.items!!) {
             val foundItem = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(itemId))
-            // mMap.getPlayer().onItemFound(item);
+            // map.getPlayer().onItemFound(item);
             EventDispatcher.onItemFound(foundItem)
             AudioManager.onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
         }
 
-        if (getPersistence() != IInteraction.Persistence.NONE) {
+        if (persistence != IInteraction.Persistence.NONE) {
             saveInPersistence()
         }
     }

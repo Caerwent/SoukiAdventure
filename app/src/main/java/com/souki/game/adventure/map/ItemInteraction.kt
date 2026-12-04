@@ -23,8 +23,9 @@ import com.souki.game.adventure.items.ItemFactory
 //
 // getX/getY/getInteractionType stay functions because they implement IItemInteraction, and a Kotlin
 // property cannot override an interface function. id/shape/item stay properties: their generated
-// getId()/getShape()/getItem() are exactly what the Java callers use — InteractionHero line 132 calls
-// getItem(), and nothing reads a field from outside.
+// getId()/getShape()/getItem() are exactly what the callers used through the Java accessors —
+// InteractionHero reads .item — and nothing reads a field from outside. Wave 10 turned the
+// IMapRendable overrides (isRended, shapeRendering, zIndex) into properties with the interface.
 class ItemInteraction(
     aX: Float,
     aY: Float,
@@ -38,7 +39,6 @@ class ItemInteraction(
 
     private var mItem: Item
     private var mShape: RectangleShape
-    private var mIsRended: Boolean = false
 
     // Never added to, as in the Java original: getCollisionObstacle() hands out an empty array and
     // CollisionObstacleSystem appends to whatever it gets. Translated as-is.
@@ -82,20 +82,16 @@ class ItemInteraction(
         )
     }
 
-    override fun getShapeRendering(): Shape<*> = mShape
+    override val shapeRendering: Shape<*> get() = mShape
 
     val item: Item
         get() = mItem
 
     override fun isRendable(): Boolean = true
 
-    override fun isRended(): Boolean = mIsRended
+    override var isRended: Boolean = false
 
-    override fun setRended(aRended: Boolean) {
-        mIsRended = aRended
-    }
-
-    override fun getZIndex(): Int = 1
+    override val zIndex: Int get() = 1
 
     override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
         if ((aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0) {

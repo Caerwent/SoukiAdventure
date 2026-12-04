@@ -97,8 +97,8 @@ class ChallengeInputCode : ChallengeUI() {
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         val isResolved = aGameSession.get<SessionValue.BoolValue>(
-            mInteractionChallenge!!.getMap()!!.mapName,
-            mInteractionChallenge!!.getId(),
+            mInteractionChallenge!!.map!!.mapName,
+            mInteractionChallenge!!.id,
             KEY_IS_RESOLVED,
         )?.value
         if (isResolved != null && isResolved) {
@@ -115,8 +115,8 @@ class ChallengeInputCode : ChallengeUI() {
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         aGameSession.put(
-            mInteractionChallenge!!.getMap()!!.mapName,
-            mInteractionChallenge!!.getId()!!,
+            mInteractionChallenge!!.map!!.mapName,
+            mInteractionChallenge!!.id!!,
             KEY_IS_RESOLVED,
             SessionValue.BoolValue(mIsResolved),
         )
@@ -129,9 +129,9 @@ class ChallengeInputCode : ChallengeUI() {
             // Float, not Int: PropertiesMapSerializer maps a JSON number to Float exactly as gdx did.
             mTargetCode = (aProperties["code"] as Float).toInt()
         }
-        AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())
+        AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)
 
-        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.getAtlasFilename())
+        mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)
         createUI()
     }
 

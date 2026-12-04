@@ -46,7 +46,7 @@ class InteractionMonsterTank(
     protected var mEntities: Array<Entity>? = null
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
         mTmpVelocity = Vector2()
         mTmpPosFinale = Vector2()
         mPos2D = Vector2()
@@ -64,12 +64,12 @@ class InteractionMonsterTank(
     override fun update(dt: Float) {
         val velocity = this.getComponent(VelocityComponent::class.java)
         // Once it is moving, or once it has exploded, there is nothing to decide any more.
-        if (velocity == null && mCurrentState!!.name != InteractionState.STATE_EXPLODE) {
+        if (velocity == null && currentState!!.name != InteractionState.STATE_EXPLODE) {
             var canMove = false
-            val map = mMap
+            val map = map
             val hero = map?.getPlayer()?.getHero()
-            val heroShapeInteraction = hero?.getShapeInteraction()
-            val interactionShape = mShapeInteraction
+            val heroShapeInteraction = hero?.shapeInteraction
+            val interactionShape = shapeInteraction
             if (hero != null && heroShapeInteraction != null && interactionShape != null) {
                 val target = hero.getPosition()
                 val rectTarget: Rectangle = heroShapeInteraction.getBounds()
@@ -95,8 +95,8 @@ class InteractionMonsterTank(
 
                     val entities = mEntities
                     if (entities != null && entities.isNotEmpty()) {
-                        val heroShapeCollision = hero.getShapeCollision()
-                        val myShapeCollision = getShapeCollision()
+                        val heroShapeCollision = hero.shapeCollision
+                        val myShapeCollision = shapeCollision
                         for (i in entities.indices) {
                             val collision =
                                 entities[i].getComponent(CollisionObstacleComponent::class.java)
@@ -147,7 +147,7 @@ class InteractionMonsterTank(
         val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
         if (ret) {
             if (hasCollisionObstacle(aEntity)) {
-                if (isMovable()) {
+                if (isMovable) {
                     setMovable(false)
                     setState(InteractionState.STATE_EXPLODE)
                     // The effect is built here rather than loaded: a tank always applies the same wave,
@@ -168,8 +168,8 @@ class InteractionMonsterTank(
         aEntity.mInteraction is InteractionHero
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (aEntity.mHandler != null && mCurrentState!!.name != InteractionState.STATE_EXPLODE && isMovable()) {
-            val map = mMap!!
+        if (aEntity.mHandler != null && currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
+            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }

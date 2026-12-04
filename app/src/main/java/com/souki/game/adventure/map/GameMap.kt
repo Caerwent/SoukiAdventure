@@ -169,7 +169,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 }
             }
             mPlayer = Player(this)
-            mPlayer!!.getHero().setCamera(mCamera)
+            mPlayer!!.getHero().camera = mCamera
             mPlayer!!.getHero().setPath(null)
             mPaths = buildPaths(map!!, "path")
             mItems = buildItems(map!!, "items")
@@ -193,14 +193,14 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             }
             if (isCheckpointPortal) {
                 for (interaction in mInteractions) {
-                    if (interaction.getType() == IInteraction.Type.CHALLENGE &&
+                    if (interaction.type == IInteraction.Type.CHALLENGE &&
                         // getChallengeType() with parentheses: InteractionChallenge is Kotlin now, so its
                         // hand-written getter is a plain function and the property syntax no longer exists.
                         (interaction as InteractionChallenge).getChallengeType() == ChallengeUI.ChallengeType.PORTAL_CHECKPOINT
                     ) {
                         sTownPortalInfo = null
-                        mPlayer!!.getHero().setPosition(interaction.getX(), interaction.getY())
-                        tryToSetCameraAtPosition(interaction.getX(), interaction.getY())
+                        mPlayer!!.getHero().setPosition(interaction.x, interaction.y)
+                        tryToSetCameraAtPosition(interaction.x, interaction.y)
                         mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
                     }
                 }
@@ -213,7 +213,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             var defaultPortal: InteractionPortal? = null
             var arrivalPortal: InteractionPortal? = null
             for (control in mInteractions) {
-                if (control.getType() == IInteraction.Type.PORTAL) {
+                if (control.type == IInteraction.Type.PORTAL) {
                     val portal = control as InteractionPortal
 
                     if (portal.isDefaultStart()) {
@@ -225,8 +225,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     val isDefaultMapArrivalFromTownPortal =
                         aTownPortalInfo != null && isCurrentMapIsDefault && portal.isDefaultStart()
                     if (isDefaultCase || isPortalToPortalCase || isDefaultMapArrivalFromTownPortal) {
-                        mPlayer!!.getHero().setPosition(control.getX(), control.getY())
-                        tryToSetCameraAtPosition(control.getX(), control.getY())
+                        mPlayer!!.getHero().setPosition(control.x, control.y)
+                        tryToSetCameraAtPosition(control.x, control.y)
                         if (isDefaultMapArrivalFromTownPortal) {
                             sTownPortalInfo = aTownPortalInfo
                             mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
@@ -243,7 +243,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                         // check hero is not on the portal
                         portal.setActivated(
                             !ShapeUtils.overlaps(
-                                mPlayer!!.getHero().getShapeInteraction(), portal.getShapeInteraction()
+                                mPlayer!!.getHero().shapeInteraction, portal.shapeInteraction
                             )
                         )
                     } else {
@@ -252,8 +252,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 }
             }
             if (arrivalPortal == null && defaultPortal != null && !isMapBackWithTownPortal && !isCheckpointPortal) {
-                mPlayer!!.getHero().setPosition(defaultPortal.getX(), defaultPortal.getY())
-                tryToSetCameraAtPosition(defaultPortal.getX(), defaultPortal.getY())
+                mPlayer!!.getHero().setPosition(defaultPortal.x, defaultPortal.y)
+                tryToSetCameraAtPosition(defaultPortal.x, defaultPortal.y)
 
                 defaultPortal.setActivated(false)
 
@@ -474,7 +474,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
             spriteBatch.begin()
             sprite.setSize(6f, 6f)
-            val heroShape = mPlayer!!.getHero().getShapeInteraction()!!
+            val heroShape = mPlayer!!.getHero().shapeInteraction!!
             sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
             sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
 
@@ -666,7 +666,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 val interaction = InteractionFactory
                     .createInteractionInstance(x, y, mapping, tmapObject.getProperties(), this)
                 if (interaction != null) {
-                    interaction.setCamera(mCamera)
+                    interaction.camera = mCamera
                     mInteractions.add(interaction)
                 }
             } else if (tmapObject is RectangleMapObject) {
@@ -678,7 +678,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 val interaction = InteractionFactory
                     .createInteractionInstance(x, y, mapping, tmapObject.getProperties(), this)
                 if (interaction != null) {
-                    interaction.setCamera(mCamera)
+                    interaction.camera = mCamera
                     mInteractions.add(interaction)
                 }
             }

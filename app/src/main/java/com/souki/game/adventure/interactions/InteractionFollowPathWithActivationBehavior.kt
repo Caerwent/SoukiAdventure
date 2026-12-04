@@ -16,6 +16,6 @@ class InteractionFollowPathWithActivationBehavior(
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap), IInteractionActivateBehavior {
 
     init {
-        mType = IInteraction.Type.ACTIVATOR
+        type = IInteraction.Type.ACTIVATOR
     }
 }

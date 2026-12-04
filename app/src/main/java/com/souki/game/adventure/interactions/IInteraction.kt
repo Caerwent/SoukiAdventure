@@ -11,16 +11,13 @@ import com.souki.game.adventure.map.IMapRendable
 // What a map object that the player can meet exposes: an id, a position, a kind, and the shapes the
 // collision systems move around. Implemented by Interaction, which every concrete interaction extends.
 //
-// The accessors stay functions rather than properties: GameMap, InteractionPortal and InteractionChest
-// call getId()/getX()/getType() as methods, and a Kotlin property named after one of them on the
-// implementer would put two members with the same JVM name on that class. That reasoning is about
-// property-vs-fun collisions on the Kotlin implementer, not about who calls it, so it outlived the Java.
-// It is also why Interaction keeps `mId`, `mType` and `mPersistence` under their Java names, and why
-// `isMovable()` below stays the only spelling of that member: a property of that name would be a
-// JVM-name clash and could not be reached by its bare name anyway.
+// Wave 10 turned the accessors into properties. The getId()/getX()/setCamera() functions were kept
+// while Java callers existed and while a property named after one of them would have put two members
+// with the same JVM name on the Kotlin implementer; both reasons died with the last .java file, and
+// Interaction now backs each of these with a plain property of the same name.
 //
-// getShapeInteraction() is Shape<*>?: a template whose state declares no collision shape leaves it
-// null, and the callers dereference without a guard — same NPE either way, so no call site changes.
+// shapeInteraction is Shape<*>?: a template whose state declares no collision shape leaves it
+// null, and the callers dereference without a guard — same NPE either way.
 interface IInteraction : IMapRendable {
 
     enum class Persistence {
@@ -41,27 +38,27 @@ interface IInteraction : IMapRendable {
         CHALLENGE
     }
 
-    fun setCamera(aCamera: Camera?)
+    val id: String?
 
-    fun getId(): String?
+    val x: Float
 
-    fun getX(): Float
+    val y: Float
 
-    fun getY(): Float
+    val type: Type?
 
-    fun getType(): Type?
+    val isClickable: Boolean
 
-    fun isClickable(): Boolean
+    val isMovable: Boolean
 
-    fun isMovable(): Boolean
+    var camera: Camera?
 
-    fun getPersistence(): Persistence?
+    val persistence: Persistence?
+
+    val shapeInteraction: Shape<*>?
 
     fun destroy()
 
     fun update(dt: Float)
-
-    fun getShapeInteraction(): Shape<*>?
 
     fun startToInteract()
 }

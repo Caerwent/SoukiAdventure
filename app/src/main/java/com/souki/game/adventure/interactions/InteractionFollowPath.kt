@@ -68,7 +68,7 @@ open class InteractionFollowPath(
             if (path != null && path.hasNextPoint()) {
                 val transform = this.getComponent(TransformComponent::class.java)
                 val pos2D = Vector2(transform.position.x, transform.position.y)
-                setVelocity(path.getVelocityForPosAndTime(pos2D, dt, mId))
+                setVelocity(path.getVelocityForPosAndTime(pos2D, dt, id))
             } else {
                 setMovable(false)
             }
@@ -100,7 +100,7 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH == aAction.type) {
-            val newPath = mMap!!.getPaths()[aAction.value]
+            val newPath = map!!.getPaths()[aAction.value]
             if (mPath !== newPath) {
                 mPath = newPath
                 newPath!!.setCompleted(false)
@@ -112,13 +112,13 @@ open class InteractionFollowPath(
                 path.setRevert(false)
                 setMovable(true)
                 val event =
-                    InteractionEvent(mId, InteractionEvent.EventType.START_PATH.name, aAction.value)
+                    InteractionEvent(id, InteractionEvent.EventType.START_PATH.name, aAction.value)
                 EventDispatcher.onInteractionEvent(event)
             }
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH_REVERSE == aAction.type) {
-            val newPath = mMap!!.getPaths()[aAction.value]
+            val newPath = map!!.getPaths()[aAction.value]
             if (mPath !== newPath) {
                 mPath = newPath
                 applyLoopProperties(newPath)
@@ -134,7 +134,7 @@ open class InteractionFollowPath(
                 path.setRevert(!path.isRevert())
                 setMovable(true)
                 val event =
-                    InteractionEvent(mId, InteractionEvent.EventType.START_PATH.name, aAction.value)
+                    InteractionEvent(id, InteractionEvent.EventType.START_PATH.name, aAction.value)
                 EventDispatcher.onInteractionEvent(event)
             }
             return true
@@ -170,7 +170,7 @@ open class InteractionFollowPath(
         if (ret) {
             if (hasCollisionObstacle(aEntity)) {
                 // Only a path that was actually walking has to resume when the obstacle leaves.
-                if (isMovable()) {
+                if (isMovable) {
                     mIsInterruptedByObstacle = true
                 }
                 setMovable(false)

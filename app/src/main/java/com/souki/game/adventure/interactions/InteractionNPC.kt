@@ -44,7 +44,7 @@ class InteractionNPC(
     private var mInteractionTextureRegion: TextureRegion? = null
 
     init {
-        mType = IInteraction.Type.NPC
+        type = IInteraction.Type.NPC
         mInteractionTextureRegion = GenericUI.getInstance().getTextureAtlas().findRegion("InteractionDialog")
         initialize(x, y, aMapping)
         mMarkShape = RectangleShape()
@@ -57,7 +57,7 @@ class InteractionNPC(
     }
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val dialogId = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, getId(), KEY_DIALOG_ID)?.value
+        val dialogId = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_DIALOG_ID)?.value
         if (dialogId != null) {
             mDialogId = dialogId
         }
@@ -67,7 +67,7 @@ class InteractionNPC(
     // with no `dialogId` in its Tiled object — or one whose quest has not assigned it yet — is a
     // ordinary case, not a bug. It used to write a JSON null leaf and come back as null.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
+        aGameSession.put(map!!.mapName, id!!, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
         return aGameSession
     }
 
@@ -108,7 +108,7 @@ class InteractionNPC(
     // advanced) must keep the new one across sessions.
     fun setDialogId(aDialogId: String?) {
         mDialogId = aDialogId
-        if (getPersistence() != IInteraction.Persistence.NONE) {
+        if (persistence != IInteraction.Persistence.NONE) {
             saveInPersistence()
         }
     }
@@ -144,10 +144,10 @@ class InteractionNPC(
 
     /************************ INTERACTION *********************************/
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+        aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (isClickable()) {
+        if (isClickable) {
             mIsInteractionShown = true
         }
     }
@@ -162,7 +162,7 @@ class InteractionNPC(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            ((mMarkShape!!.getBounds().contains(x, y)) || getShapeInteraction()!!.getBounds().contains(x, y))
+            ((mMarkShape!!.getBounds().contains(x, y)) || shapeInteraction!!.getBounds().contains(x, y))
 
     override fun onTouchInteraction() {
         QuestManager.onNPC(this)
@@ -183,13 +183,13 @@ class InteractionNPC(
 
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
-        //Gdx.app.debug("DEBUG", "doAction target=" + getId() + " actionType=" + aAction.type.name() + " value=" + aAction.value);
+        //Gdx.app.debug("DEBUG", "doAction target=" + id + " actionType=" + aAction.type.name() + " value=" + aAction.value);
         if (!res && aAction != null && InteractionActionType.ActionType.DIALOG == aAction.type) {
             setDialogId(aAction.value)
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
             launchEffect(EffectFactory.getEffect(Effect.Type.valueOf(aAction.value!!))!!)
         } else if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
             return true
         }

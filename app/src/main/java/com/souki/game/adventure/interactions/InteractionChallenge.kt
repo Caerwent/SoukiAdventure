@@ -47,7 +47,7 @@ class InteractionChallenge(
     private var mInteractionTextureRegion: TextureRegion? = null
 
     init {
-        mType = IInteraction.Type.CHALLENGE
+        type = IInteraction.Type.CHALLENGE
         mInteractionTextureRegion = GenericUI.getInstance().getTextureAtlas().findRegion("InteractionDialog")
         initialize(x, y, aMapping)
         mMarkShape = RectangleShape()
@@ -61,15 +61,15 @@ class InteractionChallenge(
         // inside valueOf) in the Java too.
         mChallengeUI = ChallengeUI.createInstance(ChallengeUI.ChallengeType.valueOf(mChallengeType!!))
         mChallengeUI!!.setInteractionChallenge(this, properties)
-        if (getPersistence() == IInteraction.Persistence.GAME) {
+        if (persistence == IInteraction.Persistence.GAME) {
             mChallengeUI!!.restoreFromPersistence(Profile.getInstance().persistentGameSession)
-        } else if (getPersistence() == IInteraction.Persistence.SESSION) {
+        } else if (persistence == IInteraction.Persistence.SESSION) {
             mChallengeUI!!.restoreFromPersistence(GameSession.getInstance())
         }
         mZindex = if (properties.containsKey("zindex")) {
             (properties["zindex"] as Float).toInt()
         } else {
-            super.getZIndex()
+            super.zIndex
         }
     }
 
@@ -78,16 +78,16 @@ class InteractionChallenge(
 
     override fun startToInteract() {
         super.startToInteract()
-        if (getZIndex() == 0) {
+        if (zIndex == 0) {
             remove(CollisionObstacleComponent::class.java)
             remove(CollisionEffectComponent::class.java)
         }
     }
 
-    override fun getZIndex(): Int = mZindex
+    override val zIndex: Int get() = mZindex
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val state = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, mId, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
         if (state != null) {
             setState(state)
         }
@@ -98,7 +98,7 @@ class InteractionChallenge(
         var session = aGameSession
         // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
         // must not crash on it. The Java wrote whatever it had.
-        session.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
+        session.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
         val challengeUI = mChallengeUI
         if (challengeUI != null) {
             session = challengeUI.saveInPersistence(session)
@@ -107,10 +107,10 @@ class InteractionChallenge(
     }
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
-        aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+        aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (isClickable()) {
+        if (isClickable) {
             mIsInteractionShown = true
         }
     }
@@ -129,7 +129,7 @@ class InteractionChallenge(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            (mMarkShape!!.getBounds().contains(x, y) || getShapeInteraction()!!.getBounds().contains(x, y))
+            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction!!.getBounds().contains(x, y))
 
     // Tapping the same challenge twice closes it; tapping another swaps panels.
     override fun onTouchInteraction() {

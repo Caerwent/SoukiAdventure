@@ -117,7 +117,7 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                             if (task.targetId != null && task.targetId == aDialog?.id) {
                                 if (quests[i].isTaskDependenciesCompleted(task)) {
                                     task.setCompleted(true)
-                                    //Gdx.app.debug("QestManager", "onDialogEnd quest " + quests[i].getId() + " task " + task.getType() + " completed " + task.getId());
+                                    //Gdx.app.debug("QestManager", "onDialogEnd quest " + quests[i].id + " task " + task.getType() + " completed " + task.id);
                                     //check if quest is completed
                                     quests[i].computeCompleted()
                                     if (quests[i].isCompleted()) {
@@ -142,13 +142,13 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                         // getId() and not `.id`: Interaction is Kotlin now, and a hand-written getId()
                         // in a Kotlin class is a plain function — the synthetic property syntax only
                         // exists for Java getters.
-                        if (task.targetId != null && task.targetId == aNPC?.getId()) {
+                        if (task.targetId != null && task.targetId == aNPC?.id) {
                             if (task.type == QuestTask.TypeTask.RETURN_ITEM) {
                                 // check items not already be found before talking with npj
                                 checkItemFoundTask(quests[i])
                                 if (quests[i].isTaskDependenciesCompleted(task)) {
                                     task.setCompleted(true)
-                                    //Gdx.app.debug("QestManager", "onNPC quest " + quests[i].getId() + " task " + task.getType() + " completed " + task.getId());
+                                    //Gdx.app.debug("QestManager", "onNPC quest " + quests[i].id + " task " + task.getType() + " completed " + task.id);
 
                                     quests[i].computeCompleted()
                                     if (quests[i].isCompleted()) {
@@ -186,7 +186,7 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                                 if (nbItemInInventory >= nbItem) {
                                     if (quests[i].isTaskDependenciesCompleted(task)) {
                                         task.setCompleted(true)
-                                        //Gdx.app.debug("QestManager", "onItemFound quest " + quests[i].getId() + " task " + task.getType() + " completed " + task.getId());
+                                        //Gdx.app.debug("QestManager", "onItemFound quest " + quests[i].id + " task " + task.getType() + " completed " + task.id);
 
                                         quests[i].computeCompleted()
                                         if (quests[i].isCompleted()) {
@@ -272,7 +272,7 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
     }
 
     private fun internalQuestcompleted(aQuest: Quest) {
-        //Gdx.app.debug("QestManager", "quest completed " + aQuest.getId());
+        //Gdx.app.debug("QestManager", "quest completed " + aQuest.id);
 
         if (aQuest.id!!.compareTo(MyGame.QUEST_FINAL_ID) == 0) {
             Profile.getInstance().gameMode = Profile.GAME_MODE.MODE_FINAL

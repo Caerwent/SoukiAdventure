@@ -26,7 +26,7 @@ class InteractionMonsterGhost1(
 ) : InteractionMonster1(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
         interactionBorderSize = 0f
     }
 
@@ -35,7 +35,7 @@ class InteractionMonsterGhost1(
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (aEntity.mHandler != null) {
-            val map = mMap!!
+            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }

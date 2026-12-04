@@ -452,14 +452,14 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // `!!` on the rendable: the Java assigned it and called setRended() on it straight away.
         mMapRendables = kotlin.Array(entities.size()) { i -> vm.get(entities.get(i))!!.rendable!! }
         for (i in mMapRendables.indices) {
-            mMapRendables[i].setRended(false)
+            mMapRendables[i].isRended = false
         }
         // z-index band first, then bottom-up within a band; the array ends up back-to-front.
         mMapRendables.sortWith(Comparator { lhs, rhs ->
-            val lhsY = lhs.getShapeRendering()!!.getBounds().getY()
-            val rhsY = rhs.getShapeRendering()!!.getBounds().getY()
-            val lhsZIndex = lhs.getZIndex()
-            val rhsZIndex = rhs.getZIndex()
+            val lhsY = lhs.shapeRendering!!.getBounds().getY()
+            val rhsY = rhs.shapeRendering!!.getBounds().getY()
+            val lhsZIndex = lhs.zIndex
+            val rhsZIndex = rhs.zIndex
             if (lhsZIndex != rhsZIndex) {
                 if (rhsZIndex < lhsZIndex) 1 else -1
             } else if (lhsY == rhsY) {
@@ -487,9 +487,9 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // draw all interaction with zindex = 0
         for (idx in mMapRendables.indices) {
             val rendable = mMapRendables[idx]
-            if (rendable.isRendable() && !rendable.isRended() && rendable.getZIndex() == 0) {
+            if (rendable.isRendable() && !rendable.isRended && rendable.zIndex == 0) {
                 rendable.render(getBatch())
-                rendable.setRended(true)
+                rendable.isRended = true
             }
         }
         if (mMap.getZindexCount() > 1) {
@@ -508,8 +508,8 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     private fun checkTileOverlapsRendables(aTileShape: PolygonShape, aZindexList: Array<Shape<*>>) {
         for (idx in mMapRendables.indices) {
             val rendable = mMapRendables[idx]
-            if (rendable.isRendable() && !rendable.isRended()) {
-                val rendableShape = rendable.getShapeRendering()
+            if (rendable.isRendable() && !rendable.isRended) {
+                val rendableShape = rendable.shapeRendering
                 if (rendableShape != null && ShapeUtils.overlaps(rendableShape, aTileShape)) {
 
                     for (i in 0 until aZindexList.size) {
@@ -542,11 +542,11 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
                                 yRendable = rendableShape.getBounds().getY()
                             }
 
-                            if (yZindex < yRendable && rendable.getZIndex() <= 1) {
+                            if (yZindex < yRendable && rendable.zIndex <= 1) {
                                 // need to draw all overlapping entities with < Y
                                 drawPreviousOverlapingEntity(rendable, idx, mMapRendables)
                                 rendable.render(getBatch())
-                                rendable.setRended(true)
+                                rendable.isRended = true
                             }
                         }
                     }
@@ -565,14 +565,14 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         if (idx <= 0) return
 
         val prevRendable = sortedMapRendables[idx - 1]
-        if (prevRendable.isRendable() && !prevRendable.isRended()) {
-            if (ShapeUtils.overlaps(rendable.getShapeRendering(), prevRendable.getShapeRendering())) {
-                if (rendable.getShapeRendering()!!.getBounds().getY() < prevRendable.getShapeRendering()!!.getBounds().getY() ||
-                    rendable.getZIndex() > prevRendable.getZIndex()
+        if (prevRendable.isRendable() && !prevRendable.isRended) {
+            if (ShapeUtils.overlaps(rendable.shapeRendering, prevRendable.shapeRendering)) {
+                if (rendable.shapeRendering!!.getBounds().getY() < prevRendable.shapeRendering!!.getBounds().getY() ||
+                    rendable.zIndex > prevRendable.zIndex
                 ) {
                     drawPreviousOverlapingEntity(prevRendable, idx - 1, sortedMapRendables)
                     prevRendable.render(getBatch())
-                    prevRendable.setRended(true)
+                    prevRendable.isRended = true
                 }
             }
         } else {
@@ -582,9 +582,9 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
     private fun renderRemainingObjects(sortedMapRendables: kotlin.Array<IMapRendable>) {
         for (rendable in sortedMapRendables) {
-            if (rendable.isRendable() && !rendable.isRended()) {
+            if (rendable.isRendable() && !rendable.isRended) {
                 rendable.render(batch)
-                rendable.setRended(true)
+                rendable.isRended = true
             }
         }
     }
@@ -613,8 +613,8 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         }
 
         for (rendable in sortedMapRendables) {
-            if (rendable.isRendable() && rendable.isRended()) {
-                drawShape(shapeRenderer, rendable.getShapeRendering())
+            if (rendable.isRendable() && rendable.isRended) {
+                drawShape(shapeRenderer, rendable.shapeRendering)
             }
         }
         shapeRenderer.end()

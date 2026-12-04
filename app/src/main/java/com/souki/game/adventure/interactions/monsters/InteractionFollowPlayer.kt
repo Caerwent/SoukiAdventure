@@ -55,7 +55,7 @@ open class InteractionFollowPlayer(
         val velocity = this.getComponent(VelocityComponent::class.java)
         if (velocity != null) {
             // !! on the hero: the Java reached it unguarded, and a map without a hero was an NPE here.
-            val hero = mMap!!.getPlayer()!!.getHero()
+            val hero = map!!.getPlayer()!!.getHero()
             // Declared nullable, and the comparison suppressed, because the Java null-tested the result;
             // getPosition() cannot return null, so the else branch below is unreachable, exactly as it
             // was in the Java.
@@ -80,10 +80,10 @@ open class InteractionFollowPlayer(
 
                 // The shape is moved to the candidate position for the test and put back right after —
                 // the shape objects are the ones the systems use, so this is a scratch use, not a move.
-                val shapeCollision = getShapeCollision()!!
+                val shapeCollision = shapeCollision!!
                 shapeCollision.setX(mTmpPosTarget.x)
                 shapeCollision.setY(mTmpPosTarget.y)
-                if (!ShapeUtils.overlaps(shapeCollision, hero.getShapeCollision())) {
+                if (!ShapeUtils.overlaps(shapeCollision, hero.shapeCollision)) {
                     shapeCollision.setX(mPos2D.x)
                     shapeCollision.setY(mPos2D.y)
 

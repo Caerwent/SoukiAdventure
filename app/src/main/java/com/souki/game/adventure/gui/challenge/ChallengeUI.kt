@@ -137,7 +137,7 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
     protected fun challengeCompleted() {
         EventDispatcher.onInteractionEvent(
             InteractionEvent(
-                mInteractionChallenge!!.getId(),
+                mInteractionChallenge!!.id,
                 InteractionEvent.EventType.CHALLENGE_COMPLETED.name,
                 null,
             ),

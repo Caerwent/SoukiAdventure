@@ -22,7 +22,7 @@ class InteractionNull(
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
-        mType = IInteraction.Type.NULL
+        type = IInteraction.Type.NULL
         initialize(x, y, aMapping)
     }
 

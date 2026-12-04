@@ -11,7 +11,7 @@ import com.souki.game.adventure.persistence.SessionValue
 // emits the events bound to it. PUSH_* modes make it a non-obstacle you can push, and stop it from
 // reacting to the hero's interaction shape; NORMAL does the opposite.
 //
-// The bitwise tests keep their explicit `toInt()`: CollisionObstacleComponent.mType and the constants are
+// The bitwise tests keep their explicit `toInt()`: CollisionObstacleComponent.type and the constants are
 // Kotlin `Byte`s, and Kotlin has no implicit widening to Int the way Java's numeric promotion did.
 class InteractionActivator(
     aDef: InteractionDef,
@@ -48,7 +48,7 @@ class InteractionActivator(
             collisionHeightFactor = 1
             collisionType = CollisionObstacleComponent.MAPINTERACTION_NOT_OBSTACLE
         }
-        mType = IInteraction.Type.ACTIVATOR
+        type = IInteraction.Type.ACTIVATOR
         // "delay" is a real number in the newer mapping files ("delay": 3.0) and a quoted string in the
         // older ones ("delay":"2"), both arriving through PropertiesMapSerializer as a Float or a
         // String. The Java cast to Float unconditionally, so a quoted delay threw there too; the
@@ -62,16 +62,16 @@ class InteractionActivator(
     // The state name, not the InteractionState object — see the note in InteractionTrigger and in
     // GameSession about what the Java stored here versus what it read back.
     override fun restoreFromPersistence(aGameSession: GameSession) {
-        val state = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, mId, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
         if (state != null) {
-            mCurrentState = getState(state)
+            currentState = getState(state)
         }
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        // Written straight through, as the Java did with `mCurrentState` (an object, not a name). A
+        // Written straight through, as the Java did with `currentState` (an object, not a name). A
         // stateless interaction stores a null leaf rather than taking the GLThread down with it.
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
+        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
         return aGameSession
     }
 
@@ -138,36 +138,36 @@ class InteractionActivator(
 
     override fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean =
         !(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) &&
-            aEntity.mInteraction!!.getType() == IInteraction.Type.HERO
+            aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (!(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) && !isClickable()) {
+        if (!(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) && !isClickable) {
             toggleActivation()
         }
     }
 
     override fun onStopCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (!(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) && !isClickable()) {
+        if (!(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) && !isClickable) {
             toggleActivation()
         }
     }
 
     // A push switch has no touch affordance at all; a NORMAL one reacts wherever its interaction shape
-    // is. getShapeInteraction() is unguarded, as in the Java.
+    // is. shapeInteraction is unguarded, as in the Java.
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         !(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) &&
-            getShapeInteraction()!!.getBounds().contains(x, y)
+            shapeInteraction!!.getBounds().contains(x, y)
 
     override fun onTouchInteraction() {
         toggleActivation()
     }
 
-    override fun getZIndex(): Int = if (mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) 0 else super.getZIndex()
+    override val zIndex: Int get() = if (mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) 0 else super.zIndex
 
     // The two states of a switch are simply its first and second declared states, whichever they are
     // named in the template.
     protected fun toggleActivation() {
-        if (mCurrentState!!.name!!.compareTo(def.states!![0].name!!) == 0) {
+        if (currentState!!.name!!.compareTo(def.states!![0].name!!) == 0) {
             setState(def.states!![1].name)
         } else {
             setState(def.states!![0].name)

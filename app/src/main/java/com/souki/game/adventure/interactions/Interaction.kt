@@ -55,47 +55,24 @@ import com.souki.game.adventure.quests.QuestTask
 //
 // // CONVERTED AS A BASE CLASS — see the notes below before touching a signature.
 //
-// The protected members are plain Kotlin properties with idiomatic names now. They were `@JvmField`-annotated
-// `mXxx` fields when they were converted in wave 6b, because the 22 subclasses were still Java and *assigned*
-// several of them (`mType = Type.CHEST`, `mCollisionType = CollisionObstacleComponent.HERO`, …), and from Java
-// a protected Kotlin property is only reachable through its private backing field. Wave 6c converted every one
-// of those subclasses to Kotlin, and wave 9 renamed the members and dropped the annotations: a Kotlin subclass
-// reads and writes a protected property directly, so nothing needs a real field any more. Interaction is not
-// @Serializable and nothing reads it with gdx Json, so the member names carry no JSON meaning.
+// The protected members are plain Kotlin properties with idiomatic names. Wave 9 had renamed them but
+// kept the Java spellings and a dozen @JvmField, because the hand-written getId()/getType()/setCamera()…
+// accessors — imposed while callers were Java — shared JVM names with any property named after them.
+// Wave 10 deleted those accessors, the collision disappeared with them, and the properties took over
+// under their natural names: id, type, camera, persistence, shapeCollision, shapeInteraction,
+// shapeRendering, zIndex, isRended, atlasFilename, currentState, map — with movable behind isMovable.
+// Interaction is not @Serializable and nothing reads it with gdx Json, so no member name carries any
+// JSON meaning; the DTOs of this package (InteractionDef, InteractionMapping, InteractionState, …) do,
+// and they were deliberately left untouched.
 //
-// Ten members deliberately keep their `m` names, because a property named after each one would put a
-// second member with the same JVM name on this class. Six keep `@JvmField` as well: `mId` (getId), `mType`
-// (getType), `mPersistence` (getPersistence), `mMap` (getMap), `mCamera` (IInteraction.setCamera) and
-// `mShapeCollision` (getShapeCollision) — each clashes with a hand-written accessor, or with an
-// IInteraction one, that GameMap, the move controllers and the challenge panels call. `mIsMovable` has no
-// accessor of its own, but IInteraction declares the *function* isMovable(), which a property of that name
-// would both clash with and be shadowed by: the bare name always finds the function, so the field was
-// already unreachable without the annotation, and it keeps it because it is a protected member the
-// subclasses still assign. That is seven of the ten with their annotation intact.
-//
-// Three more had their `@JvmField` dropped and their Java name kept, because the idiomatic name is the one
-// that clashes no matter what the annotation says — and dropping the annotation is exactly what unblocked
-// the rename, since an accessor no longer has a backing field to argue with. Two of them are that case:
-// `mShapeInteraction` (IInteraction.getShapeInteraction) and `mShapeRendering`
-// (IMapRendable.getShapeRendering). The rest were already annotation-free before this wave and stay so:
-// `mZIndex` (IMapRendable.getZIndex), `mCurrentState` (the hand-written getCurrentState()),
-// `mIsRended` (IMapRendable.isRended/setRended, which Kotlin maps onto a property's accessors) and
-// `mAtlasFilename` (the hand-written getAtlasFilename). See each declaration for its own reason.
-//
-// One rename cascaded outwards: InteractionHero's private `stateTime`, which was always a *different*
-// clock from Interaction's, now hides the renamed property, so it became mWalkTime. InteractionPortal's
-// inner MarkRendable class and ItemInteraction keep their own `mIsRended` — those are their own fields and
-// were never Interaction's.
-//
-// getX/getY/getId/getType/getPersistence/getAtlasFilename/getCurrentState/getShapeCollision/
-// getShapeInteraction/getShapeRendering/getZIndex/getState/setState/… stay functions for the same reason:
-// they override IInteraction or IMapRendable, or the subclasses and GameMap call them as methods, and a
-// Kotlin property named after one of them would put two members with the same JVM name on the class.
+// InteractionHero's private mWalkTime is a *different* clock from this class's stateTime and always
+// was; InteractionPortal's inner MarkRendable and ItemInteraction keep their own isRended — those are
+// their fields and never were Interaction's.
 //
 // The constructor does real work (it registers the entity on the engine and builds its shapes), so it
 // reads its arguments directly instead of declaring them as constructor properties — a property whose
 // initialiser reads another property still being initialised is exactly the trap this conversion has
-// been avoiding. `mType` stays unassigned here, as in the Java: it is null until a subclass sets it.
+// been avoiding. `type` stays unassigned here, as in the Java: it is null until a subclass sets it.
 open class Interaction(
     aDef: InteractionDef,
     x: Float,
@@ -106,39 +83,39 @@ open class Interaction(
 ) : Entity(), ICollisionObstacleHandler, ICollisionInteractionHandler, IInteraction,
     GestureDetector.GestureListener, IInteractionEventListener, IQuestListener {
 
-    // Keeps its name and @JvmField: getId() below (IInteraction) is the accessor the subclasses and
-    // GameMap use, and an `id` property would generate the same JVM name.
-    @JvmField
-    protected var mId: String? = null
+    // private set: the id comes from the mapping in init and never changes — every old getId() caller
+    // only read it.
+    final override var id: String? = null
+        private set
 
-    // Keeps its name and @JvmField: getType() below (IInteraction) is the accessor the callers use.
-    @JvmField
-    protected var mType: IInteraction.Type? = null
+    // protected set: null until a subclass names itself (type = IInteraction.Type.CHEST in its
+    // constructor body), exactly the assignment the Java and waves 6-9 kept.
+    override var type: IInteraction.Type? = null
+        protected set
 
-    protected var def: InteractionDef
+    protected val def: InteractionDef
 
-    // `isMovable` stays the name of the IInteraction *function* — a property of that name would both clash
-    // with it on the JVM and be unreachable by its bare name from a subclass (the function always wins the
-    // bare-name lookup). So the Java name and the @JvmField stay.
-    @JvmField
-    protected var mIsMovable: Boolean = false
+    // setMovable() below stays the writable door: flipping movability also adds or removes the entity's
+    // VelocityComponent, side effects a plain property setter would hide from its callers. The property's
+    // own setter is renamed on the JVM: it would otherwise clash with setMovable(Boolean), which the
+    // same class declares and subclasses override.
+    @set:JvmName("setMovableField")
+    protected var movable: Boolean = false
+
+    override val isMovable: Boolean get() = movable
 
     // elapsed time in the current state
     protected var stateTime: Float = 0f
 
-    // Kept exactly as it was, annotation and all: `isRended` was already a plain property with no
-    // @JvmField before this wave, and IMapRendable declares isRended()/setRended(), which Kotlin maps onto
-    // that property's accessors — so the idiomatic name would still be two members named isRended().
-    protected var mIsRended: Boolean = false
+    override var isRended: Boolean = false
 
     // current animation frame
     protected var currentFrame: TextureAtlas.AtlasRegion? = null
 
-    // Keeps its name: the hand-written getCurrentState() below is the accessor
-    // InteractionMonsterFireball calls, and Kotlin maps it onto a `currentState` property's getter. It was
-    // already a plain property under its Java name before this wave, and the clash is at the
-    // JVM-signature level, so it stays.
-    protected var mCurrentState: InteractionState? = null
+    // protected set: Interaction moves the state machine (init, setState, initialize); the old
+    // getCurrentState() callers only read it.
+    var currentState: InteractionState? = null
+        protected set
 
     protected val collisionsObstacle: Array<CollisionObstacleComponent> = Array()
 
@@ -148,33 +125,30 @@ open class Interaction(
 
     protected var collisionType: Byte = CollisionObstacleComponent.MAPINTERACTION
 
-    // Stays `mShapeCollision`: getShapeCollision() below is the accessor the move controllers and the
-    // monsters call, and a `shapeCollision` property would generate the same JVM name.
-    @JvmField
-    protected var mShapeCollision: Shape<*>? = null
+    // private set: the shapes are built in init and only repositioned afterwards — the move controllers
+    // and monsters that called shapeCollision only read it.
+    var shapeCollision: Shape<*>? = null
+        private set
 
     protected var collisionHeightFactor: Int = 8
 
     protected var interactionBorderSize: Float = 0.1F
 
-    // Renamed only in the sense that its @JvmField is gone; the name stays, because IInteraction declares
-    // getShapeInteraction(), which a `shapeInteraction` property's getter would collide with.
-    protected var mShapeInteraction: Shape<*>? = null
+    final override var shapeInteraction: Shape<*>? = null
+        private set
 
-    // Same: @JvmField dropped, name kept, because IMapRendable declares getShapeRendering().
-    protected var mShapeRendering: Shape<*>? = null
+    final override var shapeRendering: Shape<*>? = null
+        private set
 
     protected val vertices = FloatArray(8)
 
-    // Keeps its name: `zIndex` would generate getZIndex()/setZIndex(), and IMapRendable already declares
-    // getZIndex(), which Activator, Challenge, Obstacle, Portal and Trigger override. It never had
-    // @JvmField, and does not need one — the clash is with the interface method, not a local accessor.
-    protected var mZIndex: Int = 1
+    // The ZIndex property carried in the Tiled object, the default the painter's sort starts from;
+    // subclasses override the interface's zIndex itself when they compute a different one.
+    protected var dataZIndex: Int = 1
 
-    // Keeps its name and @JvmField: `camera` would generate setCamera(), which is exactly
-    // IInteraction.setCamera() that setCamera() below overrides.
-    @JvmField
-    protected var mCamera: Camera? = null
+    override val zIndex: Int get() = dataZIndex
+
+    override var camera: Camera? = null
 
     var eventsAction: ArrayList<InteractionEventAction>?
 
@@ -189,13 +163,11 @@ open class Interaction(
 
     protected var properties: HashMap<String, Any?>
 
-    // Keeps its name and @JvmField: getMap() below is the accessor the challenges and the monsters use.
-    @JvmField
-    protected val mMap: GameMap?
+    // The map this interaction lives on; the challenges and monsters used to call getMap().
+    val map: GameMap?
 
-    // Keeps its name and @JvmField: getPersistence() below (IInteraction) is the accessor the callers use.
-    @JvmField
-    protected var mPersistence: IInteraction.Persistence?
+    final override var persistence: IInteraction.Persistence? = null
+        private set
 
     // The effect launched *by* this interaction (the portal swirl), and the one received *from* another
     // one (the burn applied by a fireball). Two different lifetimes, two fields, as in the Java.
@@ -212,23 +184,17 @@ open class Interaction(
     // The old name carried a typo ("Notfy"); the rename fixed it.
     protected var shouldNotifyStartState: Boolean = false
 
-    // @JvmField dropped, name kept: ChallengeInputCode, ChallengeLaser and ChallengePortalCheckpoint call
-    // getAtlasFilename(), and the property cannot be named `atlasFilename` because the generated getter
-    // would collide with the hand-written one. It had no @JvmField before this wave either.
-    protected var mAtlasFilename: String? = null
-
-    fun getAtlasFilename(): String? = mAtlasFilename
-
-    override fun setCamera(aCamera: Camera?) {
-        mCamera = aCamera
-    }
+    // private set: initialize() resolves the atlas path once; the challenge panels that used to call
+    // getAtlasFilename() only read it.
+    var atlasFilename: String? = null
+        private set
 
     init {
-        mId = aMapping.id
+        id = aMapping.id
         def = aDef
-        mPersistence = aDef.persistence
+        persistence = aDef.persistence
         if (aMapping.persistence != null) {
-            mPersistence = aMapping.persistence
+            persistence = aMapping.persistence
         }
         // The template's events are shared by every instance of that kind, so the ones naming THIS as
         // source are rewritten to this object's id in place — which is why the "check again" below
@@ -250,33 +216,33 @@ open class Interaction(
             outputEvents!!.addAll(aMapping.outputEvents!!)
         }
         questsActions = aMapping.questActions
-        mMap = aMap
+        map = aMap
         mapProperties = aProperties
 
         EntityEngine.getInstance()?.addEntity(this)
 
         add(TransformComponent())
         if (properties.containsKey("ZIndex")) {
-            mZIndex = (properties["ZIndex"] as Float).toInt()
+            dataZIndex = (properties["ZIndex"] as Float).toInt()
         }
         if (properties.containsKey("collisionHeightFactor")) {
             collisionHeightFactor = (properties["collisionHeightFactor"] as Float).toInt()
         }
         setMovable(aDef.isMovable)
         if (properties.containsKey("startState")) {
-            mCurrentState = getState(properties["startState"] as String?)
+            currentState = getState(properties["startState"] as String?)
         }
-        if (mCurrentState == null) {
-            mCurrentState = getState(def.defaultState)
+        if (currentState == null) {
+            currentState = getState(def.defaultState)
         }
-        // mType = IInteraction.Type.valueOf(def.type);
+        // type = IInteraction.Type.valueOf(def.type);
         // The Java tested the list for null although it can no longer be one; kept, because the loop
         // body is what matters and it is the same either way.
-        outputEvents?.forEach { event -> event.sourceId = mId }
+        outputEvents?.forEach { event -> event.sourceId = id }
 
-        mShapeCollision = createShapeCollision()
-        mShapeInteraction = createShapeInteraction()
-        mShapeRendering = createShapeRendering()
+        shapeCollision = createShapeCollision()
+        shapeInteraction = createShapeInteraction()
+        shapeRendering = createShapeRendering()
         // `hasLight` is a real JSON boolean in the data, so the cast is to Boolean and not to String —
         // unlike the interaction properties that go through Boolean.valueOf((String) …).
         if (properties.containsKey("hasLight") && (properties["hasLight"] as Boolean)) {
@@ -298,7 +264,7 @@ open class Interaction(
             action.inputEvents?.forEach { event ->
                 val sourceId = event.sourceId
                 if (sourceId != null && sourceId.compareTo(InteractionEvent.THIS) == 0) {
-                    event.sourceId = mId
+                    event.sourceId = id
                 }
             }
         }
@@ -325,7 +291,7 @@ open class Interaction(
         }
         val transformComponent = getComponent(TransformComponent::class.java)
 
-        val renderingShape = mShapeRendering
+        val renderingShape = shapeRendering
         if (renderingShape != null) {
             lightComponent.setPosition(
                 transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
@@ -348,10 +314,8 @@ open class Interaction(
         }
     }
 
-    fun getMap(): GameMap? = mMap
-
-    // Both methods dereference getMap() with !! : the Java called getMap().getMapName() with no guard,
-    // so an interaction without a map was an NPE there. getId()!! is the same case on the write side
+    // Both methods dereference map with !! : the Java called getMap().getMapName() with no guard,
+    // so an interaction without a map was an NPE there. id!! is the same case on the write side
     // (the session store does not take a null key, while the Java's null id reached a HashMap that
     // accepts one — no interaction ever has a null id, mappings always carry one).
     //
@@ -359,7 +323,7 @@ open class Interaction(
     // always a colour string, and the typed call says so.
     open fun restoreFromPersistence(aGameSession: GameSession) {
         val lightColor = aGameSession.get<SessionValue.StringValue>(
-            getMap()!!.mapName, getId(), "LIGHT"
+            map!!.mapName, id, "LIGHT"
         )?.value
         if (lightColor != null) {
             initLight(lightColor)
@@ -370,7 +334,7 @@ open class Interaction(
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
             aGameSession.put(
-                getMap()!!.mapName, getId()!!, "LIGHT",
+                map!!.mapName, id!!, "LIGHT",
                 SessionValue.StringValue(lightComponent.color.toString())
             )
         }
@@ -381,47 +345,44 @@ open class Interaction(
     // classifiers of an interface it implements. The Java subclasses keep writing `Type.CHEST` and
     // `Persistence.NONE` — Java does inherit them, and they still resolve to IInteraction$Type.
     open fun restoreFromPersistence() {
-        if (getPersistence() == IInteraction.Persistence.GAME) {
-            restoreFromPersistence(Profile.getInstance().persistentGameSession)
-        } else if (getPersistence() == IInteraction.Persistence.SESSION) {
-            restoreFromPersistence(GameSession.getInstance())
+        when (persistence) {
+            IInteraction.Persistence.GAME ->
+                restoreFromPersistence(Profile.getInstance().persistentGameSession)
+
+            IInteraction.Persistence.SESSION ->
+                restoreFromPersistence(GameSession.getInstance())
+
+            else -> {}
         }
     }
 
     fun saveInPersistence() {
-        if (getPersistence() == IInteraction.Persistence.GAME) {
-            Profile.getInstance().updatePersistentGameSession(
+        when (persistence) {
+            IInteraction.Persistence.GAME -> Profile.getInstance().updatePersistentGameSession(
                 saveInPersistence(Profile.getInstance().persistentGameSession)
             )
-        } else if (getPersistence() == IInteraction.Persistence.SESSION) {
-            saveInPersistence(GameSession.getInstance())
+
+            IInteraction.Persistence.SESSION -> saveInPersistence(GameSession.getInstance())
+
+            else -> {}
         }
     }
 
-    override fun getX(): Float = getPosition().x
+    override val x: Float get() = getPosition().x
 
-    override fun getY(): Float = getPosition().y
+    override val y: Float get() = getPosition().y
 
-    override fun getType(): IInteraction.Type? = mType
+    override val isClickable: Boolean get() = def.isClickable
 
-    override fun getId(): String? = mId
-
-    override fun isClickable(): Boolean = def.isClickable
-
-    override fun isMovable(): Boolean = mIsMovable
-
-    // The parameter keeps its name (callers use `setMovable(isMovable = false)`); with the property left
-    // under its own name there is nothing for it to shadow.
+    // The parameter keeps its name (callers use `setMovable(isMovable = false)`).
     open fun setMovable(isMovable: Boolean) {
-        mIsMovable = isMovable
+        movable = isMovable
         if (isMovable) {
             this.add(VelocityComponent())
         } else {
             remove(VelocityComponent::class.java)
         }
     }
-
-    override fun getPersistence(): IInteraction.Persistence? = mPersistence
 
     fun getState(aStateName: String?): InteractionState? {
         if (aStateName == null) return null
@@ -433,21 +394,19 @@ open class Interaction(
         return null
     }
 
-    fun getCurrentState(): InteractionState? = mCurrentState
-
     fun setState(aStateName: String?) {
         val state = getState(aStateName)
-        if (state != null && state !== mCurrentState) {
-            mCurrentState = state
+        if (state != null && state !== currentState) {
+            currentState = state
             stateTime = 0f
             outputEvents?.forEach { event ->
                 if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
-                    mCurrentState!!.name == event.value
+                    currentState!!.name == event.value
                 ) {
                     EventDispatcher.onInteractionEvent(event)
                 }
             }
-            val newStateName = mCurrentState!!.name
+            val newStateName = currentState!!.name
             if (newStateName!!.compareTo(InteractionState.STATE_FROZEN) == 0 ||
                 newStateName.compareTo(InteractionState.STATE_EXPLODE) == 0
             ) {
@@ -477,19 +436,19 @@ open class Interaction(
                     resolved.add(file)
                 }
             }
-            mAtlasFilename = resolved.joinToString("/")
+            atlasFilename = resolved.joinToString("/")
 
-            AssetsUtility.loadTextureAtlasAsset(mAtlasFilename)
+            AssetsUtility.loadTextureAtlasAsset(atlasFilename)
 
             // !! : the Java passed the possibly-null result of getTextureAtlasAsset to init(TextureAtlas),
             // which threw inside InteractionState.init on the first aAtlas call. InteractionState.init
             // takes a non-null TextureAtlas, so the assert marks the same failure the Java had — an
             // interaction whose atlas file is missing from the build.
-            val atlas = AssetsUtility.getTextureAtlasAsset(mAtlasFilename)!!
+            val atlas = AssetsUtility.getTextureAtlasAsset(atlasFilename)!!
             def.states?.forEach { state ->
                 state.init(atlas)
             }
-            currentFrame = mCurrentState?.getTextureRegion(0F)
+            currentFrame = currentState?.getTextureRegion(0F)
             if (currentFrame != null) {
                 val transform: TransformComponent? = this.getComponent(TransformComponent::class.java)
                 transform!!.scale = MyGame.SCALE_FACTOR
@@ -503,7 +462,7 @@ open class Interaction(
         restoreFromPersistence()
 
         shouldNotifyStartState = false
-        val restoredStateName = mCurrentState?.name
+        val restoredStateName = currentState?.name
         val defaultState = def.defaultState
         if (restoredStateName != null && defaultState != null &&
             restoredStateName.compareTo(defaultState) != 0
@@ -514,9 +473,9 @@ open class Interaction(
         // and in that case it is the persisted state whose event has to fire.
         if (properties.containsKey("startState")) {
             val initState = properties["startState"] as String?
-            val stateAfterPersistenceRestored = mCurrentState
+            val stateAfterPersistenceRestored = currentState
             if (initState != null) {
-                mCurrentState = null
+                currentState = null
                 if (stateAfterPersistenceRestored != null) {
                     setState(stateAfterPersistenceRestored.name)
                     shouldNotifyStartState = true
@@ -543,7 +502,7 @@ open class Interaction(
         transformComponent.position.y = y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = mShapeRendering
+            val renderingShape = shapeRendering
             if (renderingShape != null) {
                 lightComponent.setPosition(
                     transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
@@ -564,7 +523,7 @@ open class Interaction(
         transformComponent.position.y = pos.y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = mShapeRendering
+            val renderingShape = shapeRendering
             if (renderingShape != null) {
                 lightComponent.setPosition(
                     transformComponent.position.x + transformComponent.originOffset.x + renderingShape.getWidth() / 2,
@@ -602,10 +561,10 @@ open class Interaction(
 
     override fun update(dt: Float) {
         stateTime += dt
-        // mCurrentState!! as literal as the Java's unguarded mCurrentState.isCompleted(): a template
+        // currentState!! as literal as the Java's unguarded currentState.isCompleted(): a template
         // whose defaultState names no state would fail here, and staying loud is what keeps that
         // misconfiguration visible instead of silently stopping the state machine.
-        val state = mCurrentState!!
+        val state = currentState!!
         if (state.isCompleted(stateTime)) {
             outputEvents?.forEach { event ->
                 if (InteractionEvent.EventType.END_STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
@@ -623,14 +582,6 @@ open class Interaction(
 
     /*************************************** RENDERING ************************************/
     override fun isRendable(): Boolean = def.isRendable
-
-    override fun isRended(): Boolean = mIsRended
-
-    override fun getZIndex(): Int = mZIndex
-
-    override fun setRended(aRended: Boolean) {
-        mIsRended = aRended
-    }
 
     // open + the raw Shape return: InteractionChest and InteractionPortal override these three with a
     // CircleShape, and InteractionMonsterFireballGenerator overrides render()/renderMark().
@@ -653,21 +604,21 @@ open class Interaction(
             vertices[6] = width
             vertices[7] = 0f
 
-            val renderingShape = mShapeRendering
+            val renderingShape = shapeRendering
             if (renderingShape is PolygonShape) {
                 renderingShape.getShape().setVertices(vertices)
             }
         }
-        mShapeRendering!!.setX(tfm!!.position.x + tfm.originOffset.x)
-        mShapeRendering!!.setY(tfm.position.y + tfm.originOffset.y)
+        shapeRendering!!.setX(tfm!!.position.x + tfm.originOffset.x)
+        shapeRendering!!.setY(tfm.position.y + tfm.originOffset.y)
     }
 
     open fun updateLight() {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = mShapeRendering
-            val collisionShape = mShapeCollision
+            val renderingShape = shapeRendering
+            val collisionShape = shapeCollision
             when {
                 renderingShape != null -> lightComponent.setPosition(
                     tfm.position.x + tfm.originOffset.x + renderingShape.getWidth() / 2,
@@ -686,8 +637,6 @@ open class Interaction(
             }
         }
     }
-
-    override fun getShapeRendering(): Shape<*>? = mShapeRendering
 
     protected open fun setEndMoveState() {
         setState(def.defaultState)
@@ -742,7 +691,7 @@ open class Interaction(
                 }
             }
         }
-        currentFrame = mCurrentState!!.getTextureRegion(stateTime)
+        currentFrame = currentState!!.getTextureRegion(stateTime)
         if (visual != null && currentFrame != null) {
             visual.region = currentFrame
             val width = visual.region!!.regionWidth.toFloat()
@@ -768,18 +717,18 @@ open class Interaction(
 
     open fun updateCollision(dt: Float) {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
-        mShapeCollision!!.setX(tfm.position.x + tfm.originOffset.x)
-        mShapeCollision!!.setY(tfm.position.y + tfm.originOffset.y)
+        shapeCollision!!.setX(tfm.position.x + tfm.originOffset.x)
+        shapeCollision!!.setY(tfm.position.y + tfm.originOffset.y)
         if (isRendable()) {
-            val collisionShape = mShapeCollision
+            val collisionShape = shapeCollision
             if (collisionShape is RectangleShape) {
-                collisionShape.getShape().setWidth(mShapeRendering!!.getWidth())
+                collisionShape.getShape().setWidth(shapeRendering!!.getWidth())
                 collisionShape.getShape().setHeight(
-                    Math.max(0.2, (mShapeRendering!!.getHeight() / collisionHeightFactor).toDouble()).toFloat()
+                    Math.max(0.2, (shapeRendering!!.getHeight() / collisionHeightFactor).toDouble()).toFloat()
                 )
             } else if (collisionShape is CircleShape) {
                 collisionShape.setRadius(
-                    Math.max(0.2, (mShapeRendering!!.getHeight() / 2 / collisionHeightFactor).toDouble()).toFloat()
+                    Math.max(0.2, (shapeRendering!!.getHeight() / 2 / collisionHeightFactor).toDouble()).toFloat()
                 )
             }
         }
@@ -790,8 +739,6 @@ open class Interaction(
         shape.setShape(com.badlogic.gdx.math.Rectangle(0f, 0f, 1f, 1f))
         return shape
     }
-
-    fun getShapeCollision(): Shape<*>? = mShapeCollision
 
     override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
         if (!collisionsObstacle.contains(aEntity, false)) {
@@ -827,10 +774,10 @@ open class Interaction(
         updateLight()
         if (isRendable()) {
             this.add(
-                CollisionObstacleComponent(collisionType, getShapeCollision(), mId, this, this)
+                CollisionObstacleComponent(collisionType, shapeCollision, id, this, this)
             )
         }
-        this.add(CollisionInteractionComponent(getShapeInteraction(), this, this))
+        this.add(CollisionInteractionComponent(shapeInteraction, this, this))
         questsActions?.forEach { action ->
             onQuestEvent(QuestManager.getQuestFromId(action.questId))
         }
@@ -838,7 +785,7 @@ open class Interaction(
             shouldNotifyStartState = false
             outputEvents?.forEach { event ->
                 if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
-                    mCurrentState!!.name == event.value
+                    currentState!!.name == event.value
                 ) {
                     EventDispatcher.onInteractionEvent(event)
                 }
@@ -849,18 +796,18 @@ open class Interaction(
     open fun updateInteraction(dt: Float) {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         if (isRendable()) {
-            val interactionArea = mShapeInteraction as RectangleShape
+            val interactionArea = shapeInteraction as RectangleShape
             interactionArea.getShape().set(
-                mShapeRendering!!.getX() - interactionBorderSize,
-                mShapeRendering!!.getY() - interactionBorderSize,
-                mShapeRendering!!.getWidth() + 2 * interactionBorderSize,
-                mShapeRendering!!.getHeight() + 2 * interactionBorderSize
+                shapeRendering!!.getX() - interactionBorderSize,
+                shapeRendering!!.getY() - interactionBorderSize,
+                shapeRendering!!.getWidth() + 2 * interactionBorderSize,
+                shapeRendering!!.getHeight() + 2 * interactionBorderSize
             )
         } else if (getComponent(CollisionObstacleComponent::class.java) != null) {
-            mShapeInteraction = mShapeCollision
+            shapeInteraction = shapeCollision
         } else {
-            mShapeInteraction!!.setX(tfm.position.x + tfm.originOffset.x)
-            mShapeInteraction!!.setY(tfm.position.y + tfm.originOffset.y)
+            shapeInteraction!!.setX(tfm.position.x + tfm.originOffset.x)
+            shapeInteraction!!.setY(tfm.position.y + tfm.originOffset.y)
         }
     }
 
@@ -870,7 +817,6 @@ open class Interaction(
         return shape
     }
 
-    override fun getShapeInteraction(): Shape<*>? = mShapeInteraction
 
     open fun hasCollisionInteraction(aEntity: CollisionInteractionComponent): Boolean = false
 
@@ -882,7 +828,7 @@ open class Interaction(
         if (!collisionsInteraction.contains(aEntity, false)) {
             collisionsInteraction.add(aEntity)
             if (hasCollisionInteraction(aEntity)) {
-                if (isClickable()) {
+                if (isClickable) {
                     add(InputComponent(this))
                 }
 
@@ -897,7 +843,7 @@ open class Interaction(
         if (collisionsInteraction.contains(aEntity, false)) {
             collisionsInteraction.removeValue(aEntity, false)
 
-            if (isClickable()) {
+            if (isClickable) {
                 remove(InputComponent::class.java)
             }
             onStopCollisionInteraction(aEntity)
@@ -1068,7 +1014,7 @@ open class Interaction(
     protected open fun updateLaunchedEffect(dt: Float) {
         val zone = zoneLaunchedEffect!!
         val effect = effectLaunched!!
-        val interactionShape = getShapeInteraction()!!
+        val interactionShape = shapeInteraction!!
         val xOffset = interactionShape.getWidth() / 2 - zone.getShape().radius
         val yOffset = interactionShape.getHeight() / 2 - effect.distance
         zone.setX(interactionShape.getX() + xOffset)
@@ -1091,7 +1037,7 @@ open class Interaction(
             effectActionTime += dt
             val timeAction = effect.targetDuration
             var isTerminated = false
-            val state = mCurrentState!!
+            val state = currentState!!
             if (timeAction < 0 || !state.isLooping) {
                 isTerminated = state.isCompleted(stateTime)
             } else if (effectActionTime > timeAction) {
@@ -1110,7 +1056,7 @@ open class Interaction(
                 effectAction = effect
             }
             EventDispatcher.onInteractionEvent(
-                InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_START.name, effect.id!!.name)
+                InteractionEvent(id, InteractionEvent.EventType.EFFECT_START.name, effect.id!!.name)
             )
         }
         return false
@@ -1151,13 +1097,13 @@ open class Interaction(
         effectLaunchedTime = 0f
         zoneLaunchedEffect = CircleShape()
         zoneLaunchedEffect!!.setRadius(effectLaunched!!.distance)
-        val interactionShape = getShapeInteraction()!!
+        val interactionShape = shapeInteraction!!
         val xOffset = interactionShape.getWidth() / 2 - zoneLaunchedEffect!!.getShape().radius
         val yOffset = interactionShape.getHeight() / 2 - effectLaunched!!.distance
         zoneLaunchedEffect!!.setX(interactionShape.getX() + xOffset)
         zoneLaunchedEffect!!.setY(interactionShape.getY() + yOffset)
         if (effectLaunched!!.distance > 0) {
-            add(CollisionEffectComponent(effectLaunched, zoneLaunchedEffect, mId))
+            add(CollisionEffectComponent(effectLaunched, zoneLaunchedEffect, id))
         }
         val sound = effectLaunched!!.sound
         if (sound != null && sound.isNotEmpty()) {
@@ -1178,7 +1124,7 @@ open class Interaction(
 
         if (effect.id == Effect.Type.PORTAL) {
             EventDispatcher.onInteractionEvent(
-                InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_STOP.name, effect.id!!.name)
+                InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, effect.id!!.name)
             )
         }
         effectLaunched = null
@@ -1187,7 +1133,7 @@ open class Interaction(
 
     protected open fun stopEffectAction() {
         EventDispatcher.onInteractionEvent(
-            InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_STOP.name, effectAction!!.id!!.name)
+            InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, effectAction!!.id!!.name)
         )
         effectAction = null
         effectActionTime = 0f
@@ -1213,7 +1159,7 @@ open class Interaction(
 
     /*************************************** TOUCH ************************************/
 
-    protected open fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable()
+    protected open fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable
 
     open fun onTouchInteraction() {}
 
@@ -1222,7 +1168,7 @@ open class Interaction(
     override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean {
         val cursorPoint = Vector3()
 
-        mCamera!!.unproject(cursorPoint.set(x, y, 0f))
+        camera!!.unproject(cursorPoint.set(x, y, 0f))
 
         if (hasTouchInteraction(cursorPoint.x, cursorPoint.y)) {
             onTouchInteraction()

@@ -20,7 +20,7 @@ class InteractionMonsterSlime(
 ) : InteractionFollowPlayer(aDef, x, y, aMapping, aProperties, aMap) {
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
     }
 
     override fun hasCollisionObstacle(aEntity: CollisionObstacleComponent): Boolean =

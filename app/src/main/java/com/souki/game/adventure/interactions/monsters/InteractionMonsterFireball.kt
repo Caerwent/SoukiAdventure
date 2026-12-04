@@ -53,7 +53,7 @@ class InteractionMonsterFireball(
     protected var mOrientation: Orientation = Orientation.NONE
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
 
         if (properties.containsKey("speedFactor")) {
             mSpeedFactor = java.lang.Float.valueOf(properties["speedFactor"] as String)
@@ -69,10 +69,10 @@ class InteractionMonsterFireball(
 
     fun restoreFromSessionPersistence() {
         val isDestroyed = GameSession.getInstance()
-            .get<SessionValue.BoolValue>(mMap?.mapName, mId, KEY_IS_DESTROYED)?.value
+            .get<SessionValue.BoolValue>(map?.mapName, id, KEY_IS_DESTROYED)?.value
         if (isDestroyed != null && isDestroyed) {
             mIsDestroyed = true
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
         } else {
             mIsDestroyed = false
@@ -81,14 +81,14 @@ class InteractionMonsterFireball(
 
     fun saveInSessionPersistence() {
         GameSession.getInstance()
-            .put(mMap!!.mapName, mId!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
+            .put(map!!.mapName, id!!, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
     }
 
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             mIsDestroyed = true
-            mMap!!.getInteractions().removeValue(this, true)
+            map!!.getInteractions().removeValue(this, true)
             destroy()
             return true
         }
@@ -131,7 +131,7 @@ class InteractionMonsterFireball(
             // object, so the Java test was always true and a fireball always passed through its launcher.
             // Reproduced rather than "fixed" — same debt as the ShapeUtils translations of wave 5.
             if (handler is InteractionMonsterFireballGenerator &&
-                handler.getCurrentState()!!.name !== InteractionState.STATE_EXPLODE
+                handler.currentState!!.name !== InteractionState.STATE_EXPLODE
             ) {
                 return false
             }
@@ -144,7 +144,7 @@ class InteractionMonsterFireball(
         val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
         if (ret) {
             if (hasCollisionObstacle(aEntity)) {
-                if (isMovable()) {
+                if (isMovable) {
                     setMovable(false)
                     setState(InteractionState.STATE_EXPLODE)
                     // targetDuration -1: the burn lasts exactly as long as the explode state plays.
@@ -164,8 +164,8 @@ class InteractionMonsterFireball(
         aEntity.mInteraction is InteractionHero
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        if (aEntity.mHandler != null && mCurrentState!!.name != InteractionState.STATE_EXPLODE && isMovable()) {
-            val map = mMap!!
+        if (aEntity.mHandler != null && currentState!!.name != InteractionState.STATE_EXPLODE && isMovable) {
+            val map = map!!
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }

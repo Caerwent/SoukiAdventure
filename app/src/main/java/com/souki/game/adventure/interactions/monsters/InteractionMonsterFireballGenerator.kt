@@ -33,7 +33,7 @@ class InteractionMonsterFireballGenerator(
     protected var mNbFireballLaunched: Int = 0
 
     init {
-        mType = IInteraction.Type.MONSTER
+        type = IInteraction.Type.MONSTER
 
         // Note that here `delay` is read with Float.valueOf on a String, whereas InteractionActivator
         // casts it to Float: the two families of mapping files really do write the key differently
@@ -55,16 +55,16 @@ class InteractionMonsterFireballGenerator(
 
     override fun restoreFromPersistence(aGameSession: GameSession) {
         super.restoreFromPersistence(aGameSession)
-        val state = aGameSession.get<SessionValue.StringValue>(mMap?.mapName, mId, KEY_STATE)?.value
+        val state = aGameSession.get<SessionValue.StringValue>(map?.mapName, id, KEY_STATE)?.value
         if (state != null) {
-            mCurrentState = getState(state)
+            currentState = getState(state)
         }
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
         // `?.` not `!!`: a generator with no `startState` stores a null leaf instead of crashing unload.
-        aGameSession.put(mMap!!.mapName, mId!!, KEY_STATE, SessionValue.StringValue(mCurrentState?.name))
+        aGameSession.put(map!!.mapName, id!!, KEY_STATE, SessionValue.StringValue(currentState?.name))
 
         return aGameSession
     }
@@ -72,13 +72,13 @@ class InteractionMonsterFireballGenerator(
     override fun doAction(aAction: InteractionActionType?): Boolean {
         val res = super.doAction(aAction)
         if (!res && aAction != null && InteractionActionType.ActionType.WAKEUP == aAction.type) {
-            //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + mId);
+            //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + id);
 
             setState(InteractionState.STATE_ACTIVATED)
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SLEEP == aAction.type) {
-            //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + mId);
+            //Gdx.app.debug("DEBUG", "doAction type=" + aAction.type + " id=" + id);
 
             setState(InteractionState.STATE_IDLE)
             return true
@@ -88,7 +88,7 @@ class InteractionMonsterFireballGenerator(
 
     override fun update(dt: Float) {
         super.update(dt)
-        if (InteractionState.STATE_ACTIVATED.compareTo(mCurrentState!!.name!!) == 0) {
+        if (InteractionState.STATE_ACTIVATED.compareTo(currentState!!.name!!) == 0) {
             mLastLaunchedTime += dt
             if (mLastLaunchedTime >= mDelay) {
                 launchFireball()
@@ -106,7 +106,7 @@ class InteractionMonsterFireballGenerator(
         mNbFireballLaunched++
         val mapping = InteractionMapping()
         mapping.persistence = IInteraction.Persistence.NONE
-        mapping.id = getId() + "_" + mNbFireballLaunched
+        mapping.id = id + "_" + mNbFireballLaunched
         mapping.template = "monster_fireball.json"
         val properties = HashMap<String, Any?>()
         // The values keep the exact shapes the Java put in the raw HashMap — speedFactor and autoStart as
@@ -121,14 +121,14 @@ class InteractionMonsterFireballGenerator(
         mapping.properties = properties
 
         val interaction = InteractionFactory
-            .createInteractionInstance(getX(), getY(), mapping, null, mMap)
+            .createInteractionInstance(x, y, mapping, null, map)
             as InteractionMonsterFireball?
         if (interaction != null) {
-            interaction.setCamera(mCamera)
-            mMap!!.getInteractions().add(interaction)
+            interaction.camera = camera
+            map!!.getInteractions().add(interaction)
             interaction.setPosition(
-                getX() + getShapeRendering()!!.getWidth() / 2 - interaction.getShapeRendering()!!.getWidth() / 2,
-                getY() + getShapeRendering()!!.getHeight() / 2 - interaction.getShapeRendering()!!.getHeight() / 2
+                x + shapeRendering!!.getWidth() / 2 - interaction.shapeRendering!!.getWidth() / 2,
+                y + shapeRendering!!.getHeight() / 2 - interaction.shapeRendering!!.getHeight() / 2
             )
             interaction.startToInteract()
         }

@@ -48,17 +48,17 @@ class InteractionHero(
     private var mPath: PathHero? = null
 
     init {
-        mType = IInteraction.Type.HERO
+        type = IInteraction.Type.HERO
         initialize(x, y, aMapping)
         collisionType = CollisionObstacleComponent.HERO
     }
 
-    override fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable()
+    override fun hasTouchInteraction(x: Float, y: Float): Boolean = isClickable
 
     override fun setMovable(isMovable: Boolean) {
         super.setMovable(isMovable)
         // Stopping (a freeze, an obstacle, a frozen state) also drops the order to walk somewhere.
-        if (mPath != null && !isMovable()) {
+        if (mPath != null && !isMovable) {
             setPath(null)
         }
     }
@@ -107,9 +107,9 @@ class InteractionHero(
         if (path != null) {
             if (path.hasNextPoint()) {
                 val transform = this.getComponent(TransformComponent::class.java)
-                // float heroShapeHalfWidth = mMap.getPlayer().getHero().getShapeRendering().getWidth() / 2;
+                // float heroShapeHalfWidth = map.getPlayer().getHero().shapeRendering.getWidth() / 2;
                 val pos2D = Vector2(transform.position.x /*+ heroShapeHalfWidth*/, transform.position.y)
-                val velocity = path.getVelocityForPosAndTime(pos2D, dt, mId)
+                val velocity = path.getVelocityForPosAndTime(pos2D, dt, id)
                 setVelocity(velocity)
 
                 mWalkTime += dt
@@ -172,7 +172,7 @@ class InteractionHero(
             // - an invocation into the default map
             val portalInfo = mPortalInfo
             if (portalInfo != null) {
-                if (portalInfo.originMap!!.compareTo(mMap!!.mapName) == 0) {
+                if (portalInfo.originMap!!.compareTo(map!!.mapName) == 0) {
                     // it's a come back to the invoking map
                     mPortalInfo = null
                     stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
@@ -186,9 +186,9 @@ class InteractionHero(
             } else {
                 // it's an invocation into a map
                 val newPortalInfo = MapTownPortalInfo()
-                newPortalInfo.originMap = mMap!!.mapName
-                newPortalInfo.x = getX()
-                newPortalInfo.y = getY()
+                newPortalInfo.originMap = map!!.mapName
+                newPortalInfo.x = x
+                newPortalInfo.y = y
                 mPortalInfo = newPortalInfo
 
                 val gameMode = Profile.getInstance().gameMode
