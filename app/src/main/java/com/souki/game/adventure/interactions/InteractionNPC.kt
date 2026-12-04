@@ -75,9 +75,11 @@ class InteractionNPC(
         val markShape = mMarkShape ?: return
 
         val transform = this.getComponent(TransformComponent::class.java)
-        // toFloat(): getRegionWidth()/getRegionHeight() return int, which Java widened silently.
-        val widthFrame = currentFrame!!.regionWidth.toFloat()
-        val heightFrame = currentFrame!!.regionHeight.toFloat()
+        // toFloat(): getRegionWidth()/getRegionHeight() return int, which Java widened silently. A
+        // frameless NPC has no mark size to compute (the Java's currentFrame!! was the NPE).
+        val frame = currentFrame ?: return
+        val widthFrame = frame.regionWidth.toFloat()
+        val heightFrame = frame.regionHeight.toFloat()
 
         val interactionRegion = mInteractionTextureRegion ?: return
         val width = interactionRegion.regionWidth.toFloat()
@@ -120,8 +122,11 @@ class InteractionNPC(
         val interactionRegion = mInteractionTextureRegion
 
         if (mIsInteractionShown && interactionRegion != null) {
-            val widthFrame = currentFrame!!.regionWidth.toFloat()
-            val heightFrame = currentFrame!!.regionHeight.toFloat()
+            // A frameless NPC cannot size the mark (the Java's currentFrame!! / batch!! were NPEs);
+            // the batch arrives from the renderer, so the ?. below only marks its parameter type.
+            val frame = currentFrame ?: return
+            val widthFrame = frame.regionWidth.toFloat()
+            val heightFrame = frame.regionHeight.toFloat()
 
             val width = interactionRegion.regionWidth.toFloat()
             val height = interactionRegion.regionHeight.toFloat()
@@ -130,7 +135,7 @@ class InteractionNPC(
             val originX = (widthFrame - width) / 2 * transform.scale //transform.originOffset.x;
             val originY = heightFrame * transform.scale //transform.originOffset.y;
 
-            batch!!.draw(
+            batch?.draw(
                 interactionRegion,
                 transform.position.x + transform.originOffset.x,
                 transform.position.y + transform.originOffset.y,
@@ -162,7 +167,9 @@ class InteractionNPC(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            ((mMarkShape!!.getBounds().contains(x, y)) || shapeInteraction.getBounds().contains(x, y))
+            // The mark exists as soon as the interaction is shown, which gates this && chain; ?. says
+            // it where the Java dereferenced the field blind (same shape as InteractionPortal).
+            (mMarkShape?.getBounds()?.contains(x, y) == true || shapeInteraction.getBounds().contains(x, y))
 
     override fun onTouchInteraction() {
         QuestManager.onNPC(this)
@@ -187,7 +194,11 @@ class InteractionNPC(
         if (!res && aAction != null && InteractionActionType.ActionType.DIALOG == aAction.type) {
             setDialogId(aAction.value)
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
-            launchEffect(EffectFactory.getEffect(Effect.Type.valueOf(aAction.value!!))!!)
+            // An effect value that names no loaded effect launches nothing (the Java's chained !!
+            // threw for exactly that).
+            val effectValue = aAction.value ?: return res
+            val effect = EffectFactory.getEffect(Effect.Type.valueOf(effectValue)) ?: return res
+            launchEffect(effect)
         } else if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             map.getInteractions().removeValue(this, true)
             destroy()

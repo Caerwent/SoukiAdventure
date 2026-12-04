@@ -8,6 +8,7 @@ import com.souki.game.adventure.dialogs.DialogsManager
 import com.souki.game.adventure.entity.components.CollisionInteractionComponent
 import com.souki.game.adventure.events.EventDispatcher
 import com.souki.game.adventure.items.Chest
+import com.badlogic.gdx.utils.Array
 import com.souki.game.adventure.items.Item
 import com.souki.game.adventure.items.ItemFactory
 import com.souki.game.adventure.map.GameMap
@@ -101,33 +102,40 @@ class InteractionChest(
         shapeInteraction.getBounds().contains(x, y) && !mIsOpen
 
     override fun onTouchInteraction() {
-        val needItem = mRequiredItem != null && mRequiredItem!!.isNotEmpty()
-        val needPersistentItem = mPersistentRequiredItem != null && mPersistentRequiredItem!!.isNotEmpty()
+        // Locals for the two key ids: isNullOrEmpty then gives the need flags and the smart cast the
+        // `mX != null && mX!!.isNotEmpty()` pairs were spelling.
+        val requiredItem = mRequiredItem
+        val persistentRequiredItem = mPersistentRequiredItem
+        val needItem = !requiredItem.isNullOrEmpty()
+        val needPersistentItem = !persistentRequiredItem.isNullOrEmpty()
+        // No player means no key in any inventory, which the branches below already handle by showing
+        // the "you need the key" dialog; the Java's getPlayer()!! was an NPE for that moment.
+        val player = map.getPlayer()
         var item: Item? = null
         if (needItem) {
-            val items = map.getPlayer()!!.getItemsInventoryById(mRequiredItem)
+            val items = player?.getItemsInventoryById(requiredItem) ?: Array()
             if (items.size > 0) {
                 item = items[0]
             }
         }
         var persistentItem: Item? = null
         if (needPersistentItem) {
-            val persistentItems = map.getPlayer()!!.getItemsInventoryById(mPersistentRequiredItem)
+            val persistentItems = player?.getItemsInventoryById(persistentRequiredItem) ?: Array()
             if (persistentItems.size > 0) {
                 persistentItem = persistentItems[0]
             }
         }
         if (needPersistentItem && persistentItem == null) {
-            showMissingKeyDialog(mPersistentRequiredItem!!)
+            showMissingKeyDialog(persistentRequiredItem)
             return
         }
         if (needItem && item == null) {
-            showMissingKeyDialog(mRequiredItem!!)
+            showMissingKeyDialog(requiredItem)
             return
         }
 
         if (needItem) {
-            map.getPlayer()!!.removeItem(item)
+            player?.removeItem(item)
         }
         mIsOpen = true
         setState("OPEN")
@@ -151,12 +159,14 @@ class InteractionChest(
     // function now: "you need <item> here". The key's short description is appended to the first
     // phrase of the needKey dialog, in place, on the cloned dialog.
     private fun showMissingKeyDialog(requiredItemId: String) {
-        val needDialog = DialogsManager.getDialog("needKey")!!.clone()
-        val step = needDialog.dialogs!![0]
-        var msg = step.phrases!![0]
-        msg += " " + ItemFactory
-            .getInventoryItem(Item.ItemTypeID.valueOf(requiredItemId)).itemShortDescription
-        step.phrases!![0] = msg
+        // The needKey dialog, its single step and its single phrase all live in data/dialogs.json;
+        // each `?: return` stands where the Java dereferenced that static shape blind.
+        val baseDialog = DialogsManager.getDialog("needKey") ?: return
+        val needDialog = baseDialog.clone()
+        val step = needDialog.dialogs?.getOrNull(0) ?: return
+        val msg = step.phrases?.getOrNull(0) ?: return
+        step.phrases?.set(0, msg + " " + ItemFactory
+            .getInventoryItem(Item.ItemTypeID.valueOf(requiredItemId)).itemShortDescription)
         EventDispatcher.onStartDialog(needDialog)
     }
 

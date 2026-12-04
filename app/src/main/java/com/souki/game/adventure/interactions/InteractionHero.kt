@@ -67,10 +67,10 @@ class InteractionHero(
 
     fun setPath(p: PathHero?) {
         mPath = p
-        if (mPath == null) {
+        if (p == null) {
             setVelocity(0f, 0f)
         } else {
-            mPath!!.reset()
+            p.reset()
         }
 
         mWalkTime = 0f
@@ -81,17 +81,20 @@ class InteractionHero(
     fun renderShadowed(x: Float, y: Float, batch: Batch?) {
         val transform = this.getComponent(TransformComponent::class.java)
 
-        val width = currentFrame!!.regionWidth.toFloat()
-        val height = currentFrame!!.regionHeight.toFloat()
+        // A frameless hero draws no shadow spot (the Java's currentFrame!! / batch!! were NPEs).
+        val frame = currentFrame ?: return
+        val spriteBatch = batch ?: return
+        val width = frame.regionWidth.toFloat()
+        val height = frame.regionHeight.toFloat()
         //Allow for Offset
         val originX = 0f //transform.originOffset.x;
         val originY = 0f //transform.originOffset.y;
-        val color = batch!!.getColor()
+        val color = spriteBatch.getColor()
         val oldTrans = color.a
         color.a *= 0.5f
 
-        batch.draw(
-            currentFrame,
+        spriteBatch.draw(
+            frame,
             x + transform.originOffset.x, y + transform.originOffset.y,
             originX, originY,
             width, height,
@@ -172,7 +175,7 @@ class InteractionHero(
             // - an invocation into the default map
             val portalInfo = mPortalInfo
             if (portalInfo != null) {
-                if (portalInfo.originMap!!.compareTo(map.mapName) == 0) {
+                if (portalInfo.originMap == map.mapName) {
                     // it's a come back to the invoking map
                     mPortalInfo = null
                     stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
@@ -223,7 +226,9 @@ class InteractionHero(
     fun launchTownPortalArrivalEffect(aPortalInfo: MapTownPortalInfo?) {
         mPortalInfo = aPortalInfo
 
-        val portalBackEffect = EffectFactory.getEffect(Effect.Type.PORTAL)!!
+        // The PORTAL effect is one of the hand-built ones in EffectFactory and cannot be missing;
+        // `?: return` names that where the Java asserted it.
+        val portalBackEffect = EffectFactory.getEffect(Effect.Type.PORTAL) ?: return
         portalBackEffect.setPlayMode(Animation.PlayMode.REVERSED)
         launchEffect(portalBackEffect)
     }

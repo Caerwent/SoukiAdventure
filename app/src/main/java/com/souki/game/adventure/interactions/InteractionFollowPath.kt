@@ -100,10 +100,12 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH == aAction.type) {
+            // A SET_PATH value naming no path of the map keeps the current path — the Java's newPath!!
+            // was an NPE for exactly that.
             val newPath = map.getPaths()[aAction.value]
-            if (mPath !== newPath) {
+            if (newPath != null && mPath !== newPath) {
                 mPath = newPath
-                newPath!!.setCompleted(false)
+                newPath.setCompleted(false)
                 setNearestPathPoint()
                 applyLoopProperties(newPath)
             }
@@ -118,8 +120,9 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH_REVERSE == aAction.type) {
+            // Same "unknown path keeps the current one" skip as the SET_PATH branch.
             val newPath = map.getPaths()[aAction.value]
-            if (mPath !== newPath) {
+            if (newPath != null && mPath !== newPath) {
                 mPath = newPath
                 applyLoopProperties(newPath)
             }
@@ -144,13 +147,14 @@ open class InteractionFollowPath(
     }
 
     // The looping properties of the template are re-applied on every reroute, which is also what the
-    // Java did in both SET_PATH branches.
-    private fun applyLoopProperties(path: PathMap?) {
+    // Java did in both SET_PATH branches. The path is non-null since wave 10: the only caller passes
+    // the reroute target it has just checked.
+    private fun applyLoopProperties(path: PathMap) {
         if (properties.containsKey("looping")) {
-            path!!.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))
+            path.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))
         }
         if (properties.containsKey("loopingReversing")) {
-            path!!.setLoopReversing(java.lang.Boolean.valueOf(properties["loopingReversing"] as String))
+            path.setLoopReversing(java.lang.Boolean.valueOf(properties["loopingReversing"] as String))
         }
     }
 

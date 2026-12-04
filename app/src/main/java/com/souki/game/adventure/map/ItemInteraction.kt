@@ -46,13 +46,16 @@ class ItemInteraction(
 
     init {
         mItem = ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(id))
-        EntityEngine.getInstance()!!.addEntity(this)
+        EntityEngine.getInstance()?.addEntity(this)
         mShape = RectangleShape()
+        // requireNotNull rather than a guard: an id whose region is missing from the items atlas was
+        // an NPE at this exact line in the Java, and an init block cannot early-return anyway.
+        val itemRegion = requireNotNull(mItem.textureRegion) { "item without texture region: $id" }
         mShape.setShape(
             Rectangle(
                 getX(), getY(),
-                mItem.textureRegion!!.regionWidth * MyGame.SCALE_FACTOR,
-                mItem.textureRegion!!.regionHeight * MyGame.SCALE_FACTOR
+                itemRegion.regionWidth * MyGame.SCALE_FACTOR,
+                itemRegion.regionHeight * MyGame.SCALE_FACTOR
             )
         )
         add(CollisionObstacleComponent(CollisionObstacleComponent.ITEM, mShape, id, this, this))
@@ -69,11 +72,13 @@ class ItemInteraction(
         get() = mShape
 
     override fun render(batch: Batch?) {
-        val width = mItem.textureRegion!!.regionWidth.toFloat()
-        val height = mItem.textureRegion!!.regionHeight.toFloat()
+        // An item whose region vanished has nothing to draw (the Java's textureRegion!! was the NPE).
+        val itemRegion = mItem.textureRegion ?: return
+        val width = itemRegion.regionWidth.toFloat()
+        val height = itemRegion.regionHeight.toFloat()
 
         batch?.draw(
-            mItem.textureRegion,
+            itemRegion,
             getX(), getY(),
             0f, 0f, // Allow for Offset — always zero, as in the original
             width, height,
