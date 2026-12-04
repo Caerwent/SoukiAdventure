@@ -120,7 +120,7 @@ class InteractionMonsterFireballGenerator(
         properties["autoStart"] = "true"
         mapping.properties = properties
 
-        val interaction = InteractionFactory.getInstance()
+        val interaction = InteractionFactory
             .createInteractionInstance(getX(), getY(), mapping, null, mMap)
             as InteractionMonsterFireball?
         if (interaction != null) {

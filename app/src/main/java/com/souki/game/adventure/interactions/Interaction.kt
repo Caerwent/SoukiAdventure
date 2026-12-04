@@ -444,7 +444,7 @@ open class Interaction(
                 if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
                     mCurrentState!!.name == event.value
                 ) {
-                    EventDispatcher.getInstance().onInteractionEvent(event)
+                    EventDispatcher.onInteractionEvent(event)
                 }
             }
             val newStateName = mCurrentState!!.name
@@ -457,7 +457,7 @@ open class Interaction(
     }
 
     override fun destroy() {
-        EventDispatcher.getInstance().removeInteractionEventListener(this)
+        EventDispatcher.removeInteractionEventListener(this)
         saveInPersistence()
 
         EntityEngine.getInstance()?.removeEntity(this)
@@ -532,8 +532,8 @@ open class Interaction(
         updateInteraction(0f)
         updateLight()
 
-        eventsAction?.let { EventDispatcher.getInstance().addInteractionEventListener(this) }
-        questsActions?.let { EventDispatcher.getInstance().addQuestListener(this) }
+        eventsAction?.let { EventDispatcher.addInteractionEventListener(this) }
+        questsActions?.let { EventDispatcher.addQuestListener(this) }
         add(InteractionComponent(this))
     }
 
@@ -611,7 +611,7 @@ open class Interaction(
                 if (InteractionEvent.EventType.END_STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
                     state.name == event.value
                 ) {
-                    EventDispatcher.getInstance().onInteractionEvent(event)
+                    EventDispatcher.onInteractionEvent(event)
                 }
             }
         }
@@ -800,7 +800,7 @@ open class Interaction(
                 if (InteractionEvent.EventType.COLLISION == InteractionEvent.EventType.valueOf(event.type!!)) {
                     val emittedEvent = event.clone()
                     emittedEvent.value = aEntity.mName
-                    EventDispatcher.getInstance().onInteractionEvent(emittedEvent)
+                    EventDispatcher.onInteractionEvent(emittedEvent)
                 }
             }
             return true
@@ -832,7 +832,7 @@ open class Interaction(
         }
         this.add(CollisionInteractionComponent(getShapeInteraction(), this, this))
         questsActions?.forEach { action ->
-            onQuestEvent(QuestManager.getInstance().getQuestFromId(action.questId))
+            onQuestEvent(QuestManager.getQuestFromId(action.questId))
         }
         if (shouldNotifyStartState) {
             shouldNotifyStartState = false
@@ -840,7 +840,7 @@ open class Interaction(
                 if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
                     mCurrentState!!.name == event.value
                 ) {
-                    EventDispatcher.getInstance().onInteractionEvent(event)
+                    EventDispatcher.onInteractionEvent(event)
                 }
             }
         }
@@ -986,9 +986,9 @@ open class Interaction(
             removeLight()
             return true
         } else if (aAction != null && InteractionActionType.ActionType.ACTIVATE_QUEST == aAction.type) {
-            val quest = QuestManager.getInstance().getQuestFromId(aAction.value)
+            val quest = QuestManager.getQuestFromId(aAction.value)
             if (quest != null && !quest.isActivated() && !quest.isCompleted()) {
-                QuestManager.getInstance().activateQuestIfAllDependenciesCompleted(quest)
+                QuestManager.activateQuestIfAllDependenciesCompleted(quest)
                 return true
             }
         }
@@ -1007,7 +1007,7 @@ open class Interaction(
                 if (questId != null && questAction.questId != null &&
                     questId == questAction.questId
                 ) {
-                    val livingQuest = QuestManager.getInstance().getLivingQuestFromId(questId)
+                    val livingQuest = QuestManager.getLivingQuestFromId(questId)
                     var doAction = false
                     if (questAction.questState == InteractionQuestAction.QuestState.FINISHED &&
                         aQuest.isCompleted() &&
@@ -1109,7 +1109,7 @@ open class Interaction(
             if (getState(effect.targetState) != null) {
                 effectAction = effect
             }
-            EventDispatcher.getInstance().onInteractionEvent(
+            EventDispatcher.onInteractionEvent(
                 InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_START.name, effect.id!!.name)
             )
         }
@@ -1161,7 +1161,7 @@ open class Interaction(
         }
         val sound = effectLaunched!!.sound
         if (sound != null && sound.isNotEmpty()) {
-            AudioManager.getInstance().onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, sound))
+            AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, sound))
         }
     }
 
@@ -1173,11 +1173,11 @@ open class Interaction(
 
         val sound = effect.sound
         if (sound != null && sound.isNotEmpty()) {
-            AudioManager.getInstance().onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_STOP, sound))
+            AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_STOP, sound))
         }
 
         if (effect.id == Effect.Type.PORTAL) {
-            EventDispatcher.getInstance().onInteractionEvent(
+            EventDispatcher.onInteractionEvent(
                 InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_STOP.name, effect.id!!.name)
             )
         }
@@ -1186,7 +1186,7 @@ open class Interaction(
     }
 
     protected open fun stopEffectAction() {
-        EventDispatcher.getInstance().onInteractionEvent(
+        EventDispatcher.onInteractionEvent(
             InteractionEvent(getId(), InteractionEvent.EventType.EFFECT_STOP.name, effectAction!!.id!!.name)
         )
         effectAction = null

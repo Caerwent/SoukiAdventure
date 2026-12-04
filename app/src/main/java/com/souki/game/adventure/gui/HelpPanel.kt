@@ -68,7 +68,7 @@ class HelpPanel : Table() {
                 // A fresh val per scroll rather than the loop variable the Java reused: a listener
                 // closing over a var would see the next iteration's slot.
                 val inventorySlot = InventorySlot()
-                val scroll = ItemFactory.getInstance()
+                val scroll = ItemFactory
                     .getInventoryItem(Item.ItemTypeID.valueOf(foundScrolls[i]))
                 mSlots.put(foundScrolls[i], inventorySlot)
                 inventorySlot.setTouchable(Touchable.enabled)

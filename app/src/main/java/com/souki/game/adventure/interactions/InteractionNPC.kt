@@ -155,8 +155,8 @@ class InteractionNPC(
     override fun onStopCollisionInteraction(aEntity: CollisionInteractionComponent) {
         mIsInteractionShown = false
         if (getDialogId() != null) {
-            EventDispatcher.getInstance()
-                .onStopDialog(DialogsManager.getInstance().getDialog(getDialogId()))
+            EventDispatcher
+                .onStopDialog(DialogsManager.getDialog(getDialogId()))
         }
     }
 
@@ -165,12 +165,12 @@ class InteractionNPC(
             ((mMarkShape!!.getBounds().contains(x, y)) || getShapeInteraction()!!.getBounds().contains(x, y))
 
     override fun onTouchInteraction() {
-        QuestManager.getInstance().onNPC(this)
+        QuestManager.onNPC(this)
         if (getDialogId() != null) {
             //Gdx.app.debug("DEBUG", "start dialog " + getDialogId());
 
-            EventDispatcher.getInstance()
-                .onStartDialog(DialogsManager.getInstance().getDialog(getDialogId()))
+            EventDispatcher
+                .onStartDialog(DialogsManager.getDialog(getDialogId()))
         }
     }
 
@@ -187,7 +187,7 @@ class InteractionNPC(
         if (!res && aAction != null && InteractionActionType.ActionType.DIALOG == aAction.type) {
             setDialogId(aAction.value)
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
-            launchEffect(EffectFactory.getInstance().getEffect(Effect.Type.valueOf(aAction.value!!))!!)
+            launchEffect(EffectFactory.getEffect(Effect.Type.valueOf(aAction.value!!))!!)
         } else if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             mMap!!.getInteractions().removeValue(this, true)
             destroy()

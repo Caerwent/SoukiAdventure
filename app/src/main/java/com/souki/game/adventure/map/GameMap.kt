@@ -165,7 +165,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     // The key is a lookup into the strings bundle, not a file name.
                     val musicKey = AssetsUtility.getString(music)!!
                     mMusic = musicKey
-                    AudioManager.getInstance().onAudioEvent(AudioEvent(AudioEvent.Type.MUSIC_LOAD, musicKey))
+                    AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.MUSIC_LOAD, musicKey))
                 }
             }
             mPlayer = Player(this)
@@ -302,10 +302,10 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     // map when nothing else placed the hero. Same two call sites as in the Java.
     private fun activatePortalQuest(portal: InteractionPortal) {
         val questId = portal.getQuestId() ?: return
-        val theQuest = QuestManager.getInstance().getQuestFromId(questId)
+        val theQuest = QuestManager.getQuestFromId(questId)
         if (theQuest != null && !theQuest.isCompleted()) {
             theQuest.setActivated(true)
-            EventDispatcher.getInstance().onQuestActivated(theQuest)
+            EventDispatcher.onQuestActivated(theQuest)
         }
     }
 
@@ -391,7 +391,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     fun playMusic(aPlay: Boolean) {
         val music = mMusic
         if (music != null && music.isNotEmpty()) {
-            AudioManager.getInstance().onAudioEvent(
+            AudioManager.onAudioEvent(
                 AudioEvent(
                     if (aPlay) AudioEvent.Type.MUSIC_PLAY_LOOP else AudioEvent.Type.MUSIC_STOP,
                     music
@@ -663,7 +663,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 val mapping = mInteractionMappingManager.getInterationMapping(tmapObject.getName())
                     ?: continue
 
-                val interaction = InteractionFactory.getInstance()
+                val interaction = InteractionFactory
                     .createInteractionInstance(x, y, mapping, tmapObject.getProperties(), this)
                 if (interaction != null) {
                     interaction.setCamera(mCamera)
@@ -675,7 +675,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 val mapping = mInteractionMappingManager.getInterationMapping(tmapObject.getName())
                     ?: continue
 
-                val interaction = InteractionFactory.getInstance()
+                val interaction = InteractionFactory
                     .createInteractionInstance(x, y, mapping, tmapObject.getProperties(), this)
                 if (interaction != null) {
                     interaction.setCamera(mCamera)

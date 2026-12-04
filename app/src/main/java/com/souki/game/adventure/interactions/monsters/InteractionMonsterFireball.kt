@@ -166,7 +166,7 @@ class InteractionMonsterFireball(
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (aEntity.mHandler != null && mCurrentState!!.name != InteractionState.STATE_EXPLODE && isMovable()) {
             val map = mMap!!
-            EventDispatcher.getInstance().onMapReloadRequested(map.mapName, map.getFromMapId())
+            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }
 

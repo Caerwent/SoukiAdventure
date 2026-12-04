@@ -10,7 +10,7 @@ import kotlinx.serialization.builtins.ListSerializer
 
 // Loads the crafting recipes and the chest contents, and answers the two questions the inventory asks:
 // what does this item look like, and what do these two items make together.
-class ItemFactory private constructor() {
+object ItemFactory {
 
     // gdx used an OrderedMap keyed by ItemTypeID; a LinkedHashMap keeps the same iteration order, which
     // the recipes rely on when the same pair appears twice in the file.
@@ -20,17 +20,8 @@ class ItemFactory private constructor() {
     // Plain map since wave 10 (single render thread — see AudioManager's note).
     private val chestList: MutableMap<String, Chest> = mutableMapOf()
 
-    companion object {
-        private const val ITEM_COMBINAISON_FILE = "data/items/item_combinaisons.json"
-        private const val CHEST_FILE = "data/items/chest.json"
-
-        private var _instance: ItemFactory? = null
-
-        @JvmStatic
-        fun getInstance(): ItemFactory {
-            return _instance ?: ItemFactory().also { _instance = it }
-        }
-    }
+    private const val ITEM_COMBINAISON_FILE = "data/items/item_combinaisons.json"
+    private const val CHEST_FILE = "data/items/chest.json"
 
     init {
         // Both files are bare arrays, so the element type is wrapped in a ListSerializer.

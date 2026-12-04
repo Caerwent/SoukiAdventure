@@ -137,7 +137,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         accumulator = 0.0
         currentTime = TimeUtils.millis() / 1000.0
 
-        QuestManager.getInstance()
+        QuestManager
 
         assetManager = AssetManager()
 
@@ -172,7 +172,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     private fun releaseMap() {
         val currentMap = map
         if (currentMap != null) {
-            EventDispatcher.getInstance().onMapUnloaded(currentMap.mapName)
+            EventDispatcher.onMapUnloaded(currentMap.mapName)
             currentMap.playMusic(false)
             currentMap.destroy()
             EntityEngine.destroyInstance()
@@ -210,7 +210,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         EntityEngine.getInstance()!!.addSystem(CollisionInteractionSystem())
         map = GameMap(targetMapId, info.mFromMapId, camera, info.mTownPortalInfo)
         bobController.setMap(map)
-        EventDispatcher.getInstance().onMapLoaded(map)
+        EventDispatcher.onMapLoaded(map)
         map!!.playMusic(true)
     }
 

@@ -113,7 +113,7 @@ open class InteractionFollowPath(
                 setMovable(true)
                 val event =
                     InteractionEvent(mId, InteractionEvent.EventType.START_PATH.name, aAction.value)
-                EventDispatcher.getInstance().onInteractionEvent(event)
+                EventDispatcher.onInteractionEvent(event)
             }
             return true
         }
@@ -135,7 +135,7 @@ open class InteractionFollowPath(
                 setMovable(true)
                 val event =
                     InteractionEvent(mId, InteractionEvent.EventType.START_PATH.name, aAction.value)
-                EventDispatcher.getInstance().onInteractionEvent(event)
+                EventDispatcher.onInteractionEvent(event)
             }
             return true
         }

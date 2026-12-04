@@ -45,7 +45,7 @@ class ItemInteraction(
     private val mCollisions: Array<CollisionObstacleComponent> = Array()
 
     init {
-        mItem = ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.valueOf(id))
+        mItem = ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(id))
         EntityEngine.getInstance()!!.addEntity(this)
         mShape = RectangleShape()
         mShape.setShape(

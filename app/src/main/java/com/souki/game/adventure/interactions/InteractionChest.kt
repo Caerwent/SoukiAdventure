@@ -40,7 +40,7 @@ class InteractionChest(
     init {
         mType = IInteraction.Type.CHEST
         initialize(x, y, aMapping)
-        mChest = ItemFactory.getInstance().getChest(aMap!!.mapName + "_" + getId())
+        mChest = ItemFactory.getChest(aMap!!.mapName + "_" + getId())
     }
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
@@ -136,11 +136,11 @@ class InteractionChest(
         // mChest!!.items!! : a chest id matching no entry of chest.json left the Java with a null chest
         // and its for-loop over getItems() threw the NPE at this same point. Kept loud.
         for (itemId in mChest!!.items!!) {
-            val foundItem = ItemFactory.getInstance()
+            val foundItem = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(itemId))
             // mMap.getPlayer().onItemFound(item);
-            EventDispatcher.getInstance().onItemFound(foundItem)
-            AudioManager.getInstance().onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
+            EventDispatcher.onItemFound(foundItem)
+            AudioManager.onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
         }
 
         if (getPersistence() != IInteraction.Persistence.NONE) {
@@ -152,13 +152,13 @@ class InteractionChest(
     // function now: "you need <item> here". The key's short description is appended to the first
     // phrase of the needKey dialog, in place, on the cloned dialog.
     private fun showMissingKeyDialog(requiredItemId: String) {
-        val needDialog = DialogsManager.getInstance().getDialog("needKey")!!.clone()
+        val needDialog = DialogsManager.getDialog("needKey")!!.clone()
         val step = needDialog.dialogs!![0]
         var msg = step.phrases!![0]
-        msg += " " + ItemFactory.getInstance()
+        msg += " " + ItemFactory
             .getInventoryItem(Item.ItemTypeID.valueOf(requiredItemId)).itemShortDescription
         step.phrases!![0] = msg
-        EventDispatcher.getInstance().onStartDialog(needDialog)
+        EventDispatcher.onStartDialog(needDialog)
     }
 
     companion object {

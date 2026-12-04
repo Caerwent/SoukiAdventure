@@ -12,21 +12,12 @@ import kotlinx.serialization.builtins.ListSerializer
 // AssetsUtility so the same dialog reads in French or English depending on the language in
 // settings.json. The lookup happens once at load rather than at draw time, which is why the phrases
 // are overwritten in place.
-class DialogsManager private constructor() {
+object DialogsManager {
 
     // Insertion order matters: gdx held these in an OrderedMap.
     private val mDialogs: LinkedHashMap<String, GameDialog> = LinkedHashMap()
 
-    companion object {
-        private const val DIALOGS_LIST = "data/dialogs/dialogs.json"
-
-        private var _instance: DialogsManager? = null
-
-        @JvmStatic
-        fun getInstance(): DialogsManager {
-            return _instance ?: DialogsManager().also { _instance = it }
-        }
-    }
+    private const val DIALOGS_LIST = "data/dialogs/dialogs.json"
 
     init {
         // The file is one array and no class stands for the array itself, which is why gdx read it as

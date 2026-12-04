@@ -55,7 +55,7 @@ class DialogTable(aWidth: Int, aHeight: Int) : Table(), IDialogListener {
             }
         })
         setTouchable(Touchable.enabled)
-        EventDispatcher.getInstance().addDialogListener(this)
+        EventDispatcher.addDialogListener(this)
     }
 
     private fun displayNextDialog() {
@@ -86,9 +86,9 @@ class DialogTable(aWidth: Int, aHeight: Int) : Table(), IDialogListener {
             }
             mScrollPane.layout()
         } else {
-            QuestManager.getInstance().onDialogEnd(dialog)
+            QuestManager.onDialogEnd(dialog)
             val event = InteractionEvent(null, InteractionEvent.EventType.DIALOG.name, dialog.id)
-            EventDispatcher.getInstance().onInteractionEvent(event)
+            EventDispatcher.onInteractionEvent(event)
             onStopDialog(dialog)
         }
     }

@@ -131,10 +131,10 @@ class InteractionHero(
         val ret = super.onCollisionObstacleStart(aEntity, aIsPrediction)
         if (ret) {
             if ((aEntity.mType.toInt() and CollisionObstacleComponent.ITEM.toInt()) != 0) {
-                AudioManager.getInstance().onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
+                AudioManager.onAudioEvent(AudioManager.ITEM_FOUND_SOUND)
 
                 // `.item`: ItemInteraction is Kotlin, and its accessor is the generated getItem().
-                EventDispatcher.getInstance()
+                EventDispatcher
                     .onItemFound((aEntity.mData as ItemInteraction).item)
                 // false: the item is not an obstacle, the walk must continue through it.
                 return false
@@ -181,7 +181,7 @@ class InteractionHero(
                     stoppedEffect.setPlayMode(Animation.PlayMode.NORMAL)
                 } else {
                     // it's an invocation into the default map
-                    EventDispatcher.getInstance().onNewMapRequested(portalInfo.originMap, portalInfo)
+                    EventDispatcher.onNewMapRequested(portalInfo.originMap, portalInfo)
                 }
             } else {
                 // it's an invocation into a map
@@ -193,11 +193,11 @@ class InteractionHero(
 
                 val gameMode = Profile.getInstance().gameMode
                 if (gameMode == Profile.GAME_MODE.MODE_FINAL) {
-                    EventDispatcher.getInstance().onNewMapRequested(MyGame.FINAL_MAP, newPortalInfo)
+                    EventDispatcher.onNewMapRequested(MyGame.FINAL_MAP, newPortalInfo)
                 } else if (gameMode == Profile.GAME_MODE.MODE_ENDED) {
-                    EventDispatcher.getInstance().onNewMapRequested(MyGame.ENDED_MAP, newPortalInfo)
+                    EventDispatcher.onNewMapRequested(MyGame.ENDED_MAP, newPortalInfo)
                 } else {
-                    EventDispatcher.getInstance()
+                    EventDispatcher
                         .onNewMapRequested(MyGame.DEFAULT_MAP_NAME, newPortalInfo)
                 }
             }
@@ -223,7 +223,7 @@ class InteractionHero(
     fun launchTownPortalArrivalEffect(aPortalInfo: MapTownPortalInfo?) {
         mPortalInfo = aPortalInfo
 
-        val portalBackEffect = EffectFactory.getInstance().getEffect(Effect.Type.PORTAL)!!
+        val portalBackEffect = EffectFactory.getEffect(Effect.Type.PORTAL)!!
         portalBackEffect.setPlayMode(Animation.PlayMode.REVERSED)
         launchEffect(portalBackEffect)
     }

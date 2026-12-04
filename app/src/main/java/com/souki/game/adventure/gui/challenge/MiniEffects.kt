@@ -38,7 +38,7 @@ class MiniEffects : Table() {
         // kotlinx fills with an empty list, so the test could never fire.
         val availableEffects = Profile.getInstance().availableEffects
         for (effectType in Effect.Type.entries) {
-            val effect = EffectFactory.getInstance().getEffect(effectType)
+            val effect = EffectFactory.getEffect(effectType)
 
             val slot = Table()
             slot.setBackground(GenericUI.getInstance().getSkin().getDrawable("window1"))
@@ -57,7 +57,7 @@ class MiniEffects : Table() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
                         val idx = mSlots.indexOf(event!!.getListenerActor())
                         if (idx >= 0) {
-                            EventDispatcher.getInstance().onNewSelectedEffect(mEffects[idx])
+                            EventDispatcher.onNewSelectedEffect(mEffects[idx])
                         }
                     }
                 })

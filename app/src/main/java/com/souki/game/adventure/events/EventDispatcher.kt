@@ -25,9 +25,12 @@ import com.souki.game.adventure.quests.QuestTask
 // The commented-out mEventsQueue/processInteractionEvent the Java carried was dead code and is gone;
 // events dispatch straight to the listeners, as they already did.
 //
+// Wave 10 also made it an object: the lazy getInstance() singleton it inherited from Java never did
+// anything lazy — one shared hub, created on first touch, is exactly what an object is.
+//
 // The onXxx parameters stay nullable exactly as the Java declared them; deciding which of those
 // nulls are real is the nullability wave, not this one.
-class EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerListener, ISystemEventListener, IGameEventListener, IInteractionEventListener {
+object EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerListener, ISystemEventListener, IGameEventListener, IInteractionEventListener {
 
     private val gameEventsListeners = ListenerList<IGameEventListener>()
     private val dialogListeners = ListenerList<IDialogListener>()
@@ -131,25 +134,5 @@ class EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerL
 
     override fun onInteractionEvent(aEvent: InteractionEvent?) {
         interactionEventListeners.forEach { it.onInteractionEvent(aEvent) }
-    }
-
-    companion object {
-        private var _instance: EventDispatcher? = null
-
-        // A function rather than a property, so the name stays getInstance() for the ~30 callers that all
-        // go through it (they were Java when this was written; they are Kotlin now, but a `val instance`
-        // would still rename the call to `.instance`, so the function is the shape every caller wants).
-        // The lazy "create on first use" is kept as it was, constructor public included — the Java class
-        // never locked the singleton either.
-        @JvmStatic
-        fun getInstance(): EventDispatcher {
-            var instance = _instance
-            if (instance == null) {
-                instance = EventDispatcher()
-                _instance = instance
-            }
-
-            return instance
-        }
     }
 }

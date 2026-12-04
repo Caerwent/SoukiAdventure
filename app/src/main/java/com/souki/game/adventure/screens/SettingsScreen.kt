@@ -45,7 +45,7 @@ class SettingsScreen : Screen {
         )
         exitButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 

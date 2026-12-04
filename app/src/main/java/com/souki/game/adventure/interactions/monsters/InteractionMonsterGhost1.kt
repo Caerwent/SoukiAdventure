@@ -36,7 +36,7 @@ class InteractionMonsterGhost1(
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (aEntity.mHandler != null) {
             val map = mMap!!
-            EventDispatcher.getInstance().onMapReloadRequested(map.mapName, map.getFromMapId())
+            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
         }
     }
 

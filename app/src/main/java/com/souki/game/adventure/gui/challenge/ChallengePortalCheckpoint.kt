@@ -106,7 +106,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         )
 
         if (mIsActivated) {
-            val stone = ItemFactory.getInstance().getInventoryItem(mCurrentPortal!!.mActivateStone)
+            val stone = ItemFactory.getInventoryItem(mCurrentPortal!!.mActivateStone)
             setCurrentStone(stone)
         }
 
@@ -183,7 +183,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
             mIsActivated = true
             saveInPersistence()
             val stone = aSourceSlot.getItemOnTop()
-            EventDispatcher.getInstance().onItemLost(stone)
+            EventDispatcher.onItemLost(stone)
             setCurrentStone(stone)
             challengeCompleted()
         }
@@ -197,6 +197,6 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         portalInfo.originMap = mInteractionChallenge!!.getMap()!!.mapName
         portalInfo.isCheckpoint = true
 
-        EventDispatcher.getInstance().onNewMapRequested(portal.mMapName, portalInfo)
+        EventDispatcher.onNewMapRequested(portal.mMapName, portalInfo)
     }
 }

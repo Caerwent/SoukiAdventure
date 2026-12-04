@@ -135,7 +135,7 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
     open fun saveInPersistence(aGameSession: GameSession): GameSession = aGameSession
 
     protected fun challengeCompleted() {
-        EventDispatcher.getInstance().onInteractionEvent(
+        EventDispatcher.onInteractionEvent(
             InteractionEvent(
                 mInteractionChallenge!!.getId(),
                 InteractionEvent.EventType.CHALLENGE_COMPLETED.name,

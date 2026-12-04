@@ -103,9 +103,9 @@ class MyGame : Game(), ISystemEventListener {
     override fun onMapLoaded(aMap: GameMap?) {
         mScreenRequested = mGameScreen
         if (aMap != null && aMap.mapName.compareTo(FINAL_MAP) == 0) {
-            EventDispatcher.getInstance().onStartDialog(DialogsManager.getInstance().getDialog(FINAL_DIALOG_ID))
+            EventDispatcher.onStartDialog(DialogsManager.getDialog(FINAL_DIALOG_ID))
         } else if (aMap != null && aMap.mapName.compareTo(ENDED_MAP) == 0) {
-            EventDispatcher.getInstance().onStartDialog(DialogsManager.getInstance().getDialog(ENDED_DIALOG_ID))
+            EventDispatcher.onStartDialog(DialogsManager.getDialog(ENDED_DIALOG_ID))
         }
     }
 
@@ -195,7 +195,7 @@ class MyGame : Game(), ISystemEventListener {
 
         setScreen(mMainMenuScreen)
 
-        EventDispatcher.getInstance().addSystemEventListener(this)
+        EventDispatcher.addSystemEventListener(this)
     }
 
     override fun render() {
@@ -216,7 +216,7 @@ class MyGame : Game(), ISystemEventListener {
     fun newProfile() {
         GameSession.createNewSession()
         Profile.newProfile()
-        QuestManager.getInstance().restoreQuestsFromProfile()
+        QuestManager.restoreQuestsFromProfile()
         mGameScreen?.dispose()
         mGameScreen = GameScreen()
         loadDefaultMap()
@@ -247,7 +247,7 @@ class MyGame : Game(), ISystemEventListener {
 
     override fun dispose() {
 
-        EventDispatcher.getInstance().removeSystemEventListener(this)
+        EventDispatcher.removeSystemEventListener(this)
         batch.dispose()
         font.dispose()
         mMainMenuScreen!!.dispose()

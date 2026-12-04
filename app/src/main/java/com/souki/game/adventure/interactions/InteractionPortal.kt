@@ -108,11 +108,11 @@ class InteractionPortal(
         }
         remove(CollisionEffectComponent::class.java)
         if (mActivatedByQuestId != null) {
-            val quest = QuestManager.getInstance().getQuestFromId(mActivatedByQuestId)!!
+            val quest = QuestManager.getQuestFromId(mActivatedByQuestId)!!
             if (quest.isCompleted()) {
                 mActivatedByQuestId = null
             } else {
-                EventDispatcher.getInstance().addQuestListener(this)
+                EventDispatcher.addQuestListener(this)
             }
         }
     }
@@ -235,7 +235,7 @@ class InteractionPortal(
         if (mIsActivated && mTargetMapId != null &&
             InteractionState.STATE_ACTIVATED == mCurrentState!!.name
         ) {
-            EventDispatcher.getInstance().onNewMapRequested(mTargetMapId, null)
+            EventDispatcher.onNewMapRequested(mTargetMapId, null)
         }
     }
 
@@ -290,7 +290,7 @@ class InteractionPortal(
         )
         val activatedByItem = mActivatedByItem
         if (activatedByItem != null) {
-            val item = ItemFactory.getInstance()
+            val item = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(activatedByItem))
             val itemRegion = item.textureRegion!!
             batch.draw(

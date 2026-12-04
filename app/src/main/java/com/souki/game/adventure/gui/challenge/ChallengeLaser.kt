@@ -77,7 +77,7 @@ class ChallengeLaser : ChallengeUI() {
         mContent.top().add(mHelpTable)
         mContent.row()
         val torch = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.TorchFire).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.TorchFire).textureRegion,
         )
         torch.setScaling(Scaling.none)
         mHelpTable.add(torch)
@@ -87,7 +87,7 @@ class ChallengeLaser : ChallengeUI() {
         mHelpTable.add(helpPlus)
 
         val crystal = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.CrystalAnimBlue).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.CrystalAnimBlue).textureRegion,
         )
         crystal.setScaling(Scaling.none)
         mHelpTable.add(crystal)
@@ -114,14 +114,14 @@ class ChallengeLaser : ChallengeUI() {
         mGroup.addActor(backImage)
 
         mMirrorImage = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Mirror).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.Mirror).textureRegion,
         )
         mMirrorImage.setScaling(Scaling.none)
         mMirrorImage.setPosition(10f, 48 + 128f)
         mGroup.addActor(mMirrorImage)
 
         mTorchImage = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.TorchFire).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.TorchFire).textureRegion,
         )
         mTorchImage.setScaling(Scaling.none)
         mTorchImage.setVisible(false)
@@ -129,7 +129,7 @@ class ChallengeLaser : ChallengeUI() {
         mGroup.addActor(mTorchImage)
 
         mCrystalImage = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.CrystalAnimBlue).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.CrystalAnimBlue).textureRegion,
         )
         mCrystalImage.setScaling(Scaling.none)
         mCrystalImage.setVisible(false)
@@ -138,7 +138,7 @@ class ChallengeLaser : ChallengeUI() {
 
         Gdx.app.error("DEBUG", "mPotionType: " + mColor!!.mPotionType)
         val potion = Image(
-            ItemFactory.getInstance().getInventoryItem(mColor!!.mPotionType).textureRegion,
+            ItemFactory.getInventoryItem(mColor!!.mPotionType).textureRegion,
         )
         potion.setScaling(Scaling.none)
         mHelpTable.add(potion)
@@ -150,7 +150,7 @@ class ChallengeLaser : ChallengeUI() {
         mGroup.addActor(mPreLaserImage)
 
         mPotionImage = Image(
-            ItemFactory.getInstance().getInventoryItem(mColor!!.mPotionType).textureRegion,
+            ItemFactory.getInventoryItem(mColor!!.mPotionType).textureRegion,
         )
         mPotionImage.setScaling(Scaling.none)
         mPotionImage.setVisible(false)
@@ -232,13 +232,13 @@ class ChallengeLaser : ChallengeUI() {
     override fun onItemDrop(aSourceSlot: InventorySlot?) {
         if (!mHasTorch && aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.TorchFire)) {
             mHasTorch = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (!mHasCrystal && aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.CrystalAnimBlue)) {
             mHasCrystal = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (!mhasPotion && aSourceSlot!!.doesAcceptItemUseType(mColor!!.mPotionType)) {
             mhasPotion = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else {
             return
         }

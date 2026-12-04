@@ -168,7 +168,7 @@ class InteractionObstacle(
             aEntity.mHandler != null && aEntity.mHandler === mMap!!.getPlayer()!!.getHero()
         ) {
             val map = mMap!!
-            EventDispatcher.getInstance().onMapReloadRequested(map.mapName, map.getFromMapId())
+            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
             return false
         }
 

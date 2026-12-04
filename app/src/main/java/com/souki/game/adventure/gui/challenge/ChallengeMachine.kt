@@ -127,7 +127,7 @@ class ChallengeMachine : ChallengeUI() {
         mContent.top().add(mHelpTable).expandX().padBottom(20f)
         mContent.row().top().fill().center()
         val helpVialBlue = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialBlue).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.VialBlue).textureRegion,
         )
         helpVialBlue.setScaling(Scaling.none)
         mHelpTable.add(helpVialBlue)
@@ -138,9 +138,9 @@ class ChallengeMachine : ChallengeUI() {
 
         val helpVialGreen = Image(
             if (IS_ADDITIVE) {
-                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialGreen).textureRegion
+                ItemFactory.getInventoryItem(Item.ItemTypeID.VialGreen).textureRegion
             } else {
-                ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialYellow).textureRegion
+                ItemFactory.getInventoryItem(Item.ItemTypeID.VialYellow).textureRegion
             },
         )
         helpVialGreen.setScaling(Scaling.none)
@@ -151,7 +151,7 @@ class ChallengeMachine : ChallengeUI() {
         mHelpTable.add(helpPlus2)
 
         val helpVialRed = Image(
-            ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialRed).textureRegion,
+            ItemFactory.getInventoryItem(Item.ItemTypeID.VialRed).textureRegion,
         )
         helpVialRed.setScaling(Scaling.none)
         mHelpTable.add(helpVialRed)
@@ -260,21 +260,21 @@ class ChallengeMachine : ChallengeUI() {
     override fun onItemDrop(aSourceSlot: InventorySlot?) {
         if (aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.VialBlue) && !mHasBlue) {
             mHasBlue = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (
             (if (IS_ADDITIVE) aSourceSlot.doesAcceptItemUseType(Item.ItemTypeID.VialGreen)
                 else aSourceSlot.doesAcceptItemUseType(Item.ItemTypeID.VialYellow)) &&
             !mHasYellowOrGreen
         ) {
             mHasYellowOrGreen = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (aSourceSlot.doesAcceptItemUseType(Item.ItemTypeID.VialRed) && !mHasRed) {
             mHasRed = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (aSourceSlot.doesAcceptItemUseType(Item.ItemTypeID.MachineActivator) && !mHasActivator) {
             mHasActivator = true
             mIsActivated = false
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         }
         mInteractionChallenge!!.saveInPersistence()
         updateUI()
@@ -306,14 +306,14 @@ class ChallengeMachine : ChallengeUI() {
         when (mMixResult) {
             LIQUID_RESULT_BLUE -> {
                 hasChanged = true
-                EventDispatcher.getInstance()
-                    .onItemFound(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialBlue))
+                EventDispatcher
+                    .onItemFound(ItemFactory.getInventoryItem(Item.ItemTypeID.VialBlue))
             }
 
             LIQUID_RESULT_YELLOW_OR_GREEN -> {
                 hasChanged = true
-                EventDispatcher.getInstance().onItemFound(
-                    ItemFactory.getInstance().getInventoryItem(
+                EventDispatcher.onItemFound(
+                    ItemFactory.getInventoryItem(
                         if (IS_ADDITIVE) Item.ItemTypeID.VialGreen else Item.ItemTypeID.VialYellow,
                     ),
                 )
@@ -321,16 +321,16 @@ class ChallengeMachine : ChallengeUI() {
 
             LIQUID_RESULT_RED -> {
                 hasChanged = true
-                EventDispatcher.getInstance()
-                    .onItemFound(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.VialRed))
+                EventDispatcher
+                    .onItemFound(ItemFactory.getInventoryItem(Item.ItemTypeID.VialRed))
             }
 
             // The Java had these two the other way round: RED_YELLOW read PotionYellowLarge under
             // IS_ADDITIVE and BLUE_YELLOW read PotionTealBig. Kept exactly as written.
             LIQUID_RESULT_RED_YELLOW_OR_GREEN -> {
                 hasChanged = true
-                EventDispatcher.getInstance().onItemFound(
-                    ItemFactory.getInstance().getInventoryItem(
+                EventDispatcher.onItemFound(
+                    ItemFactory.getInventoryItem(
                         if (IS_ADDITIVE) Item.ItemTypeID.PotionYellowLarge
                         else Item.ItemTypeID.PotionOrangeLarge,
                     ),
@@ -339,8 +339,8 @@ class ChallengeMachine : ChallengeUI() {
 
             LIQUID_RESULT_BLUE_YELLOW_OR_GREEN -> {
                 hasChanged = true
-                EventDispatcher.getInstance().onItemFound(
-                    ItemFactory.getInstance().getInventoryItem(
+                EventDispatcher.onItemFound(
+                    ItemFactory.getInventoryItem(
                         if (IS_ADDITIVE) Item.ItemTypeID.PotionTealBig
                         else Item.ItemTypeID.PotionGreenSmall,
                     ),
@@ -349,17 +349,17 @@ class ChallengeMachine : ChallengeUI() {
 
             LIQUID_RESULT_BLUE_RED -> {
                 hasChanged = true
-                EventDispatcher.getInstance()
+                EventDispatcher
                     .onItemFound(
-                        ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.PotionVioletLarge),
+                        ItemFactory.getInventoryItem(Item.ItemTypeID.PotionVioletLarge),
                     )
             }
 
             LIQUID_RESULT_BLUE_RED_YELLOW_OR_GREEN -> {
                 hasChanged = true
-                EventDispatcher.getInstance()
+                EventDispatcher
                     .onItemFound(
-                        ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.PotionSilver),
+                        ItemFactory.getInventoryItem(Item.ItemTypeID.PotionSilver),
                     )
             }
         }

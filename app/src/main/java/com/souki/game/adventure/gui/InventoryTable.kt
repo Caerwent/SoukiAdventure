@@ -61,7 +61,7 @@ class InventoryTable : Table(), IPlayerListener {
         mInventoryTable.setSkin(GenericUI.getInstance().getSkin())
         mInventoryTable.setName("Inventory_Slot_Table")
         mInventoryTable.padLeft(5f).padRight(10f)
-        EventDispatcher.getInstance().addPlayerListener(this)
+        EventDispatcher.addPlayerListener(this)
         mDetails = InventoryDetails(200, (Settings.TARGET_HEIGHT - 64) / 2)
 
         mScrollPane = ScrollPane(mInventoryTable, GenericUI.getInstance().getSkin(), "inventoryPane")
@@ -81,7 +81,7 @@ class InventoryTable : Table(), IPlayerListener {
     fun getDragAndDrop(): DragAndDrop = _dragAndDrop
 
     fun destroy() {
-        EventDispatcher.getInstance().removePlayerListener(this)
+        EventDispatcher.removePlayerListener(this)
     }
 
     fun update(aPlayer: Player?) {

@@ -19,7 +19,7 @@ private val PersistenceProvider.musicVolume: Float
  * Created by vincent on 17/03/2017.
  */
 
-class AudioManager private constructor() : AudioEventListener {
+object AudioManager : AudioEventListener {
 
     // Plain maps since wave 10: the whole game runs on the render thread (no Thread/Executor/
     // postRunnable anywhere in app/src/main), and libGDX audio callbacks are delivered on that same
@@ -133,28 +133,15 @@ class AudioManager private constructor() : AudioEventListener {
         }
     }
 
-    companion object {
-        private val TAG: String = AudioManager::class.java.simpleName
+    // Object members rather than a companion since wave 10: AudioManager is an object now, so
+    // AudioManager.ITEM_FOUND_SOUND reads the same from the callers either way.
+    private val TAG: String = AudioManager::class.java.simpleName
 
-        private const val SOUND_ROOT_PATH = "data/sounds/"
+    private const val SOUND_ROOT_PATH = "data/sounds/"
 
-        // Not `const val`: AudioEvent is not a compile-time constant, so these have to be initialised
-        // at class-load time.
-        val ITEM_FOUND_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "item_found.mp3")
+    // Not `const val`: AudioEvent is not a compile-time constant, so these have to be initialised
+    // at object-load time.
+    val ITEM_FOUND_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "item_found.mp3")
 
-        val UI_CLIC_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "menu_click.wav")
-
-        private var sInstance: AudioManager? = null
-
-        @JvmStatic
-        fun getInstance(): AudioManager {
-            var instance = sInstance
-            if (instance == null) {
-                instance = AudioManager()
-                sInstance = instance
-            }
-
-            return instance
-        }
-    }
+    val UI_CLIC_SOUND = AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, "menu_click.wav")
 }

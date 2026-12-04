@@ -77,7 +77,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mHud.fill()
         addActor(mHud)
 
-        EventDispatcher.getInstance().addSystemEventListener(this)
+        EventDispatcher.addSystemEventListener(this)
 
         mZoomOutButton = Image()
         mZoomOutButton.setScaling(Scaling.fit)
@@ -204,10 +204,10 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mInventorySlotTable.setPosition(0f, 0f)
         // The !! are the Java's: getQuestFromId answered null for an unknown id and the HUD would have
         // thrown at construction, which is exactly what it still does.
-        if (QuestManager.getInstance().getQuestFromId(MyGame.QUEST_START_ID)!!.isCompleted()) {
+        if (QuestManager.getQuestFromId(MyGame.QUEST_START_ID)!!.isCompleted()) {
             mInventoryButton.setVisible(true)
         } else {
-            EventDispatcher.getInstance().addQuestListener(this)
+            EventDispatcher.addQuestListener(this)
             mInventoryButton.setVisible(false)
         }
         stack.add(mEffectsPanel)
@@ -225,20 +225,20 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         })
         mInventoryButton.setTouchable(Touchable.enabled)
 
-        if (QuestManager.getInstance().getQuestFromId(MyGame.QUEST_EFFECT_ID)!!.isCompleted()) {
+        if (QuestManager.getQuestFromId(MyGame.QUEST_EFFECT_ID)!!.isCompleted()) {
             mSpellButton.setVisible(true)
             mTabEffects.setVisible(true)
         } else {
             mSpellButton.setVisible(false)
             mTabEffects.setVisible(false)
-            EventDispatcher.getInstance().addQuestListener(this)
+            EventDispatcher.addQuestListener(this)
         }
         mSpellButton.addListener(object : ActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
                 val effectType = mCurrentEffectType
                 if (effectType != null) {
                     gameScreen().getMap()!!.getPlayer()!!.getHero()
-                        .launchEffect(EffectFactory.getInstance().getNewInstanceEffect(effectType))
+                        .launchEffect(EffectFactory.getNewInstanceEffect(effectType))
                 }
             }
 
@@ -265,12 +265,12 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             mMiniEffects.update()
         }
 
-        if (QuestManager.getInstance().getQuestFromId(MyGame.QUEST_HELP_BOOK_ID)!!.isCompleted()) {
+        if (QuestManager.getQuestFromId(MyGame.QUEST_HELP_BOOK_ID)!!.isCompleted()) {
             mTabHelp.setVisible(true)
             mHelpPanel.update()
         } else {
             mTabHelp.setVisible(false)
-            EventDispatcher.getInstance().addQuestListener(this)
+            EventDispatcher.addQuestListener(this)
         }
 
         mHomeButton.addListener(object : ClickListener() {
@@ -303,7 +303,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         if (mCurrentEffectType != null) {
             mSpellButton.setDrawable(
                 TextureRegionDrawable(
-                    EffectFactory.getInstance().getEffect(mCurrentEffectType)!!.getIcon(),
+                    EffectFactory.getEffect(mCurrentEffectType)!!.getIcon(),
                 ),
             )
             mEffectsPanel.update()
@@ -323,8 +323,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     fun getItemDragAndDrop(): DragAndDrop = mInventorySlotTable.getDragAndDrop()
 
     fun destroy() {
-        EventDispatcher.getInstance().removeQuestListener(this)
-        EventDispatcher.getInstance().removeSystemEventListener(this)
+        EventDispatcher.removeQuestListener(this)
+        EventDispatcher.removeSystemEventListener(this)
     }
 
     override fun onQuestActivated(aQuest: Quest?) = Unit
@@ -338,7 +338,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             questId.compareTo(MyGame.QUEST_START_ID) == 0 -> {
                 mInventoryButton.setVisible(true)
                 if (mSpellButton.isVisible) {
-                    EventDispatcher.getInstance().removeQuestListener(this)
+                    EventDispatcher.removeQuestListener(this)
                 }
             }
 
@@ -346,14 +346,14 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
                 mSpellButton.setVisible(true)
                 mTabEffects.setVisible(true)
                 if (mInventoryButton.isVisible && mTabHelp.isVisible) {
-                    EventDispatcher.getInstance().removeQuestListener(this)
+                    EventDispatcher.removeQuestListener(this)
                 }
             }
 
             questId.compareTo(MyGame.QUEST_HELP_BOOK_ID) == 0 -> {
                 mTabHelp.setVisible(true)
                 if (mInventoryButton.isVisible && mTabEffects.isVisible) {
-                    EventDispatcher.getInstance().removeQuestListener(this)
+                    EventDispatcher.removeQuestListener(this)
                 }
             }
         }

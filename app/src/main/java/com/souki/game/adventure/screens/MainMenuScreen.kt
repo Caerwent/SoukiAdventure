@@ -70,7 +70,7 @@ class MainMenuScreen : Screen {
         //Listeners
         newGameButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -100,7 +100,7 @@ class MainMenuScreen : Screen {
 
         mLoadGameButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -110,7 +110,7 @@ class MainMenuScreen : Screen {
         })
         settingsButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -120,7 +120,7 @@ class MainMenuScreen : Screen {
         })
         aboutButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -131,7 +131,7 @@ class MainMenuScreen : Screen {
 
         exitButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -142,7 +142,7 @@ class MainMenuScreen : Screen {
         debugButton.setVisible(false)
         debugButton.addListener(object : ClickListener() {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.getInstance().onAudioEvent(AudioManager.UI_CLIC_SOUND)
+                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
                 return true
             }
 
@@ -187,7 +187,7 @@ class MainMenuScreen : Screen {
 
         /*CHANGE QUEST STATE*/
 
-        val quest = QuestManager.getInstance().getQuestFromId("quest_malo")!!
+        val quest = QuestManager.getQuestFromId("quest_malo")!!
         quest.setActivated(false)
         quest.setCompleted(false)
         for (task in quest.tasks!!) {
@@ -201,9 +201,9 @@ class MainMenuScreen : Screen {
         val savedInventory = Profile.getInstance().inventory
 
         for (itemId in savedInventory) {
-            inventory.add(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.valueOf(itemId)))
+            inventory.add(ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(itemId)))
         }
-        inventory.add(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Hammer))
+        inventory.add(ItemFactory.getInventoryItem(Item.ItemTypeID.Hammer))
         Profile.getInstance().updateInventory(inventory)
     }
 }

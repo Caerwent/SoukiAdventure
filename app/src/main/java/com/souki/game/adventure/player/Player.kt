@@ -35,23 +35,23 @@ class Player(aGameMap: GameMap?) : IItemListener {
         val savedInventory: ArrayList<String> = Profile.getInstance().inventory
 
         for (itemId in savedInventory) {
-            mInventory.add(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.valueOf(itemId)))
+            mInventory.add(ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(itemId)))
         }
         // instantiate the hero
-        mHero = InteractionFactory.getInstance().createInteractionHero(aGameMap)
-        EventDispatcher.getInstance().addItemListener(this)
-        EventDispatcher.getInstance().onInventoryChanged(this)
+        mHero = InteractionFactory.createInteractionHero(aGameMap)
+        EventDispatcher.addItemListener(this)
+        EventDispatcher.onInventoryChanged(this)
     }
 
     fun destroy() {
-        EventDispatcher.getInstance().removeItemListener(this)
+        EventDispatcher.removeItemListener(this)
     }
 
     fun addItem(aItem: Item?) {
         if (!mInventory.contains(aItem, true)) {
             mInventory.add(aItem)
             Profile.getInstance().updateInventory(mInventory)
-            EventDispatcher.getInstance().onInventoryChanged(this)
+            EventDispatcher.onInventoryChanged(this)
 
         }
     }
@@ -60,7 +60,7 @@ class Player(aGameMap: GameMap?) : IItemListener {
         if (mInventory.contains(aItem, true)) {
             mInventory.removeValue(aItem, true)
             Profile.getInstance().updateInventory(mInventory)
-            EventDispatcher.getInstance().onInventoryChanged(this)
+            EventDispatcher.onInventoryChanged(this)
 
         }
     }

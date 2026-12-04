@@ -127,7 +127,7 @@ open class PathMap {
             if (hasNextPoint()) {
                 if (hasFinishPath()) {
                     val event = InteractionEvent(aSourceId, InteractionEvent.EventType.END_PATH.name, mId)
-                    EventDispatcher.getInstance().onInteractionEvent(event)
+                    EventDispatcher.onInteractionEvent(event)
                     hasLooped = true
                 }
                 nextPointIndex = getNextPoint()
@@ -136,7 +136,7 @@ open class PathMap {
                 mIsCompleted = true
                 mVelocity.set(0f, 0f)
                 val event = InteractionEvent(aSourceId, InteractionEvent.EventType.END_PATH.name, mId)
-                EventDispatcher.getInstance().onInteractionEvent(event)
+                EventDispatcher.onInteractionEvent(event)
             }
 
         }
@@ -144,7 +144,7 @@ open class PathMap {
             computeVelocity(bodyPosition, dT)
             if (hasLooped) {
                 val event = InteractionEvent(aSourceId, InteractionEvent.EventType.START_PATH.name, mId)
-                EventDispatcher.getInstance().onInteractionEvent(event)
+                EventDispatcher.onInteractionEvent(event)
             }
         }
         return mVelocity

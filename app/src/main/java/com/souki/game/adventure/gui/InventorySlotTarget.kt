@@ -48,14 +48,14 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
                 consumeScroll(targetItem)
 
             else -> {
-                val combinaison = ItemFactory.getInstance().getItemCombinaison(sourceType, targetType)
+                val combinaison = ItemFactory.getItemCombinaison(sourceType, targetType)
                 val resultItems = combinaison?.resultItems
                 if (combinaison != null && resultItems != null) {
                     for (itemId in resultItems) {
-                        EventDispatcher.getInstance().onItemFound(ItemFactory.getInstance().getInventoryItem(itemId))
+                        EventDispatcher.onItemFound(ItemFactory.getInventoryItem(itemId))
                     }
-                    EventDispatcher.getInstance().onItemLost(sourceItem)
-                    EventDispatcher.getInstance().onItemLost(targetItem)
+                    EventDispatcher.onItemLost(sourceItem)
+                    EventDispatcher.onItemLost(targetItem)
                 }
             }
         }
@@ -66,7 +66,7 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
         val scrolls = Profile.getInstance().foundScrolls
         scrolls.add(scroll.itemTypeID!!.name)
         Profile.getInstance().updateFoundScrolls(scrolls)
-        EventDispatcher.getInstance().onItemLost(scroll)
-        EventDispatcher.getInstance().onNewHelpPage()
+        EventDispatcher.onItemLost(scroll)
+        EventDispatcher.onNewHelpPage()
     }
 }

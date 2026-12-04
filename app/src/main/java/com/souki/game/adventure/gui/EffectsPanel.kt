@@ -56,7 +56,7 @@ class EffectsPanel : Table() {
         // null test could never fire.
         val availableEffects = Profile.getInstance().availableEffects
         for (effectType in Effect.Type.entries) {
-            val effect = EffectFactory.getInstance().getEffect(effectType)
+            val effect = EffectFactory.getEffect(effectType)
             val slot = Table()
             slot.setBackground(GenericUI.getInstance().getSkin().getDrawable("window1"))
             mSlots.add(slot)
@@ -74,19 +74,19 @@ class EffectsPanel : Table() {
                         val idx = mSlots.indexOf(event!!.getListenerActor())
                         if (idx >= 0) {
                             val clickedEffect =
-                                EffectFactory.getInstance().getEffect(Effect.Type.entries[idx])
+                                EffectFactory.getEffect(Effect.Type.entries[idx])
                             val selectedEffectType = Profile.getInstance().selectedEffect
                             if (selectedEffectType != null) {
                                 val selectedEffect =
-                                    EffectFactory.getInstance().getEffect(selectedEffectType)
+                                    EffectFactory.getEffect(selectedEffectType)
                                 // Reference comparison, as in the Java: getEffect answers from a table
                                 // keyed by type, so the two calls hand back the same instance and this
                                 // is really "did I click the one already selected".
                                 if (selectedEffect !== clickedEffect) {
-                                    EventDispatcher.getInstance().onNewSelectedEffect(Effect.Type.entries[idx])
+                                    EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
                                 }
                             } else {
-                                EventDispatcher.getInstance().onNewSelectedEffect(Effect.Type.entries[idx])
+                                EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
                             }
                         }
                     }
@@ -112,7 +112,7 @@ class EffectsPanel : Table() {
             mSelectedItem = mSlots[idx]
             mSelectedItem!!.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
 
-            mDetails.setText(EffectFactory.getInstance().getEffect(Effect.Type.entries[idx])!!.description)
+            mDetails.setText(EffectFactory.getEffect(Effect.Type.entries[idx])!!.description)
         }
     }
 }

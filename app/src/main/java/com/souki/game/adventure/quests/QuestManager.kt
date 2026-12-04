@@ -35,7 +35,7 @@ import kotlinx.serialization.builtins.serializer
 // Where the Java version reached inside a quest without a guard — aQuest.id.compareTo(...),
 // dependenciyQuest.isCompleted(), aQuest.getTasks() — the translation keeps the same unguarded
 // expression rather than silently becoming null-safe; see the notes at each site.
-class QuestManager private constructor() : IItemListener, IQuestListener, IPlayerListener {
+object QuestManager : IItemListener, IQuestListener, IPlayerListener {
 
     private val mQuests = HashMap<String?, Quest>()
 
@@ -44,16 +44,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
 
     private var mCurrentPlayer: Player? = null
 
-    companion object {
-        private const val QUEST_LIST = "data/quests/quests.json"
-
-        private var _instance: QuestManager? = null
-
-        @JvmStatic
-        fun getInstance(): QuestManager {
-            return _instance ?: QuestManager().also { _instance = it }
-        }
-    }
+    private const val QUEST_LIST = "data/quests/quests.json"
 
     init {
         // quests.json is a bare array of file basenames, which is the one shape gdx read with
@@ -77,9 +68,9 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
         }
 
         restoreQuestsFromProfile()
-        EventDispatcher.getInstance().addItemListener(this)
-        EventDispatcher.getInstance().addQuestListener(this)
-        EventDispatcher.getInstance().addPlayerListener(this)
+        EventDispatcher.addItemListener(this)
+        EventDispatcher.addQuestListener(this)
+        EventDispatcher.addPlayerListener(this)
     }
 
     fun restoreQuestsFromProfile() {
@@ -132,7 +123,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
                                     if (quests[i].isCompleted()) {
                                         internalQuestcompleted(quests[i])
                                     }
-                                    EventDispatcher.getInstance().onQuestTaskCompleted(quests[i], task)
+                                    EventDispatcher.onQuestTaskCompleted(quests[i], task)
                                 }
                             }
                         }
@@ -163,7 +154,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
                                     if (quests[i].isCompleted()) {
                                         internalQuestcompleted(quests[i])
                                     }
-                                    EventDispatcher.getInstance().onQuestTaskCompleted(quests[i], task)
+                                    EventDispatcher.onQuestTaskCompleted(quests[i], task)
                                 }
                             }
                         }
@@ -201,7 +192,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
                                         if (quests[i].isCompleted()) {
                                             internalQuestcompleted(quests[i])
                                         }
-                                        EventDispatcher.getInstance().onQuestTaskCompleted(quests[i], task)
+                                        EventDispatcher.onQuestTaskCompleted(quests[i], task)
                                     }
                                 }
                             }
@@ -237,7 +228,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
             if (task.isCompleted() && task.type == QuestTask.TypeTask.FIND_ITEM) {
                 val foundItems = currentPlayer.getItemsInventoryById(task.targetId)
                 for (i in 0 until foundItems.size) {
-                    EventDispatcher.getInstance().onItemLost(foundItems.get(i))
+                    EventDispatcher.onItemLost(foundItems.get(i))
                 }
             }
         }
@@ -252,8 +243,8 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
         if (!mLivingQuests.containsKey(quest.id)) {
             mLivingQuests.put(quest.id, quest)
             if (quest.startQuestDialogId != null) {
-                EventDispatcher.getInstance().onStartDialog(
-                    DialogsManager.getInstance().getDialog(quest.startQuestDialogId)
+                EventDispatcher.onStartDialog(
+                    DialogsManager.getDialog(quest.startQuestDialogId)
                 )
             }
         }
@@ -276,7 +267,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
         }
         if (isAllDependenciesCompleted) {
             aQuest.setActivated(true)
-            EventDispatcher.getInstance().onQuestActivated(aQuest)
+            EventDispatcher.onQuestActivated(aQuest)
         }
     }
 
@@ -289,15 +280,15 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
         updateItemsFromFoundTask(aQuest)
         if (aQuest.itemsReward != null) {
             for (itemID in aQuest.itemsReward!!) {
-                EventDispatcher.getInstance().onItemFound(ItemFactory.getInstance().getInventoryItem(itemID))
+                EventDispatcher.onItemFound(ItemFactory.getInventoryItem(itemID))
             }
         }
         if (aQuest.effectsReward != null) {
             for (effectType in aQuest.effectsReward!!) {
-                EventDispatcher.getInstance().onEffectFound(effectType)
+                EventDispatcher.onEffectFound(effectType)
             }
         }
-        EventDispatcher.getInstance().onGameEvent(aQuest.id)
+        EventDispatcher.onGameEvent(aQuest.id)
 
         for (quest in mQuests.values) {
             if (!mLivingQuests.containsKey(quest.id) &&
@@ -309,7 +300,7 @@ class QuestManager private constructor() : IItemListener, IQuestListener, IPlaye
             }
         }
 
-        EventDispatcher.getInstance().onQuestCompleted(aQuest)
+        EventDispatcher.onQuestCompleted(aQuest)
         if (mLivingQuests.containsKey(aQuest.id)) {
             mLivingQuests.remove(aQuest.id)
         }

@@ -51,7 +51,7 @@ class ChallengeSteamMachine : ChallengeUI() {
         mHelpTable = Table()
         mContent.top().add(mHelpTable)
         mContent.row()
-        val gearImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Gear).textureRegion)
+        val gearImg = Image(ItemFactory.getInventoryItem(Item.ItemTypeID.Gear).textureRegion)
         gearImg.setScaling(Scaling.none)
         mHelpTable.add(gearImg)
 
@@ -59,7 +59,7 @@ class ChallengeSteamMachine : ChallengeUI() {
         helpPlus.setAlignment(Align.center)
         mHelpTable.add(helpPlus)
 
-        val coalImg = Image(ItemFactory.getInstance().getInventoryItem(Item.ItemTypeID.Coal).textureRegion)
+        val coalImg = Image(ItemFactory.getInventoryItem(Item.ItemTypeID.Coal).textureRegion)
         coalImg.setScaling(Scaling.none)
         mHelpTable.add(coalImg)
 
@@ -113,10 +113,10 @@ class ChallengeSteamMachine : ChallengeUI() {
         // so a null slot was only dereferenced on the branches that still needed it.
         if (!mHasGear && aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.Gear)) {
             mHasGear = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else if (!mHasCoal && aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.Coal)) {
             mHasCoal = true
-            EventDispatcher.getInstance().onItemLost(aSourceSlot.getItemOnTop())
+            EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
         } else {
             return
         }

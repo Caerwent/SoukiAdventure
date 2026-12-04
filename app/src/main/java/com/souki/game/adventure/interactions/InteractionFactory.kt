@@ -23,16 +23,7 @@ import com.souki.game.adventure.serialization.readUtf8
 // Wave 10 dispatches with a when on the type string: same branch order and same subclasses as the
 // original if/else chain, same `null` when nothing matches — but a missing or unknown "type" now logs
 // and yields null instead of NPE-ing on def.type!! (see createInteractionInstance).
-class InteractionFactory {
-
-    companion object {
-        private val sInstance = InteractionFactory()
-
-        @JvmStatic
-        fun getInstance(): InteractionFactory {
-            return sInstance
-        }
-    }
+object InteractionFactory {
 
     fun createInteractionHero(aMap: GameMap?): InteractionHero {
         val mapping = InteractionMapping()

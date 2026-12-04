@@ -12,20 +12,11 @@ import kotlinx.serialization.builtins.ListSerializer
 // The templates are shared: getEffect returns the loaded instance (read-only uses: id, duration,
 // description), while getNewInstanceEffect clones it for anything that animates, because an animating
 // effect keeps its own atlas and playback state.
-class EffectFactory private constructor() {
+object EffectFactory {
 
     private val mEffectList: HashMap<Effect.Type, Effect> = HashMap()
 
-    companion object {
-        private const val EFFECTS_FILE = "data/effects/effects.json"
-
-        private var sInstance: EffectFactory? = null
-
-        @JvmStatic
-        fun getInstance(): EffectFactory {
-            return sInstance ?: EffectFactory().also { sInstance = it }
-        }
-    }
+    private const val EFFECTS_FILE = "data/effects/effects.json"
 
     init {
         val list = GameJson.decodeFromString(
@@ -36,7 +27,7 @@ class EffectFactory private constructor() {
             effect.init()
             effect.id?.let { id -> mEffectList.put(id, effect) }
             effect.sound?.takeIf { it.isNotEmpty() }?.let { sound ->
-                AudioManager.getInstance().onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_LOAD, sound))
+                AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_LOAD, sound))
             }
         }
     }
