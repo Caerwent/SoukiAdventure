@@ -61,9 +61,9 @@ sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidb
         }
     }
 
-    // The corner cross. Assigned at the declaration: with the class sealed the compiler sees that every
-    // constructor reaches the init block below, so the lateinit it carried is unnecessary — and the
-    // declaration order keeps it initialised before that init uses it.
+    // The corner cross. Assigned at the declaration, so the lateinit it carried is unnecessary: a val
+    // with an initialiser is set before the init block below runs, which is where it is used. Sealing
+    // the class changed nothing about that — it only made the subclass set a when exhaustive.
     private val mClose = Image(GenericUI.getInstance().getTextureAtlas().findRegion("checkbox_cross"))
 
     // Protected properties: all seven subclasses are Kotlin, so a protected property reaches them and the

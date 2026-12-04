@@ -46,6 +46,9 @@ class ItemInteraction(
 
     init {
         mItem = ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(id))
+        // addEntity stays silent where the Java's !! crashed: an engine that is not up yet means no
+        // item on the map, which is the same dead end the item was already in (the engine is created
+        // before the map, see the ruling on EngineEntity in wave 6). removeEntity below stays loud.
         EntityEngine.getInstance()?.addEntity(this)
         mShape = RectangleShape()
         // requireNotNull rather than a guard: an id whose region is missing from the items atlas was
@@ -101,6 +104,8 @@ class ItemInteraction(
     override fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean {
         if ((aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0) {
             mMap.removeItem(this)
+            // Loud on purpose: the entity came from this engine, so a null engine here is a broken
+            // wiring, not a state to walk around.
             EntityEngine.getInstance()!!.removeEntity(this)
             return true
         }

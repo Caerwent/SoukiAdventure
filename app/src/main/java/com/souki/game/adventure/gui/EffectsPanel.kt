@@ -64,8 +64,9 @@ class EffectsPanel : Table() {
             slot.setSize(68f, 68f)
 
             if (availableEffects.contains(effectType)) {
-                // An effect the factory does not know has no icon to put in the slot (the Java's effect!!
-                // was an NPE); the slot and its listener are still there.
+                // Nothing is added when the effect is unknown (the Java's effect!! was an NPE) or when a
+                // known effect has no icon: the Java still added an empty 68x68 cell for that second
+                // case. The slot and its listener are there either way.
                 effect?.getIcon()?.let { icon ->
                     val img = Image(icon)
                     img.setAlign(Align.center)

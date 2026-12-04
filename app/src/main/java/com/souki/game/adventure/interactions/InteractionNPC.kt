@@ -1,5 +1,6 @@
 package com.souki.game.adventure.interactions
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.maps.MapProperties
@@ -194,10 +195,14 @@ class InteractionNPC(
         if (!res && aAction != null && InteractionActionType.ActionType.DIALOG == aAction.type) {
             setDialogId(aAction.value)
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
-            // An effect value that names no loaded effect launches nothing (the Java's chained !!
-            // threw for exactly that).
-            val effectValue = aAction.value ?: return res
-            val effect = EffectFactory.getEffect(Effect.Type.valueOf(effectValue)) ?: return res
+            // An effect value that names no loaded effect launches nothing — the Java's chained !!
+            // threw there, which was noisy about which action was broken; say it in the log instead.
+            val effectValue = aAction.value
+            val effect = effectValue?.let { EffectFactory.getEffect(Effect.Type.valueOf(it)) }
+            if (effect == null) {
+                Gdx.app.error("InteractionNPC", "LAUNCH_EFFECT " + aAction.value + " names no loaded effect")
+                return res
+            }
             launchEffect(effect)
         } else if (!res && aAction != null && InteractionActionType.ActionType.REMOVED == aAction.type) {
             map.getInteractions().removeValue(this, true)

@@ -314,10 +314,11 @@ open class Interaction(
         }
     }
 
-    // Both methods dereference map with !! : the Java called getMap().getMapName() with no guard,
-    // so an interaction without a map was an NPE there. id!! is the same case on the write side
-    // (the session store does not take a null key, while the Java's null id reached a HashMap that
-    // accepts one — no interaction ever has a null id, mappings always carry one).
+    // Both methods read map and id directly: map is a non-null val since wave 8 and id a non-null
+    // String, where the Java called getMap().getMapName() and getId() with no guard at all. Same
+    // outcome for the states it described — an interaction is built with its map and its id, and the
+    // session store does not take a null key while the Java's null id reached a HashMap that accepts
+    // one (no interaction ever has a null id, mappings always carry one).
     //
     // These are the typed get/put rather than the Any-typed pair the Java callers still use: LIGHT is
     // always a colour string, and the typed call says so.
@@ -583,8 +584,9 @@ open class Interaction(
     /*************************************** RENDERING ************************************/
     override fun isRendable(): Boolean = def.isRendable
 
-    // open + the raw Shape return: InteractionChest and InteractionPortal override these three with a
-    // CircleShape, and InteractionMonsterFireballGenerator overrides render()/renderMark().
+    // open + the raw Shape return: InteractionChest and InteractionPortal override the collision and
+    // the interaction one with a CircleShape. createShapeRendering has no override, and no interaction
+    // overrides render() or renderMark() — the fireball generator overrides doAction() and update().
     open fun createShapeRendering(): Shape<*> = PolygonShape()
 
     open fun updateRendering(dt: Float) {
@@ -910,8 +912,12 @@ open class Interaction(
                             }
                         }
                         doAction(eventAction.action)
-                        // No action on the eventAction cannot stop propagation (the Java's !! here was
-                        // an NPE on a mapping whose action key was absent).
+                        // An eventAction with no action cannot stop the propagation. The Java's !! here
+                        // threw on npc1 of ortho_interactions_mapping.json, the only mapping of the game
+                        // (1 entry in 908) whose action key is absent — and the NPE left the notification
+                        // mid-flight: the eventActions after this one, and the listeners further down
+                        // EventDispatcher, never ran. doAction(null) above does nothing, so finishing the
+                        // loop is what that mapping asks for.
                         if (eventAction.action?.stopPropagation == true) {
                             return
                         }
@@ -934,10 +940,13 @@ open class Interaction(
                 return true
             }
         } else if (aAction != null && InteractionActionType.ActionType.SET_LIGHT == aAction.type) {
-            // A SET_LIGHT with no colour does nothing: the Java reached initLight(null) through a
-            // String parameter and threw on the Color.decode there.
-            val lightColor = aAction.value ?: return false
-            initLight(lightColor)
+            // The Java returned true whatever happened inside initLight: with no colour its own
+            // Color.decode threw an NPE that its own try/catch swallowed, and the action still counted
+            // as done. Same here — no light, but still true.
+            val lightColor = aAction.value
+            if (lightColor != null) {
+                initLight(lightColor)
+            }
             return true
         } else if (aAction != null && InteractionActionType.ActionType.REMOVE_LIGHT == aAction.type) {
             removeLight()
@@ -1195,8 +1204,8 @@ open class Interaction(
         val cursorPoint = Vector3()
 
         // A touch cannot be placed in the world without a camera (the Java's camera!! was an NPE
-        // from the same impossible state — GameMap.setCamera runs for every interaction on a
-        // rendered map before any input is handled).
+        // from the same impossible state — buildMapInteractions hands mCamera to every interaction it
+        // creates, and the hero gets it right after Player(this), before any input is handled).
         val cam = camera ?: return false
         cam.unproject(cursorPoint.set(x, y, 0f))
 

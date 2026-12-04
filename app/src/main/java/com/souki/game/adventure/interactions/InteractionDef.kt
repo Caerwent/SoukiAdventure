@@ -17,7 +17,8 @@ import kotlinx.serialization.Serializable
 // aDef.eventsAction.
 //
 // The properties carry the JSON names and no @SerialName, because gdx resolved a JSON key against the
-// *field* name; see Chest for the bug that naming them type/mAtlas caused.
+// *field* name; see Chest for the bug that renaming the *fields* (mType/mAtlas to type/atlas) caused —
+// the JSON keys themselves never changed.
 //
 // The three booleans are quoted in all 69 def files ("isClickable": "false", "isRendable": "true",
 // "isMovable": "false") — template.json, monster_slime.json, interaction_null.json — so they take

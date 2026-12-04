@@ -164,15 +164,16 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mMapWidth = (mMapWidth * mMapTileWidth * MyGame.SCALE_FACTOR).toInt()
             mMapHeight = (mMapHeight * mMapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
-            // Settings are absent until the first save of settings.json, and settings.json without a
-            // music choice is the app's default — no music, exactly what musicActivated == false meant.
+            // Settings are only absent when no local storage is available at all; the guard keeps the
+            // crash the Java's settings!! made of that state out of the map load, like the other ?: returns.
             if (PersistenceProvider.getInstance().settings?.musicActivated == true) {
                 mMusic = mapProperties.get("music", String::class.java)
                 val music = mMusic
                 if (music != null && music.isNotEmpty()) {
-                    // The key is a lookup into the strings bundle, not a file name. AudioEvent takes a
-                    // non-null file, so a bundle miss (getString returns null for an unknown key) skips
-                    // the load: the Java's !! made the same miss a crash on map load.
+                    // The key is a lookup into the strings bundle, not a file name. getString answers
+                    // null only for an empty key (an unknown key throws MissingResourceException, which
+                    // the Java's !! threw too), so this guard covers the empty case where the Java's !!
+                    // threw on the very same line.
                     val musicKey = AssetsUtility.getString(music)
                     if (musicKey != null) {
                         mMusic = musicKey
@@ -756,12 +757,13 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             if (tmapObject is TextureMapObject || tmapObject is RectangleMapObject) {
                 var x = 0f
                 var y = 0f
-                // The two branches differ only in where the rectangle comes from. name is read as the
-                // non-null String ItemInteraction wants: TiledMapObject inherits getId()'s type from
-                // java.lang.Object, so a null name used to be the name!! NPE — it is now the same NPE
-                // one line earlier, at this assignment, which no map in data/ reaches.
+                // The two branches differ only in where the rectangle comes from. The type test comes
+                // first, as in the Java: an object with no type was skipped before anything read its
+                // name, so keep the name nullable here and demand it only where the Java dereferenced
+                // it. Reading it as a non-null String would turn every nameless object of the layer —
+                // not only the ITEM ones — into a crash out of GameMap's constructor.
                 var type: String?
-                val name: String = tmapObject.getName()
+                val name: String? = tmapObject.getName()
                 if (tmapObject is TextureMapObject) {
                     x = tmapObject.getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getY() * MyGame.SCALE_FACTOR
@@ -794,8 +796,11 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     // The instance is built and dropped, exactly as in the Java: ItemInteraction adds
                     // itself to the entity engine from its own constructor, which is the whole point.
                     // The array this method returns stays empty.
+                    // A nameless object names no item: this is where the Java's name!! NPE'd, the
+                    // profile lookup above having accepted null as any other key.
+                    val itemName: String = name ?: continue
                     if (!itemAlreadyFound) {
-                        ItemInteraction(x, y, name, this)
+                        ItemInteraction(x, y, itemName, this)
                     }
                 }
             }

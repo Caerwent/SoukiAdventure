@@ -32,8 +32,8 @@ class InteractionChallenge(
     aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
-    // Declared before the init block: initialize() below, which the base constructor also reaches,
-    // assigns mChallengeType and mZindex.
+    // Declared before the init block, which calls initialize(); the base constructor does not reach
+    // initialize(), so nothing reads these before the init block runs.
     // protected, not public: every reader is inside this class now that the 22 subclasses of
     // Interaction are Kotlin. The ChallengeUI instances the challenges hold are their own fields.
     // lateinit: initialize() below is the only writer, and the init block of this class calls it before

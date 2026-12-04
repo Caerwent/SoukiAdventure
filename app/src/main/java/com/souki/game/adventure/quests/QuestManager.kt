@@ -149,9 +149,8 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                 val tasks = quests[i].tasks ?: continue
                 for (task in tasks) {
                     if (!task.isCompleted()) {
-                        // getId() and not `.id`: Interaction is Kotlin now, and a hand-written getId()
-                        // in a Kotlin class is a plain function — the synthetic property syntax only
-                        // exists for Java getters.
+                        // aNPC?.id: the interaction declares `val id` since wave 10, so the
+                        // hand-written getId() this comment used to demand no longer exists.
                         if (task.targetId != null && task.targetId == aNPC?.id) {
                             if (task.type == QuestTask.TypeTask.RETURN_ITEM) {
                                 // check items not already be found before talking with npj
@@ -220,6 +219,9 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         val currentPlayer = mCurrentPlayer ?: return
         // Same skip as the event handlers above: no task list, nothing to do.
         val tasks = aQuest.tasks ?: return
+        // The id is read before any task is touched: the Java died on id!! after already completing
+        // one, which left that task done in memory and absent from the save until the next load.
+        val questId = aQuest.id ?: return
         for (task in tasks) {
             if (!task.isCompleted() && task.type == QuestTask.TypeTask.FIND_ITEM) {
                 val foundItems = currentPlayer.getItemsInventoryById(task.targetId)
@@ -229,7 +231,6 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                 if (foundItems.size >= nbItem) {
                     if (aQuest.isTaskDependenciesCompleted(task)) {
                         task.setCompleted(true)
-                        val questId = aQuest.id ?: continue
                         Profile.getInstance().updateQuestProfile(questId, aQuest)
                     }
                 }

@@ -58,7 +58,9 @@ class InteractionHero(
     override fun setMovable(isMovable: Boolean) {
         super.setMovable(isMovable)
         // Stopping (a freeze, an obstacle, a frozen state) also drops the order to walk somewhere.
-        if (mPath != null && !isMovable) {
+        // this.isMovable and not the like-named parameter: the Java re-read the getter, i.e. what the
+        // base ended up storing, and keeps doing so if setMovable ever clamps what it writes.
+        if (mPath != null && !this.isMovable) {
             setPath(null)
         }
     }
@@ -175,6 +177,9 @@ class InteractionHero(
             // - an invocation into the default map
             val portalInfo = mPortalInfo
             if (portalInfo != null) {
+                // originMap is nullable on the value the panels build, but every caller that hands a
+                // portalInfo here has just written map.mapName into it; a null one asks for a map named
+                // null in the else, where the Java's originMap!!.compareTo threw.
                 if (portalInfo.originMap == map.mapName) {
                     // it's a come back to the invoking map
                     mPortalInfo = null

@@ -100,10 +100,12 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH == aAction.type) {
-            // A SET_PATH value naming no path of the map keeps the current path — the Java's newPath!!
-            // was an NPE for exactly that.
-            val newPath = map.getPaths()[aAction.value]
-            if (newPath != null && mPath !== newPath) {
+            // A SET_PATH value naming no path of the map ends the action there: the Java's newPath!!
+            // threw at this very point, so neither the walk restart below nor the START_PATH event ever
+            // happened. Running them anyway would send the entity back over the old path and announce a
+            // START_PATH for a polyline no map answers to.
+            val newPath = map.getPaths()[aAction.value] ?: return true
+            if (mPath !== newPath) {
                 mPath = newPath
                 newPath.setCompleted(false)
                 setNearestPathPoint()
@@ -120,9 +122,9 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH_REVERSE == aAction.type) {
-            // Same "unknown path keeps the current one" skip as the SET_PATH branch.
-            val newPath = map.getPaths()[aAction.value]
-            if (newPath != null && mPath !== newPath) {
+            // Same dead end as the SET_PATH branch: an unknown path stops before the walk restart.
+            val newPath = map.getPaths()[aAction.value] ?: return true
+            if (mPath !== newPath) {
                 mPath = newPath
                 applyLoopProperties(newPath)
             }

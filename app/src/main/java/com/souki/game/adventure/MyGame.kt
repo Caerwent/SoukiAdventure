@@ -85,6 +85,11 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     override fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?) {
+        // Both guards drop the request when there is no map on screen to move: gameScreen is only
+        // built on the first MainGame request (and nulled again by dispose()), and getMap() is null
+        // between the map unload and the next load. The Java's gameScreen!!.loadMap(...) /
+        // getMap().getMapName() threw from inside the dispatcher's notification loop instead, so
+        // nothing after this listener ran either way — here the listener just stays quiet.
         val screen = gameScreen ?: return
         val currentMapName = screen.getMap()?.mapName ?: return
         screenRequested = loadingScreen
@@ -97,6 +102,7 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     override fun onMapReloadRequested(aMapId: String?, aFromMapId: String?) {
+        // Same dead end as onNewMapRequested: no game screen yet, no map to reload onto.
         val screen = gameScreen ?: return
         screenRequested = loadingScreen
         screen.loadMap(aMapId, aFromMapId, null)
@@ -297,7 +303,9 @@ class MyGame : Game(), ISystemEventListener {
 
         // lateinit rather than the old nullable s_instance + getInstance()!! : create() assigns it
         // before anything can read it, and touching it earlier is a bug that now says so
-        // (UninitializedPropertyAccessException instead of a bare KotlinNullPointerException).
+        // (UninitializedPropertyAccessException instead of a bare KotlinNullPointerException). The
+        // setter is private: the instance belongs to the lifecycle of the Application, not to callers.
         lateinit var instance: MyGame
+            private set
     }
 }

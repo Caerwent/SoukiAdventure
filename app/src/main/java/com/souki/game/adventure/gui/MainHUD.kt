@@ -305,8 +305,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     override fun onNewSelectedEffect(aEffectType: Effect.Type?) {
         mCurrentEffectType = aEffectType
         if (mCurrentEffectType != null) {
-            // An effect the factory does not know has no icon to show (the Java's !! was an NPE); the
-            // panels still refresh.
+            // The button keeps its previous drawable when the effect is unknown (the Java's !! was an
+            // NPE) or a known effect has no icon, where the Java set an empty one; the panels refresh.
             EffectFactory.getEffect(mCurrentEffectType)?.getIcon()?.let { icon ->
                 mSpellButton.setDrawable(TextureRegionDrawable(icon))
             }

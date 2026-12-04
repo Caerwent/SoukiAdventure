@@ -700,7 +700,7 @@ object ShapeUtils {
         for (i in 0 until iNumAxes) {
             if (taxis[i].value > 0) {
                 if (taxis[i].value > t.value) {
-                    // checkMove writes xAxis[n] in the same step it writes taxis[n] and only then
+                    // poygoneCollide writes xAxis[n] in the same step it writes taxis[n] and only then
                     // raises the count, so a slot below iNumAxes always holds its axis; the ?: only
                     // names that, where the Java dereferenced the slot blind.
                     val axis = xAxis[i] ?: continue
