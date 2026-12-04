@@ -16,36 +16,55 @@ import com.souki.game.adventure.screens.GenericUI
 
 /**
  * Created by vincent on 04/04/2017.
+ *
+ * Wave 10 (task 10): the panel hierarchy is sealed and its factory is a `when`.
+ *
+ * Sealed class rather than a separate `sealed interface ChallengeKind`: the seven panels already share
+ * this scene2d Window base and its protected plumbing (mContent, the persistence hooks, the drag
+ * target), so a second axis named ChallengeKind would only restate what the hierarchy says while every
+ * implementation still had to extend ChallengeUI. The kind the data files name stays the ChallengeType
+ * enum below — it is what an interaction template writes in properties["type"] — and createPanel() is
+ * the one door from a kind to a panel.
+ *
+ * What that gives the compiler: the `when` has no `else`, so a ChallengeType entry that names no panel
+ * does not compile; and with the class sealed the hierarchy is closed — no panel can come from outside
+ * this package, and a `when` over a panel can be exhaustive. What it does not check, because nothing can
+ * from Kotlin: a panel class that no kind names is dead code rather than an error, and a data file
+ * naming a kind the game does not have fails at load, in ChallengeType.valueOf.
  */
-open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbackground") {
+sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbackground") {
 
-    enum class ChallengeType(val clazz: Class<out ChallengeUI>) {
-        TEST(ChallengeTest::class.java),
-        MACHINE(ChallengeMachine::class.java),
-        PUZZLE(ChallengeSlidingPuzzle::class.java),
-        PORTAL_CHECKPOINT(ChallengePortalCheckpoint::class.java),
-        STEAM_MACHINE(ChallengeSteamMachine::class.java),
-        INPUT_CODE(ChallengeInputCode::class.java),
-        LASER(ChallengeLaser::class.java),
-    }
+    // The kinds the challenge templates name. createPanel() is the only place a kind becomes a panel:
+    // the Java kept a Class<out ChallengeUI> on each entry and called
+    // Class.getDeclaredConstructor().newInstance() — reflection that no longer has anything to do here.
+    // The old factory caught a constructor's own exception and returned null, which InteractionChallenge
+    // dereferenced on the next line: the same failure, one frame later and with the cause printed
+    // instead of the NPE. Letting the constructor throw says what actually broke.
+    enum class ChallengeType {
+        TEST,
+        MACHINE,
+        PUZZLE,
+        PORTAL_CHECKPOINT,
+        STEAM_MACHINE,
+        INPUT_CODE,
+        LASER,
+        ;
 
-    companion object {
-
-        // The Java did `aType.mClass.newInstance()`. That method is deprecated because it swallows the
-        // constructor's own exception into an InstantiationException with no cause; getDeclaredConstructor
-        // .newInstance() propagates the real reason. Same behaviour for the game — null either way, and
-        // InteractionChallenge dereferences it — but a broken challenge panel now leaves a readable cause
-        // on the stack trace instead of an empty one.
-        @JvmStatic
-        fun createInstance(aType: ChallengeType): ChallengeUI? = try {
-            aType.clazz.getDeclaredConstructor().newInstance()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
+        fun createPanel(): ChallengeUI = when (this) {
+            TEST -> ChallengeTest()
+            MACHINE -> ChallengeMachine()
+            PUZZLE -> ChallengeSlidingPuzzle()
+            PORTAL_CHECKPOINT -> ChallengePortalCheckpoint()
+            STEAM_MACHINE -> ChallengeSteamMachine()
+            INPUT_CODE -> ChallengeInputCode()
+            LASER -> ChallengeLaser()
         }
     }
 
-    private lateinit var mClose: Image
+    // The corner cross. Assigned at the declaration: with the class sealed the compiler sees that every
+    // constructor reaches the init block below, so the lateinit it carried is unnecessary — and the
+    // declaration order keeps it initialised before that init uses it.
+    private val mClose = Image(GenericUI.getInstance().getTextureAtlas().findRegion("checkbox_cross"))
 
     // Protected properties: all seven subclasses are Kotlin, so a protected property reaches them and the
     // panels can assign them.
@@ -60,7 +79,6 @@ open class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbac
     private var mSizeInvalid = true
 
     init {
-        mClose = Image(GenericUI.getInstance().getTextureAtlas().findRegion("checkbox_cross"))
         mClose.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 UIStage.getInstance().closeChallengeUI()

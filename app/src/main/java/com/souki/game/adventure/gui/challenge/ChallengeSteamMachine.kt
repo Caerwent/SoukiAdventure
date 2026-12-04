@@ -40,8 +40,8 @@ class ChallengeSteamMachine : ChallengeUI() {
     private var mHasCoal = false
     private var mIsResolved = false
 
-    // No explicit constructor: ChallengeUI.createInstance reaches this class through
-    // getDeclaredConstructor().newInstance(), so the implicit no-arg one has to stay.
+    // No explicit constructor: the panel is built by name from ChallengeType.createPanel(), so the
+    // implicit no-arg one has to stay.
 
     override fun createView() {
         mAtlas = TextureAtlas("data/interactions/challenge_steam_machine.atlas")

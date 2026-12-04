@@ -36,9 +36,13 @@ class InteractionChallenge(
     // assigns mChallengeType and mZindex.
     // protected, not public: every reader is inside this class now that the 22 subclasses of
     // Interaction are Kotlin. The ChallengeUI instances the challenges hold are their own fields.
-    protected var mChallengeUI: ChallengeUI? = null
+    // lateinit: initialize() below is the only writer, and the init block of this class calls it before
+    // anything can read the panel (wave 9's rule keeps lateinit off members an interface exposes — this
+    // one is protected and read only here).
+    protected lateinit var mChallengeUI: ChallengeUI
 
-    protected var mChallengeType: String? = null
+    // Same: the template's "type" is read once, in initialize, and getChallengeType() is the only reader.
+    protected lateinit var mChallengeType: String
 
     protected var mZindex: Int = 1
 
@@ -56,15 +60,21 @@ class InteractionChallenge(
 
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
         super.initialize(x, y, aMapping)
-        mChallengeType = properties["type"] as String?
-        // !! : a challenge template with no "type" key threw IllegalArgumentException (actually an NPE
-        // inside valueOf) in the Java too.
-        mChallengeUI = ChallengeUI.createInstance(ChallengeUI.ChallengeType.valueOf(mChallengeType!!))
-        mChallengeUI!!.setInteractionChallenge(this, properties)
+        // The one door from the data file to a panel: a challenge template with no "type" key, or one
+        // naming no ChallengeType, threw in valueOf in the Java and throws here — requireNotNull only
+        // says which of the two. createPanel() has no fallback either (task 10), so a kind that is not
+        // wired is a compile error rather than a null panel.
+        val challengeType = requireNotNull(properties["type"] as String?) {
+            "challenge ${aMapping.id} has no type"
+        }
+        mChallengeType = challengeType
+        val panel = ChallengeUI.ChallengeType.valueOf(challengeType).createPanel()
+        mChallengeUI = panel
+        panel.setInteractionChallenge(this, properties)
         if (persistence == IInteraction.Persistence.GAME) {
-            mChallengeUI!!.restoreFromPersistence(Profile.getInstance().persistentGameSession)
+            panel.restoreFromPersistence(Profile.getInstance().persistentGameSession)
         } else if (persistence == IInteraction.Persistence.SESSION) {
-            mChallengeUI!!.restoreFromPersistence(GameSession.getInstance())
+            panel.restoreFromPersistence(GameSession.getInstance())
         }
         mZindex = if (properties.containsKey("zindex")) {
             (properties["zindex"] as Float).toInt()
@@ -73,8 +83,7 @@ class InteractionChallenge(
         }
     }
 
-    fun getChallengeType(): ChallengeUI.ChallengeType =
-        ChallengeUI.ChallengeType.valueOf(mChallengeType!!)
+    fun getChallengeType(): ChallengeUI.ChallengeType = ChallengeUI.ChallengeType.valueOf(mChallengeType)
 
     override fun startToInteract() {
         super.startToInteract()
@@ -91,7 +100,7 @@ class InteractionChallenge(
         if (state != null) {
             setState(state)
         }
-        mChallengeUI?.restoreFromPersistence(aGameSession)
+        mChallengeUI.restoreFromPersistence(aGameSession)
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
@@ -99,10 +108,8 @@ class InteractionChallenge(
         // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
         // must not crash on it. The Java wrote whatever it had.
         session.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
-        val challengeUI = mChallengeUI
-        if (challengeUI != null) {
-            session = challengeUI.saveInPersistence(session)
-        }
+        // The panel is there from initialize() on, so the Java's null test on the field is gone.
+        session = mChallengeUI.saveInPersistence(session)
         return session
     }
 
@@ -212,7 +219,7 @@ class InteractionChallenge(
 
     // The panel holds listeners on the UI stage; leaving the map has to let them go.
     override fun destroy() {
-        mChallengeUI!!.release()
+        mChallengeUI.release()
         super.destroy()
     }
 
