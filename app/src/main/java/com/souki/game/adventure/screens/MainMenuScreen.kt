@@ -80,8 +80,8 @@ class MainMenuScreen : Screen {
                         override fun result(obj: Any?) {
                             if (obj is Boolean) {
                                 if (obj) {
-                                    MyGame.getInstance().newProfile()
-                                    MyGame.getInstance().setScreen(MyGame.ScreenType.MainGame)
+                                    MyGame.instance.newProfile()
+                                    MyGame.instance.setScreen(MyGame.ScreenType.MainGame)
                                 }
                             }
                         }
@@ -91,8 +91,8 @@ class MainMenuScreen : Screen {
                         .key(Input.Keys.ENTER, true)
                         .key(Input.Keys.ESCAPE, false).show(_stage)
                 } else {
-                    MyGame.getInstance().newProfile()
-                    MyGame.getInstance().setScreen(MyGame.ScreenType.MainGame)
+                    MyGame.instance.newProfile()
+                    MyGame.instance.setScreen(MyGame.ScreenType.MainGame)
                     mLoadGameButton.setVisible(true)
                 }
             }
@@ -105,7 +105,7 @@ class MainMenuScreen : Screen {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                MyGame.getInstance().setScreen(MyGame.ScreenType.MainGame)
+                MyGame.instance.setScreen(MyGame.ScreenType.MainGame)
             }
         })
         settingsButton.addListener(object : ClickListener() {
@@ -115,7 +115,7 @@ class MainMenuScreen : Screen {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                MyGame.getInstance().setScreen(MyGame.ScreenType.Settings)
+                MyGame.instance.setScreen(MyGame.ScreenType.Settings)
             }
         })
         aboutButton.addListener(object : ClickListener() {
@@ -125,7 +125,7 @@ class MainMenuScreen : Screen {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                MyGame.getInstance().setScreen(MyGame.ScreenType.About)
+                MyGame.instance.setScreen(MyGame.ScreenType.About)
             }
         })
 
@@ -136,7 +136,7 @@ class MainMenuScreen : Screen {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                MyGame.getInstance().exit()
+                MyGame.instance.exit()
             }
         })
         debugButton.setVisible(false)

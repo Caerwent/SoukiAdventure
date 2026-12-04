@@ -67,7 +67,7 @@ class AboutScreen : Screen {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                MyGame.getInstance().setScreen(MyGame.ScreenType.MainMenu)
+                MyGame.instance.setScreen(MyGame.ScreenType.MainMenu)
             }
         })
         _stage.addActor(mContent)

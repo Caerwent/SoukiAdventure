@@ -642,7 +642,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
             drawShape(collisionRenderer, col.mShape)
         }
-        val spot = (MyGame.getInstance().getScreenType(MyGame.ScreenType.MainGame) as GameScreen).getSpotShape()
+        val spot = (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).getSpotShape()
         if (spot != null) {
             collisionRenderer.setColor(Color.RED)
             drawShape(collisionRenderer, spot)

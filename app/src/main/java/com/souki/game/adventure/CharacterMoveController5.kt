@@ -114,7 +114,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             path = PathHero()
             map.getPlayer()!!.getHero().setPath(null)
             isActive = false
-            (MyGame.getInstance().getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
+            (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
             return true
         }
         return false
@@ -144,7 +144,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             mPathSpot = hero.getShapeCollision()!!.clone()
             mPathSpot!!.setX(bobPos.x)
             mPathSpot!!.setY(bobPos.y)
-            (MyGame.getInstance().getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(mPathSpot)
+            (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(mPathSpot)
             last.set(mCursorPoint)
             mLastPoint.set(bobPos.x, bobPos.y)
             isActive = true
@@ -161,7 +161,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             isActive = false
             map.getPlayer()!!.getHero().setPath(path)
             path = null
-            (MyGame.getInstance().getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
+            (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(null)
         }
         return false
     }

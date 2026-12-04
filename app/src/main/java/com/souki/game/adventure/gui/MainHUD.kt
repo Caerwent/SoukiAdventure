@@ -275,7 +275,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
 
         mHomeButton.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                MyGame.getInstance().setScreen(MyGame.ScreenType.MainMenu)
+                MyGame.instance.setScreen(MyGame.ScreenType.MainMenu)
             }
         })
         mHomeButton.setTouchable(Touchable.enabled)
@@ -284,7 +284,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     // The Java repeated this cast four times: the HUD reaches the live map through the game's screen
     // table rather than holding a reference. Same unguarded cast, same throw if the screen changed.
     private fun gameScreen(): GameScreen =
-        MyGame.getInstance().getScreenType(MainGame) as GameScreen
+        MyGame.instance.getScreenType(MainGame) as GameScreen
 
     override fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?) {
         UIStage.getInstance().closeChallengeUI()

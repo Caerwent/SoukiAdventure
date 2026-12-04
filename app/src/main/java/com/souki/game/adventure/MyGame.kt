@@ -53,14 +53,19 @@ class MyGame : Game(), ISystemEventListener {
 
     lateinit var font: BitmapFont
 
-    private var mScreenRequested: Screen? = null
-    private var mCurrentScreen: Screen? = null
+    private var screenRequested: Screen? = null
+    private var currentScreen: Screen? = null
 
-    private var mMainMenuScreen: MainMenuScreen? = null
-    private var mLoadingScreen: LoadingScreen? = null
-    private var mGameScreen: GameScreen? = null
-    private var mSettingsScreen: SettingsScreen? = null
-    private var mAboutScreen: AboutScreen? = null
+    // lateinit since wave 10: create() assigns all four before any code can read them (the same
+    // argument the batch/font fields above already made), and dispose() never nulls them.
+    private lateinit var mainMenuScreen: MainMenuScreen
+    private lateinit var loadingScreen: LoadingScreen
+    private lateinit var settingsScreen: SettingsScreen
+    private lateinit var aboutScreen: AboutScreen
+
+    // Stays nullable: the game screen is built on the first MainGame request and nulled again in
+    // dispose(), so "not created yet" is a state callers test for.
+    private var gameScreen: GameScreen? = null
 
     /**
      * check if a mapname is the default map or associated (house from village)
@@ -80,32 +85,28 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     override fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?) {
-        val gameScreen = mGameScreen
-        if (gameScreen != null) {
-            mScreenRequested = mLoadingScreen
-            if (aMapId != null && aMapId.compareTo(FINAL_PORTAL_TARGET_ID) == 0) {
-                // unload current map
-                gameScreen.loadMap(null, gameScreen.getMap()!!.mapName, aTownPortalInfo)
-            } else {
-                gameScreen.loadMap(aMapId, gameScreen.getMap()!!.mapName, aTownPortalInfo)
-            }
+        val screen = gameScreen ?: return
+        val currentMapName = screen.getMap()?.mapName ?: return
+        screenRequested = loadingScreen
+        if (aMapId != null && aMapId.compareTo(FINAL_PORTAL_TARGET_ID) == 0) {
+            // unload current map
+            screen.loadMap(null, currentMapName, aTownPortalInfo)
+        } else {
+            screen.loadMap(aMapId, currentMapName, aTownPortalInfo)
         }
     }
 
     override fun onMapReloadRequested(aMapId: String?, aFromMapId: String?) {
-        val gameScreen = mGameScreen
-        if (gameScreen != null) {
-            mScreenRequested = mLoadingScreen
-            gameScreen.loadMap(aMapId, aFromMapId, null)
-        }
+        val screen = gameScreen ?: return
+        screenRequested = loadingScreen
+        screen.loadMap(aMapId, aFromMapId, null)
     }
 
     override fun onMapLoaded(aMap: GameMap?) {
-        mScreenRequested = mGameScreen
-        if (aMap != null && aMap.mapName.compareTo(FINAL_MAP) == 0) {
-            EventDispatcher.onStartDialog(DialogsManager.getDialog(FINAL_DIALOG_ID))
-        } else if (aMap != null && aMap.mapName.compareTo(ENDED_MAP) == 0) {
-            EventDispatcher.onStartDialog(DialogsManager.getDialog(ENDED_DIALOG_ID))
+        screenRequested = gameScreen
+        when (aMap?.mapName) {
+            FINAL_MAP -> EventDispatcher.onStartDialog(DialogsManager.getDialog(FINAL_DIALOG_ID))
+            ENDED_MAP -> EventDispatcher.onStartDialog(DialogsManager.getDialog(ENDED_DIALOG_ID))
         }
     }
 
@@ -125,11 +126,11 @@ class MyGame : Game(), ISystemEventListener {
         // to java.util.List for javac, which has no add. Wave 8 removes that reason; the type stays
         // anyway (see Profile), and this call is what a MutableList would need too.
         //
-        // !! : Profile.availableEffects is ArrayList<Effect.Type> with non-null elements, while the Java
-        // accepted a null into List.add. The interface hands this method a nullable type, so the null
-        // case is named here instead of being absorbed. It cannot fire in practice: the only caller is
-        // QuestManager, which iterates aQuest.effectsReward (ArrayList<Effect.Type>, non-null elements).
-        Profile.getInstance().availableEffects.add(aEffectType!!)
+        // A null effect cannot fire in practice: the only caller is QuestManager, which iterates
+        // aQuest.effectsReward (ArrayList<Effect.Type>, non-null elements). The `?: return` names that
+        // case instead of asserting it away.
+        val effectType = aEffectType ?: return
+        Profile.getInstance().availableEffects.add(effectType)
     }
 
     override fun onNewHelpPage() {
@@ -144,22 +145,26 @@ class MyGame : Game(), ISystemEventListener {
         // The Java had a `default:` arm that fell back to the main menu. `when` is not exhaustive over a
         // runtime-null enum (screenType can be null from a Java caller), so the fallback stays explicit.
         when (screenType) {
-            ScreenType.MainMenu -> mScreenRequested = mMainMenuScreen
-            ScreenType.LoadingGame -> mScreenRequested = mLoadingScreen
-            ScreenType.Settings -> mScreenRequested = mSettingsScreen
-            ScreenType.About -> mScreenRequested = mAboutScreen
+            ScreenType.MainMenu -> screenRequested = mainMenuScreen
+            ScreenType.LoadingGame -> screenRequested = loadingScreen
+            ScreenType.Settings -> screenRequested = settingsScreen
+            ScreenType.About -> screenRequested = aboutScreen
             ScreenType.MainGame -> {
-                if (mGameScreen == null) {
-                    mScreenRequested = mLoadingScreen
-                    mGameScreen = GameScreen()
-                    loadDefaultMap()
+                if (gameScreen == null) {
+                    screenRequested = loadingScreen
+                    val newScreen = GameScreen()
+                    gameScreen = newScreen
+                    loadDefaultMap(newScreen)
                 } else {
-                    mScreenRequested = mGameScreen
+                    screenRequested = gameScreen
                 }
             }
 
-            else -> {
-                mScreenRequested = mMainMenuScreen
+            null -> {
+                // The Java's `default:` arm: a null ScreenType falls back to the main menu. With the
+                // null case named, the when is exhaustive over ScreenType? — no else left to hide a new
+                // ScreenType in.
+                screenRequested = mainMenuScreen
             }
         }
     }
@@ -169,31 +174,31 @@ class MyGame : Game(), ISystemEventListener {
     // after, which is what the Java's unchecked cast was doing at runtime.
     fun getScreenType(screenType: ScreenType?): Screen? {
         return when (screenType) {
-            ScreenType.MainMenu -> mMainMenuScreen
-            ScreenType.LoadingGame -> mLoadingScreen
-            ScreenType.MainGame -> mGameScreen
-            ScreenType.Settings -> mSettingsScreen
-            ScreenType.About -> mAboutScreen
-            else -> mMainMenuScreen
+            ScreenType.MainMenu -> mainMenuScreen
+            ScreenType.LoadingGame -> loadingScreen
+            ScreenType.MainGame -> gameScreen
+            ScreenType.Settings -> settingsScreen
+            ScreenType.About -> aboutScreen
+            null -> mainMenuScreen
         }
     }
 
     override fun create() {
         Gdx.app.setLogLevel(Application.LOG_DEBUG)
 
-        s_instance = this
+        instance = this
         GenericUI.createInstance()
         batch = SpriteBatch()
         //Use LibGDX's default Arial font.
         font = BitmapFont()
-        mMainMenuScreen = MainMenuScreen()
-        mLoadingScreen = LoadingScreen()
-        mSettingsScreen = SettingsScreen()
-        mAboutScreen = AboutScreen()
-        mCurrentScreen = mMainMenuScreen
-        mScreenRequested = mMainMenuScreen
+        mainMenuScreen = MainMenuScreen()
+        loadingScreen = LoadingScreen()
+        settingsScreen = SettingsScreen()
+        aboutScreen = AboutScreen()
+        currentScreen = mainMenuScreen
+        screenRequested = mainMenuScreen
 
-        setScreen(mMainMenuScreen)
+        setScreen(mainMenuScreen)
 
         EventDispatcher.addSystemEventListener(this)
     }
@@ -203,13 +208,13 @@ class MyGame : Game(), ISystemEventListener {
         // === and !== on purpose: the Java compared Screen references with !=, and Kotlin's != would be
         // equals(). No Screen here overrides equals, so both spellings agree — but the reference test is
         // what the game does, and this is the same class of bug as the String comparisons in wave 6c.
-        if (mCurrentScreen !== mScreenRequested) {
-            mCurrentScreen = mScreenRequested
-            setScreen(mCurrentScreen)
+        if (currentScreen !== screenRequested) {
+            currentScreen = screenRequested
+            setScreen(currentScreen)
         }
-        val gameScreen = mGameScreen
-        if (mCurrentScreen !== gameScreen && gameScreen != null && gameScreen.isUnloading()) {
-            gameScreen.render(Gdx.graphics.getDeltaTime())
+        val screen = gameScreen
+        if (currentScreen !== screen && screen != null && screen.isUnloading()) {
+            screen.render(Gdx.graphics.getDeltaTime())
         }
     }
 
@@ -217,15 +222,16 @@ class MyGame : Game(), ISystemEventListener {
         GameSession.createNewSession()
         Profile.newProfile()
         QuestManager.restoreQuestsFromProfile()
-        mGameScreen?.dispose()
-        mGameScreen = GameScreen()
-        loadDefaultMap()
+        gameScreen?.dispose()
+        val newScreen = GameScreen()
+        gameScreen = newScreen
+        loadDefaultMap(newScreen)
     }
 
-    private fun loadDefaultMap() {
-        // mGameScreen!! : every caller of this private function assigned a fresh GameScreen on the line
-        // above (setScreen(MainGame) and newProfile()), and the Java dereferenced the field blind.
-        val gameScreen = mGameScreen!!
+    private fun loadDefaultMap(gameScreen: GameScreen) {
+        // Takes the screen as a parameter since wave 10: every caller had just built a fresh GameScreen
+        // on the line above (setScreen(MainGame) and newProfile()), so the old gameScreen!! on the
+        // nullable field became a plain non-null argument.
         when (Profile.getInstance().gameMode) {
             Profile.GAME_MODE.MODE_ENDED -> gameScreen.loadMap(ENDED_MAP, null, null)
             Profile.GAME_MODE.MODE_FINAL -> gameScreen.loadMap(FINAL_MAP, null, null)
@@ -250,13 +256,13 @@ class MyGame : Game(), ISystemEventListener {
         EventDispatcher.removeSystemEventListener(this)
         batch.dispose()
         font.dispose()
-        mMainMenuScreen!!.dispose()
-        mLoadingScreen!!.dispose()
-        mSettingsScreen!!.dispose()
-        mAboutScreen!!.dispose()
-        mGameScreen?.let {
+        mainMenuScreen.dispose()
+        loadingScreen.dispose()
+        settingsScreen.dispose()
+        aboutScreen.dispose()
+        gameScreen?.let {
             it.dispose()
-            mGameScreen = null
+            gameScreen = null
         }
     }
 
@@ -289,12 +295,9 @@ class MyGame : Game(), ISystemEventListener {
         const val FINAL_PORTAL_TARGET_ID = "FINAL_PORTAL_TARGET"
         const val ENDED_DIALOG_ID = "thats_all_folks_dialog"
 
-        private var s_instance: MyGame? = null
-
-        // Non-null return: every Kotlin caller does MyGame.getInstance().setScreen(…) with no test,
-        // because create() has always assigned the singleton before anything can ask. Same choice as
-        // GenericUI.getInstance().
-        @JvmStatic
-        fun getInstance(): MyGame = s_instance!!
+        // lateinit rather than the old nullable s_instance + getInstance()!! : create() assigns it
+        // before anything can read it, and touching it earlier is a bug that now says so
+        // (UninitializedPropertyAccessException instead of a bare KotlinNullPointerException).
+        lateinit var instance: MyGame
     }
 }

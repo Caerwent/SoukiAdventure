@@ -230,7 +230,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                         if (isDefaultMapArrivalFromTownPortal) {
                             sTownPortalInfo = aTownPortalInfo
                             mPlayer!!.getHero().launchTownPortalArrivalEffect(aTownPortalInfo)
-                        } else if (isPortalToPortalCase && MyGame.getInstance().isDefaultMapOrAssociated(mapName) && sTownPortalInfo != null) {
+                        } else if (isPortalToPortalCase && MyGame.instance.isDefaultMapOrAssociated(mapName) && sTownPortalInfo != null) {
                             mPlayer!!.getHero().setTownPortalInfo(sTownPortalInfo)
                         } else {
                             sTownPortalInfo = null
