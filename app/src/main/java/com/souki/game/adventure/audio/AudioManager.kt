@@ -77,9 +77,8 @@ object AudioManager : AudioEventListener {
                     sound.stop()
                 }
             }
-            else -> {
-                // Java had a `default: break;` arm.
-            }
+            // No arm for the remaining kinds: the compiler says the when already covers AudioEvent.Type,
+            // which is what the Java's `default: break;` had become.
         }
     }
 

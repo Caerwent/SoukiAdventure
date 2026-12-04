@@ -192,10 +192,10 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
                                     nbItemInInventory =
                                         if (task.targetId == aItem?.itemTypeID?.name) 1 else 0
                                 }
-                                var nbItem = 1
-                                if (task.value != null) {
-                                    nbItem = Integer.valueOf(task.value)
-                                }
+                                // A local for the threshold: QuestTask.value is a public var in another
+                                // package, so the null test alone does not smart-cast it.
+                                val taskValue = task.value
+                                var nbItem = if (taskValue != null) Integer.valueOf(taskValue) else 1
                                 if (nbItemInInventory >= nbItem) {
                                     if (quests[i].isTaskDependenciesCompleted(task)) {
                                         task.setCompleted(true)
@@ -223,10 +223,9 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         for (task in tasks) {
             if (!task.isCompleted() && task.type == QuestTask.TypeTask.FIND_ITEM) {
                 val foundItems = currentPlayer.getItemsInventoryById(task.targetId)
-                var nbItem = 1
-                if (task.value != null) {
-                    nbItem = Integer.valueOf(task.value)
-                }
+                // Same local as in onItemFound.
+                val taskValue = task.value
+                var nbItem = if (taskValue != null) Integer.valueOf(taskValue) else 1
                 if (foundItems.size >= nbItem) {
                     if (aQuest.isTaskDependenciesCompleted(task)) {
                         task.setCompleted(true)

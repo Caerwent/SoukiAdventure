@@ -78,7 +78,8 @@ private fun JsonElement.toGdxRuntimeValue(): Any? = when (this) {
 
     is JsonPrimitive -> gdxRuntimeValueOf(this)
 
-    else -> null
+    // No else: JsonNull is a JsonPrimitive in kotlinx.serialization, so the arm above already covers
+    // the four cases of the sealed JsonElement and the compiler calls an else redundant.
 }
 
 // Decides the runtime type a properties value takes, mirroring gdx.

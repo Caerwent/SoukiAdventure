@@ -104,7 +104,7 @@ class MyGame : Game(), ISystemEventListener {
 
     override fun onMapLoaded(aMap: GameMap) {
         screenRequested = gameScreen
-        when (aMap?.mapName) {
+        when (aMap.mapName) {
             FINAL_MAP -> EventDispatcher.onStartDialog(DialogsManager.getDialog(FINAL_DIALOG_ID))
             ENDED_MAP -> EventDispatcher.onStartDialog(DialogsManager.getDialog(ENDED_DIALOG_ID))
         }

@@ -137,6 +137,11 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         accumulator = 0.0
         currentTime = TimeUtils.millis() / 1000.0
 
+        // QuestManager's init block is what loads data/quests/quests.json and registers the item/quest/
+        // player listeners; the Java touched the singleton here (`QuestManager.getInstance();`) for
+        // exactly that, so the touch stays — the suppress is only the compiler reading it as an
+        // expression whose value is dropped.
+        @Suppress("UNUSED_EXPRESSION")
         QuestManager
 
         assetManager = AssetManager()
