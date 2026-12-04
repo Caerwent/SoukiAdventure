@@ -14,7 +14,6 @@ import com.souki.game.adventure.box2d.ShapeUtils
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VelocityComponent
 
-
 /**
  * Created by vincent on 26/07/2016.
  */

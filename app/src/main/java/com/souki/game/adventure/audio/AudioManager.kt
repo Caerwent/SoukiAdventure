@@ -32,8 +32,8 @@ object AudioManager : AudioEventListener {
         onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_LOAD, "menu_click.wav"))
     }
 
-    // No threading change here: the Java class had no lock either, the instance is created lazily on
-    // first use, exactly as before.
+    // No threading change here: the Java class had no lock either, and the singleton's init ran on the
+    // first getInstance() call — an object does the same work on its first access, at the same moment.
     override fun onAudioEvent(aAudioEvent: AudioEvent?) {
         if (aAudioEvent == null)
             return

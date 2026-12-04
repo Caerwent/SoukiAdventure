@@ -58,7 +58,8 @@ object ItemFactory {
     }
 
     // Null id → null chest: the Hashtable threw a NullPointerException on a null key, the typed map
-    // makes it a plain miss, which is what every caller was doing anyway (they null-check the result).
+    // makes it a plain miss. The one caller stores the nullable and meets the same null downstream,
+    // in the chest it dereferences to open (InteractionChest) — the dead end is unchanged.
     fun getChest(aChestId: String?): Chest? = aChestId?.let { chestList[it] }
 
     // A recipe works in either order, so it is filed under both items. The existing entry wins: the
