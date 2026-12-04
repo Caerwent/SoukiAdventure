@@ -92,7 +92,9 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean =
                 if (mZoomPressedPointer == -1) {
                     mZoomPressedPointer = pointer
-                    gameScreen().getMap()!!.zoomOut(true)
+                    // ?. : the button is live while the screen has a map, and pressing it in the gap
+                    // between two maps zooms nothing (the Java's getMap()!! was an NPE).
+                    gameScreen().getMap()?.zoomOut(true)
                     true
                 } else {
                     false
@@ -101,7 +103,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                 if (pointer == mZoomPressedPointer) {
                     mZoomPressedPointer = -1
-                    gameScreen().getMap()!!.zoomOut(false)
+                    gameScreen().getMap()?.zoomOut(false)
                 }
             }
         })
@@ -202,9 +204,10 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mContentPanel.setBackground(GenericUI.getInstance().getSkin().getDrawable("window"))
         stack.add(mInventorySlotTable)
         mInventorySlotTable.setPosition(0f, 0f)
-        // The !! are the Java's: getQuestFromId answered null for an unknown id and the HUD would have
-        // thrown at construction, which is exactly what it still does.
-        if (QuestManager.getQuestFromId(MyGame.QUEST_START_ID)!!.isCompleted()) {
+        // ?. … == true where the Java dereferenced getQuestFromId: an id that quests.json does not list
+        // left the HUD throwing at construction, and here it simply keeps the button hidden and the
+        // quest listener registered.
+        if (QuestManager.getQuestFromId(MyGame.QUEST_START_ID)?.isCompleted() == true) {
             mInventoryButton.setVisible(true)
         } else {
             EventDispatcher.addQuestListener(this)
@@ -225,7 +228,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         })
         mInventoryButton.setTouchable(Touchable.enabled)
 
-        if (QuestManager.getQuestFromId(MyGame.QUEST_EFFECT_ID)!!.isCompleted()) {
+        if (QuestManager.getQuestFromId(MyGame.QUEST_EFFECT_ID)?.isCompleted() == true) {
             mSpellButton.setVisible(true)
             mTabEffects.setVisible(true)
         } else {
@@ -237,8 +240,9 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
                 val effectType = mCurrentEffectType
                 if (effectType != null) {
-                    gameScreen().getMap()!!.getPlayer()!!.getHero()
-                        .launchEffect(EffectFactory.getNewInstanceEffect(effectType))
+                    // No map or no hero, nothing to cast on (the Java's chain of !! was an NPE).
+                    gameScreen().getMap()?.getPlayer()?.getHero()
+                        ?.launchEffect(EffectFactory.getNewInstanceEffect(effectType))
                 }
             }
 
@@ -265,7 +269,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             mMiniEffects.update()
         }
 
-        if (QuestManager.getQuestFromId(MyGame.QUEST_HELP_BOOK_ID)!!.isCompleted()) {
+        if (QuestManager.getQuestFromId(MyGame.QUEST_HELP_BOOK_ID)?.isCompleted() == true) {
             mTabHelp.setVisible(true)
             mHelpPanel.update()
         } else {
@@ -301,11 +305,11 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     override fun onNewSelectedEffect(aEffectType: Effect.Type?) {
         mCurrentEffectType = aEffectType
         if (mCurrentEffectType != null) {
-            mSpellButton.setDrawable(
-                TextureRegionDrawable(
-                    EffectFactory.getEffect(mCurrentEffectType)!!.getIcon(),
-                ),
-            )
+            // An effect the factory does not know has no icon to show (the Java's !! was an NPE); the
+            // panels still refresh.
+            EffectFactory.getEffect(mCurrentEffectType)?.getIcon()?.let { icon ->
+                mSpellButton.setDrawable(TextureRegionDrawable(icon))
+            }
             mEffectsPanel.update()
             mMiniEffects.update()
         }

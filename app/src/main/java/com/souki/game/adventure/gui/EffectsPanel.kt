@@ -64,14 +64,21 @@ class EffectsPanel : Table() {
             slot.setSize(68f, 68f)
 
             if (availableEffects.contains(effectType)) {
-                val img = Image(effect!!.getIcon())
-                img.setAlign(Align.center)
-                img.setScaling(Scaling.fit)
+                // An effect the factory does not know has no icon to put in the slot (the Java's effect!!
+                // was an NPE); the slot and its listener are still there.
+                effect?.getIcon()?.let { icon ->
+                    val img = Image(icon)
+                    img.setAlign(Align.center)
+                    img.setScaling(Scaling.fit)
 
-                slot.center().add(img).size(68f, 68f)
+                    slot.center().add(img).size(68f, 68f)
+                }
                 slot.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        val idx = mSlots.indexOf(event!!.getListenerActor())
+                        // The event carries the slot this listener was installed on; without one there is
+                        // no slot to look up, which is what the Java's event!! assumed.
+                        val clickedSlot = event?.getListenerActor()
+                        val idx = if (clickedSlot != null) mSlots.indexOf(clickedSlot) else -1
                         if (idx >= 0) {
                             val clickedEffect =
                                 EffectFactory.getEffect(Effect.Type.entries[idx])
@@ -106,13 +113,15 @@ class EffectsPanel : Table() {
 
     private fun setSelected(idx: Int) {
         if (idx >= 0) {
-            if (mSelectedItem != null) {
-                mSelectedItem!!.setColor(GenericUI.getInstance().getSkin().getColor("background-color-1"))
-            }
-            mSelectedItem = mSlots[idx]
-            mSelectedItem!!.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
+            // A local for the previously selected slot: the field is nullable, which is what the
+            // `!= null` followed by `!!` spelled.
+            mSelectedItem?.setColor(GenericUI.getInstance().getSkin().getColor("background-color-1"))
+            val slot = mSlots[idx]
+            mSelectedItem = slot
+            slot.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
 
-            mDetails.setText(EffectFactory.getEffect(Effect.Type.entries[idx])!!.description)
+            // An effect the factory does not know has nothing to describe (the Java's !! was an NPE).
+            mDetails.setText(EffectFactory.getEffect(Effect.Type.entries[idx])?.description)
         }
     }
 }

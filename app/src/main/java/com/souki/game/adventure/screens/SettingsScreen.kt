@@ -72,7 +72,9 @@ class SettingsScreen : Screen {
                 ),
             )
             val box = mLanguagesBox[idx]
-            val savedLanguage = PersistenceProvider.getInstance().settings!!.language
+            // ?. : settings is null only when local storage is unavailable, and then no language can
+            // be checked as the saved one (the Java's !! threw here).
+            val savedLanguage = PersistenceProvider.getInstance().settings?.language
             if (savedLanguage != null && language.getValue().compareTo(savedLanguage) == 0) {
                 box.setChecked(true)
             }
@@ -82,7 +84,9 @@ class SettingsScreen : Screen {
             table.add(langTab)
             box.addListener(object : InputListener() {
                 override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                    val theBox = event!!.getListenerActor() as CheckBox
+                    // ?. : the touch event carries the checkbox this listener was installed on; with no
+                    // event there is no box to select (the Java's event!! was an NPE).
+                    val theBox = event?.getListenerActor() as? CheckBox ?: return
                     if (theBox.isChecked) {
                         selectLanguage(theBox)
                     }
@@ -95,11 +99,12 @@ class SettingsScreen : Screen {
         mVolumeActivation = CheckBox(
             AssetsUtility.getString("ui_settings_activated_music"), GenericUI.getInstance().getSkin(),
         )
-        mVolumeActivation.setChecked(PersistenceProvider.getInstance().settings!!.musicActivated)
+        // Null settings leave the checkbox unchecked, the default of a screen with nothing to read.
+        mVolumeActivation.setChecked(PersistenceProvider.getInstance().settings?.musicActivated == true)
         mVolumeActivation.addListener(object : InputListener() {
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                 // set value in persistence
-                PersistenceProvider.getInstance().settings!!.musicActivated = mVolumeActivation.isChecked
+                PersistenceProvider.getInstance().settings?.musicActivated = mVolumeActivation.isChecked
                 PersistenceProvider.getInstance().saveSettings()
             }
 
@@ -127,7 +132,7 @@ class SettingsScreen : Screen {
         table.row()
         _stage.addActor(table)
 
-        mVolumeSlider.setValue(PersistenceProvider.getInstance().settings!!.musicVolume)
+        mVolumeSlider.setValue(PersistenceProvider.getInstance().settings?.musicVolume ?: 0f)
         mVolumeSlider.addListener(object : ChangeListener() {
             override fun changed(event: ChangeEvent?, actor: Actor?) {
                 val slider = actor as Slider
@@ -135,7 +140,7 @@ class SettingsScreen : Screen {
                 val value = slider.value
 
                 // set value in persistence
-                PersistenceProvider.getInstance().settings!!.musicVolume = value
+                PersistenceProvider.getInstance().settings?.musicVolume = value
                 PersistenceProvider.getInstance().saveSettings()
             }
         })
@@ -144,7 +149,7 @@ class SettingsScreen : Screen {
     private fun selectLanguage(aBox: CheckBox) {
         for (i in mLanguagesBox.indices) {
             if (mLanguagesBox[i] === aBox) {
-                PersistenceProvider.getInstance().settings!!.language =
+                PersistenceProvider.getInstance().settings?.language =
                     Settings.SupportedLanguages.entries[i].getValue()
                 PersistenceProvider.getInstance().saveSettings()
                 AssetsUtility.reloadStrings()

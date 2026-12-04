@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop
 import com.badlogic.gdx.scenes.scene2d.utils.DragScrollListener
+import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.ArrayMap
 import com.souki.game.adventure.Settings
 import com.souki.game.adventure.events.EventDispatcher
@@ -98,7 +99,9 @@ class InventoryTable : Table(), IPlayerListener {
         mSlots.clear()
         mSelectedItem = null
 
-        val inventory = aPlayer!!.getInventory()
+        // A refresh with no player (the Java's aPlayer!! was an NPE) lays out the table the clear above
+        // just emptied.
+        val inventory = aPlayer?.getInventory() ?: Array()
         for (i in 0 until inventory.size) {
             val item = inventory.get(i)
             // No !! : ArrayMap's key parameter is a platform type, so a null id reaches the map exactly
@@ -114,13 +117,18 @@ class InventoryTable : Table(), IPlayerListener {
                 mInventoryTable.top().add(inventorySlot).size(mSlotWidth.toFloat(), mSlotHeight.toFloat())
                 inventorySlot.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        val listenerActor = event!!.getListenerActor()
+                        // ?. : the event is the one this listener was installed on, so it carries its
+                        // slot; the ?. only marks the parameter's nullability.
+                        val listenerActor = event?.getListenerActor()
                         if (listenerActor is InventorySlot) {
                             val newSelectedItem = listenerActor
                             // Identity comparisons, as in the Java: "is this the slot I already hold".
                             if (mSelectedItem !== newSelectedItem) {
-                                if (mSelectedItem != null) {
-                                    mSelectedItem!!.setSelected(false)
+                                // A local for the previously selected slot: mSelectedItem is a nullable
+                                // field, which is what the `!= null` followed by `!!` was spelling.
+                                val previous = mSelectedItem
+                                if (previous != null) {
+                                    previous.setSelected(false)
                                     // The Java indexed slot 0 blindly: mSlotSources only ever holds the
                                     // one source of the currently selected slot, and the list is kept
                                     // in step with mSelectedItem by the two branches below.
@@ -128,20 +136,25 @@ class InventoryTable : Table(), IPlayerListener {
                                     mSlotSources.removeAt(0)
                                 }
                                 mSelectedItem = newSelectedItem
-                                mSelectedItem!!.setSelected(true)
-                                mDetails.setText(mSelectedItem!!.getItemOnTop()!!.itemShortDescription)
+                                newSelectedItem.setSelected(true)
+                                // An empty slot has nothing on top to describe; setText(null) simply
+                                // leaves the details line blank (the Java's getItemOnTop()!! threw).
+                                mDetails.setText(newSelectedItem.getItemOnTop()?.itemShortDescription)
                                 mDetails.setVisible(true)
 
                                 val source =
-                                    InventorySlotSource(mSelectedItem!!, _dragAndDrop, mDragListener)
+                                    InventorySlotSource(newSelectedItem, _dragAndDrop, mDragListener)
                                 mSlotSources.add(source)
                                 _dragAndDrop.addSource(source)
-                            } else if (mSelectedItem != null && mSelectedItem === newSelectedItem) {
-                                mDetails.setVisible(false)
-                                mSelectedItem!!.setSelected(false)
-                                mSelectedItem = null
-                                _dragAndDrop.removeSource(mSlotSources[0])
-                                mSlotSources.removeAt(0)
+                            } else {
+                                val selected = mSelectedItem
+                                if (selected != null && selected === newSelectedItem) {
+                                    mDetails.setVisible(false)
+                                    selected.setSelected(false)
+                                    mSelectedItem = null
+                                    _dragAndDrop.removeSource(mSlotSources[0])
+                                    mSlotSources.removeAt(0)
+                                }
                             }
                         }
                         enableDragScroll(mSelectedItem != null)

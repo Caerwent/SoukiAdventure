@@ -75,29 +75,33 @@ class HelpPanel : Table() {
                 mInventoryTable.top().add(inventorySlot).size(mSlotWidth.toFloat(), mSlotHeight.toFloat())
                 inventorySlot.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        val listenerActor = event!!.getListenerActor()
+                        // ?. : the event carries the slot this listener was installed on.
+                        val listenerActor = event?.getListenerActor()
                         if (listenerActor is InventorySlot) {
                             val newSelectedItem = listenerActor
                             // Identity comparisons (=== / !==): the Java compared actor references, and
                             // the panels are picked by "is this the very slot I already hold".
                             if (mSelectedItem !== newSelectedItem) {
-                                if (mSelectedItem != null) mSelectedItem!!.setSelected(false)
+                                mSelectedItem?.setSelected(false)
                                 mSelectedItem = newSelectedItem
-                                mSelectedItem!!.setSelected(true)
-                                // The !! are the Java's: a scroll slot with no item on top or no
-                                // description threw here too.
-                                // The second !! is the Java's too: genericStart.length() threw on a
-                                // missing "item_scroll_generic_start" key, which is the same failure this
-                                // line has always had.
-                                val page = mSelectedItem!!.getItemOnTop()!!.itemShortDescription!!
-                                    .substring(genericStart!!.length)
-
-                                mDetails.setText(page)
-                                mDetails.setVisible(true)
-                            } else if (mSelectedItem != null && mSelectedItem === newSelectedItem) {
-                                mDetails.setVisible(false)
-                                mSelectedItem!!.setSelected(false)
-                                mSelectedItem = null
+                                newSelectedItem.setSelected(true)
+                                // A scroll slot with no item on top, no description, or a missing
+                                // "item_scroll_generic_start" key has no page to read: those three were
+                                // NPEs in the Java, here the details line is simply left alone.
+                                val description = newSelectedItem.getItemOnTop()?.itemShortDescription
+                                val genericPrefix = genericStart
+                                if (description != null && genericPrefix != null) {
+                                    mDetails.setText(description.substring(genericPrefix.length))
+                                    mDetails.setVisible(true)
+                                }
+                            } else {
+                                // A local for the nullable field, as in InventoryTable: same slot twice.
+                                val selected = mSelectedItem
+                                if (selected != null && selected === newSelectedItem) {
+                                    mDetails.setVisible(false)
+                                    selected.setSelected(false)
+                                    mSelectedItem = null
+                                }
                             }
                         }
                     }

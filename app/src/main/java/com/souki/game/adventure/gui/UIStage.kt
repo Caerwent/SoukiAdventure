@@ -77,14 +77,16 @@ class UIStage : Stage {
     fun openChallengeUI(aChallengeUI: ChallengeUI?) {
         closeChallengeUI()
         if (aChallengeUI != null) {
+            // The parameter in a local: the field is nullable, which is what the four `!!` re-reads of
+            // the Java were spelling.
             mChallengeUI = aChallengeUI
-            addActor(mChallengeUI)
-            mChallengeUI!!.setSize(
+            addActor(aChallengeUI)
+            aChallengeUI.setSize(
                 (Settings.TARGET_WIDTH - 20) / 2f,
                 (Settings.TARGET_HEIGHT - 64 - 25).toFloat(),
             )
-            mChallengeUI!!.setPosition((Settings.TARGET_WIDTH / 2 + 10).toFloat(), 64f)
-            mChallengeUI!!.layout()
+            aChallengeUI.setPosition((Settings.TARGET_WIDTH / 2 + 10).toFloat(), 64f)
+            aChallengeUI.layout()
         }
     }
 

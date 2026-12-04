@@ -36,8 +36,10 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
         val targetItem = _targetSlot.getItemOnTop()
         if (sourceItem == null || targetItem == null) return
 
-        val sourceType = sourceItem.itemTypeID!!
-        val targetType = targetItem.itemTypeID!!
+        // Item.itemTypeID is nullable because the Item constructors leave it to ItemFactory; an item
+        // without one is not something this drop can combine, and the Java's !! aborted here too.
+        val sourceType = sourceItem.itemTypeID ?: return
+        val targetType = targetItem.itemTypeID ?: return
 
         when {
             // A scroll dropped on the book is read: it joins the help pages and disappears.
@@ -63,8 +65,11 @@ class InventorySlotTarget(actor: InventorySlot) : Target(actor) {
 
     // The two branches of the Java were identical apart from which of the two items was eaten.
     private fun consumeScroll(scroll: Item) {
+        // Same as the drop above: a scroll with no type records no page, and the Java's !! stopped the
+        // method at that point too.
+        val scrollType = scroll.itemTypeID ?: return
         val scrolls = Profile.getInstance().foundScrolls
-        scrolls.add(scroll.itemTypeID!!.name)
+        scrolls.add(scrollType.name)
         Profile.getInstance().updateFoundScrolls(scrolls)
         EventDispatcher.onItemLost(scroll)
         EventDispatcher.onNewHelpPage()
