@@ -127,8 +127,8 @@ class InteractionMonsterFireballGenerator(
             interaction.camera = camera
             map!!.getInteractions().add(interaction)
             interaction.setPosition(
-                x + shapeRendering!!.getWidth() / 2 - interaction.shapeRendering!!.getWidth() / 2,
-                y + shapeRendering!!.getHeight() / 2 - interaction.shapeRendering!!.getHeight() / 2
+                x + shapeRendering.getWidth() / 2 - interaction.shapeRendering.getWidth() / 2,
+                y + shapeRendering.getHeight() / 2 - interaction.shapeRendering.getHeight() / 2
             )
             interaction.startToInteract()
         }

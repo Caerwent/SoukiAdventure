@@ -125,19 +125,21 @@ open class Interaction(
 
     protected var collisionType: Byte = CollisionObstacleComponent.MAPINTERACTION
 
-    // private set: the shapes are built in init and only repositioned afterwards — the move controllers
-    // and monsters that called shapeCollision only read it.
-    var shapeCollision: Shape<*>? = null
+    // The three shapes are non-null since wave 10: this init assigns them right below, from the
+    // createShapeX() hooks, and those are open funs with non-null Shape returns — no override in the
+    // family hands out null. The private setters keep only updateInteraction() below able to re-point
+    // shapeInteraction; everything that used to write shapeRendering just reads the property now.
+    var shapeCollision: Shape<*>
         private set
 
     protected var collisionHeightFactor: Int = 8
 
     protected var interactionBorderSize: Float = 0.1F
 
-    final override var shapeInteraction: Shape<*>? = null
+    final override var shapeInteraction: Shape<*>
         private set
 
-    final override var shapeRendering: Shape<*>? = null
+    final override var shapeRendering: Shape<*>
         private set
 
     protected val vertices = FloatArray(8)
@@ -205,16 +207,17 @@ open class Interaction(
         outputEvents = aDef.outputEvents ?: ArrayList()
 
         properties = aDef.properties ?: HashMap()
-        if (aMapping.properties != null) {
-            properties.putAll(aMapping.properties!!)
+        // The mapping side is the only genuinely nullable one (JSON keys can be absent); the fields
+        // were just built with `?: ArrayList()` above, so the merges read through locals instead of
+        // asserting the fields the constructor has always initialises.
+        aMapping.properties?.let { properties.putAll(it) }
+        val mergedActions = eventsAction
+        aMapping.eventsAction?.let { mappingActions ->
+            resolveThisSourceIds(mappingActions)
+            mergedActions?.addAll(mappingActions)
         }
-        if (aMapping.eventsAction != null) {
-            resolveThisSourceIds(aMapping.eventsAction)
-            eventsAction!!.addAll(aMapping.eventsAction!!)
-        }
-        if (aMapping.outputEvents != null) {
-            outputEvents!!.addAll(aMapping.outputEvents!!)
-        }
+        val mergedOutputs = outputEvents
+        aMapping.outputEvents?.let { mergedOutputs?.addAll(it) }
         questsActions = aMapping.questActions
         map = aMap
         mapProperties = aProperties
@@ -387,7 +390,9 @@ open class Interaction(
     fun getState(aStateName: String?): InteractionState? {
         if (aStateName == null) return null
         def.states?.forEach { state ->
-            if (state.name!!.compareTo(aStateName) == 0) {
+            // `==` where the Java wrote name!!.compareTo(…) == 0: a nameless state used to be an NPE,
+            // it now simply never matches — a state nobody can name cannot be asked for anyway.
+            if (state.name == aStateName) {
                 return state
             }
         }
@@ -400,15 +405,21 @@ open class Interaction(
             currentState = state
             stateTime = 0f
             outputEvents?.forEach { event ->
-                if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(event.type!!) &&
-                    currentState!!.name == event.value
+                // An event with no type cannot name STATE — the Java's valueOf(null) threw there, this
+                // skips it, which is what any other non-STATE type already did. `state` is the new
+                // currentState (assigned above), and comparing its name against the event's value is
+                // the same test the old currentState!!.name == event.value made.
+                val type = event.type ?: return@forEach
+                if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(type) &&
+                    state.name == event.value
                 ) {
                     EventDispatcher.onInteractionEvent(event)
                 }
             }
-            val newStateName = currentState!!.name
-            if (newStateName!!.compareTo(InteractionState.STATE_FROZEN) == 0 ||
-                newStateName.compareTo(InteractionState.STATE_EXPLODE) == 0
+            // A state with no name matches neither FROZEN nor EXPLODE (the old newStateName!! made
+            // that an NPE); the == on nullables says the same thing quietly.
+            if (state.name == InteractionState.STATE_FROZEN ||
+                state.name == InteractionState.STATE_EXPLODE
             ) {
                 setMovable(isMovable = false)
             }
@@ -449,12 +460,13 @@ open class Interaction(
                 state.init(atlas)
             }
             currentFrame = currentState?.getTextureRegion(0F)
-            if (currentFrame != null) {
-                val transform: TransformComponent? = this.getComponent(TransformComponent::class.java)
-                transform!!.scale = MyGame.SCALE_FACTOR
+            val frame = currentFrame
+            if (frame != null) {
+                val transform: TransformComponent = this.getComponent(TransformComponent::class.java)
+                transform.scale = MyGame.SCALE_FACTOR
 
                 transform.setOriginOffset(0f, 0f)
-                this.add(VisualComponent(currentFrame, this))
+                this.add(VisualComponent(frame, this))
             }
         }
         setPosition(x, y)
@@ -588,12 +600,15 @@ open class Interaction(
     open fun createShapeRendering(): Shape<*> = PolygonShape()
 
     open fun updateRendering(dt: Float) {
-        val tfm: TransformComponent? = this.getComponent(TransformComponent::class.java)
+        val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         if (isRendable()) {
-            val width = currentFrame!!.regionWidth * tfm!!.scale
-            val height = currentFrame!!.regionHeight * tfm.scale
+            // A rendable interaction whose current frame is missing used to be an NPE here, and the
+            // reposition below never ran either — returning keeps that same skip without the crash.
+            val frame = currentFrame ?: return
+            val width = frame.regionWidth * tfm.scale
+            val height = frame.regionHeight * tfm.scale
 
-            tfm.setOriginOffset(currentFrame!!.offsetX * tfm.scale, currentFrame!!.offsetY * tfm.scale)
+            tfm.setOriginOffset(frame.offsetX * tfm.scale, frame.offsetY * tfm.scale)
 
             vertices[0] = 0f
             vertices[1] = 0f
@@ -609,32 +624,20 @@ open class Interaction(
                 renderingShape.getShape().setVertices(vertices)
             }
         }
-        shapeRendering!!.setX(tfm!!.position.x + tfm.originOffset.x)
-        shapeRendering!!.setY(tfm.position.y + tfm.originOffset.y)
+        shapeRendering.setX(tfm.position.x + tfm.originOffset.x)
+        shapeRendering.setY(tfm.position.y + tfm.originOffset.y)
     }
 
     open fun updateLight() {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            val renderingShape = shapeRendering
-            val collisionShape = shapeCollision
-            when {
-                renderingShape != null -> lightComponent.setPosition(
-                    tfm.position.x + tfm.originOffset.x + renderingShape.getWidth() / 2,
-                    tfm.position.y + tfm.originOffset.y + renderingShape.getHeight() / 2
-                )
-
-                collisionShape != null -> lightComponent.setPosition(
-                    tfm.position.x + tfm.originOffset.x + collisionShape.getWidth() / 2,
-                    tfm.position.y + tfm.originOffset.y + collisionShape.getHeight() / 2
-                )
-
-                else -> lightComponent.setPosition(
-                    tfm.position.x + tfm.originOffset.x,
-                    tfm.position.y + tfm.originOffset.y
-                )
-            }
+            // The rendering shape is non-null since wave 10, so the Java's collision-shape and
+            // no-shape fallbacks are unreachable: every light centres on the rendering shape.
+            lightComponent.setPosition(
+                tfm.position.x + tfm.originOffset.x + shapeRendering.getWidth() / 2,
+                tfm.position.y + tfm.originOffset.y + shapeRendering.getHeight() / 2
+            )
         }
     }
 
@@ -691,11 +694,15 @@ open class Interaction(
                 }
             }
         }
-        currentFrame = currentState!!.getTextureRegion(stateTime)
-        if (visual != null && currentFrame != null) {
-            visual.region = currentFrame
-            val width = visual.region!!.regionWidth.toFloat()
-            val height = visual.region!!.regionHeight.toFloat()
+        // currentState is non-null from init on (update() asserts it right above), so the frame lookup
+        // is the Java's blind getTextureRegion with the frame kept in a local: the region!! pair below
+        // was reading back the field the line above had just set.
+        val frame = currentState?.getTextureRegion(stateTime)
+        currentFrame = frame
+        if (visual != null && frame != null) {
+            visual.region = frame
+            val width = frame.regionWidth.toFloat()
+            val height = frame.regionHeight.toFloat()
             //Allow for Offset
             val originX = 0f //transform.originOffset.x;
             val originY = 0f //transform.originOffset.y;
@@ -717,18 +724,18 @@ open class Interaction(
 
     open fun updateCollision(dt: Float) {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
-        shapeCollision!!.setX(tfm.position.x + tfm.originOffset.x)
-        shapeCollision!!.setY(tfm.position.y + tfm.originOffset.y)
+        shapeCollision.setX(tfm.position.x + tfm.originOffset.x)
+        shapeCollision.setY(tfm.position.y + tfm.originOffset.y)
         if (isRendable()) {
             val collisionShape = shapeCollision
             if (collisionShape is RectangleShape) {
-                collisionShape.getShape().setWidth(shapeRendering!!.getWidth())
+                collisionShape.getShape().setWidth(shapeRendering.getWidth())
                 collisionShape.getShape().setHeight(
-                    Math.max(0.2, (shapeRendering!!.getHeight() / collisionHeightFactor).toDouble()).toFloat()
+                    Math.max(0.2, (shapeRendering.getHeight() / collisionHeightFactor).toDouble()).toFloat()
                 )
             } else if (collisionShape is CircleShape) {
                 collisionShape.setRadius(
-                    Math.max(0.2, (shapeRendering!!.getHeight() / 2 / collisionHeightFactor).toDouble()).toFloat()
+                    Math.max(0.2, (shapeRendering.getHeight() / 2 / collisionHeightFactor).toDouble()).toFloat()
                 )
             }
         }
@@ -798,16 +805,18 @@ open class Interaction(
         if (isRendable()) {
             val interactionArea = shapeInteraction as RectangleShape
             interactionArea.getShape().set(
-                shapeRendering!!.getX() - interactionBorderSize,
-                shapeRendering!!.getY() - interactionBorderSize,
-                shapeRendering!!.getWidth() + 2 * interactionBorderSize,
-                shapeRendering!!.getHeight() + 2 * interactionBorderSize
+                shapeRendering.getX() - interactionBorderSize,
+                shapeRendering.getY() - interactionBorderSize,
+                shapeRendering.getWidth() + 2 * interactionBorderSize,
+                shapeRendering.getHeight() + 2 * interactionBorderSize
             )
         } else if (getComponent(CollisionObstacleComponent::class.java) != null) {
+            // The Java pointed the interaction shape at the collision shape for solid, non-drawn
+            // entities; still reachable now that both shapes are non-null.
             shapeInteraction = shapeCollision
         } else {
-            shapeInteraction!!.setX(tfm.position.x + tfm.originOffset.x)
-            shapeInteraction!!.setY(tfm.position.y + tfm.originOffset.y)
+            shapeInteraction.setX(tfm.position.x + tfm.originOffset.x)
+            shapeInteraction.setY(tfm.position.y + tfm.originOffset.y)
         }
     }
 
@@ -875,9 +884,12 @@ open class Interaction(
                                     expectedSourceId == aEvent.sourceId) &&
                             expectedEvent.type == aEvent.type
                         ) {
+                            // `?.isEmpty() == true` where the Java dereferenced the value blind: both
+                            // sides null used to be an NPE, and is now read as "the event carries no
+                            // value", which is what the isEmpty() test was reaching for.
                             val conditionValue = expectedEvent.value == aEvent.value ||
-                                    (expectedEvent.value == null && aEvent.value!!.isEmpty()) ||
-                                    (aEvent.value == null && expectedEvent.value!!.isEmpty())
+                                    (expectedEvent.value == null && aEvent.value?.isEmpty() == true) ||
+                                    (aEvent.value == null && expectedEvent.value?.isEmpty() == true)
                             eventPerformed = if (expectedEvent.isNotValue) !conditionValue else conditionValue
                             expectedEvent.setPerformed(if (expectedEvent.isVolatile) false else eventPerformed)
                             eventFound = true
@@ -904,7 +916,9 @@ open class Interaction(
                             }
                         }
                         doAction(eventAction.action)
-                        if (eventAction.action!!.stopPropagation) {
+                        // No action on the eventAction cannot stop propagation (the Java's !! here was
+                        // an NPE on a mapping whose action key was absent).
+                        if (eventAction.action?.stopPropagation == true) {
                             return
                         }
                     }
@@ -926,7 +940,10 @@ open class Interaction(
                 return true
             }
         } else if (aAction != null && InteractionActionType.ActionType.SET_LIGHT == aAction.type) {
-            initLight(aAction.value!!)
+            // A SET_LIGHT with no colour does nothing: the Java reached initLight(null) through a
+            // String parameter and threw on the Color.decode there.
+            val lightColor = aAction.value ?: return false
+            initLight(lightColor)
             return true
         } else if (aAction != null && InteractionActionType.ActionType.REMOVE_LIGHT == aAction.type) {
             removeLight()
@@ -1012,9 +1029,11 @@ open class Interaction(
     }
 
     protected open fun updateLaunchedEffect(dt: Float) {
-        val zone = zoneLaunchedEffect!!
-        val effect = effectLaunched!!
-        val interactionShape = shapeInteraction!!
+        // The caller (updateEffects) has just seen effectLaunched non-null, and launchEffect below
+        // always fills zoneLaunchedEffect together with it; the locals replace the field !! chain.
+        val effect = effectLaunched ?: return
+        val zone = zoneLaunchedEffect ?: return
+        val interactionShape = shapeInteraction
         val xOffset = interactionShape.getWidth() / 2 - zone.getShape().radius
         val yOffset = interactionShape.getHeight() / 2 - effect.distance
         zone.setX(interactionShape.getX() + xOffset)
@@ -1023,8 +1042,9 @@ open class Interaction(
         var timeAction = effect.duration
         if (timeAction < 0) {
             // Integer division widened to float, exactly as the Java `frames.size() / fps` assigned to
-            // a float did. fps 0 throws here just as it did there.
-            timeAction = (effect.frames!!.size / effect.fps).toFloat()
+            // a float did. fps 0 throws here just as it did there; frames absent (the Java's NPE) now
+            // reads as a zero-frame effect, i.e. it ends at once.
+            timeAction = ((effect.frames?.size ?: 0) / effect.fps).toFloat()
         }
         if (effectLaunchedTime > timeAction) {
             stopLaunchedEffect()
@@ -1037,7 +1057,9 @@ open class Interaction(
             effectActionTime += dt
             val timeAction = effect.targetDuration
             var isTerminated = false
-            val state = currentState!!
+            // update() has already dereferenced currentState non-null before calling this; the
+            // `?: return` names that order instead of asserting it.
+            val state = currentState ?: return
             if (timeAction < 0 || !state.isLooping) {
                 isTerminated = state.isCompleted(stateTime)
             } else if (effectActionTime > timeAction) {
@@ -1056,7 +1078,9 @@ open class Interaction(
                 effectAction = effect
             }
             EventDispatcher.onInteractionEvent(
-                InteractionEvent(id, InteractionEvent.EventType.EFFECT_START.name, effect.id!!.name)
+                // `?.name`: the EFFECT_START event simply carries no value for a nameless effect,
+                // where the Java's id!! threw.
+                InteractionEvent(id, InteractionEvent.EventType.EFFECT_START.name, effect.id?.name)
             )
         }
         return false
@@ -1093,19 +1117,22 @@ open class Interaction(
     override fun getCollisionEffect(): Array<CollisionEffectComponent> = collisionsEffect
 
     fun launchEffect(aEffect: Effect) {
+        // The zone is built in a local first: it becomes both the field and the component, so the
+        // chain of zoneLaunchedEffect!!/effectLaunched!! the Java kept re-reading is one pass here.
         effectLaunched = aEffect
         effectLaunchedTime = 0f
-        zoneLaunchedEffect = CircleShape()
-        zoneLaunchedEffect!!.setRadius(effectLaunched!!.distance)
-        val interactionShape = shapeInteraction!!
-        val xOffset = interactionShape.getWidth() / 2 - zoneLaunchedEffect!!.getShape().radius
-        val yOffset = interactionShape.getHeight() / 2 - effectLaunched!!.distance
-        zoneLaunchedEffect!!.setX(interactionShape.getX() + xOffset)
-        zoneLaunchedEffect!!.setY(interactionShape.getY() + yOffset)
-        if (effectLaunched!!.distance > 0) {
-            add(CollisionEffectComponent(effectLaunched, zoneLaunchedEffect, id))
+        val zone = CircleShape()
+        zone.setRadius(aEffect.distance)
+        zoneLaunchedEffect = zone
+        val interactionShape = shapeInteraction
+        val xOffset = interactionShape.getWidth() / 2 - zone.getShape().radius
+        val yOffset = interactionShape.getHeight() / 2 - aEffect.distance
+        zone.setX(interactionShape.getX() + xOffset)
+        zone.setY(interactionShape.getY() + yOffset)
+        if (aEffect.distance > 0) {
+            add(CollisionEffectComponent(aEffect, zone, id))
         }
-        val sound = effectLaunched!!.sound
+        val sound = aEffect.sound
         if (sound != null && sound.isNotEmpty()) {
             AudioManager.onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_PLAY_ONCE, sound))
         }
@@ -1123,8 +1150,10 @@ open class Interaction(
         }
 
         if (effect.id == Effect.Type.PORTAL) {
+            // Inside this branch the id is the PORTAL constant, so `?.name` never yields null here;
+            // it only lets the compiler see what the `!!` asserted.
             EventDispatcher.onInteractionEvent(
-                InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, effect.id!!.name)
+                InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, effect.id?.name)
             )
         }
         effectLaunched = null
@@ -1132,29 +1161,32 @@ open class Interaction(
     }
 
     protected open fun stopEffectAction() {
+        val action = effectAction ?: return
         EventDispatcher.onInteractionEvent(
-            InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, effectAction!!.id!!.name)
+            InteractionEvent(id, InteractionEvent.EventType.EFFECT_STOP.name, action.id?.name)
         )
         effectAction = null
         effectActionTime = 0f
     }
 
     protected open fun renderEffect(aBatch: Batch?) {
-        if (effectLaunched != null) {
-            val transform: TransformComponent = this.getComponent(TransformComponent::class.java)
+        val effect = effectLaunched ?: return
+        // No current frame means nothing to size the effect by — the Java drew straight into an NPE.
+        val frame = currentFrame ?: return
 
-            // Effect.renderEffect takes a non-null Batch; the Java passed the batch through without a
-            // check, and a null batch failed inside Effect the same way.
-            effectLaunched!!.renderEffect(
-                aBatch!!,
-                currentFrame!!.regionWidth,
-                currentFrame!!.regionHeight,
-                transform.position.x + transform.originOffset.x,
-                transform.position.y + transform.originOffset.y,
-                transform.scale,
-                effectLaunchedTime
-            )
-        }
+        val transform: TransformComponent = this.getComponent(TransformComponent::class.java)
+
+        // Effect.renderEffect takes a non-null Batch; the Java passed the batch through without a
+        // check, and a null batch failed inside Effect the same way.
+        effect.renderEffect(
+            aBatch!!,
+            frame.regionWidth,
+            frame.regionHeight,
+            transform.position.x + transform.originOffset.x,
+            transform.position.y + transform.originOffset.y,
+            transform.scale,
+            effectLaunchedTime
+        )
     }
 
     /*************************************** TOUCH ************************************/
@@ -1168,7 +1200,11 @@ open class Interaction(
     override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean {
         val cursorPoint = Vector3()
 
-        camera!!.unproject(cursorPoint.set(x, y, 0f))
+        // A touch cannot be placed in the world without a camera (the Java's camera!! was an NPE
+        // from the same impossible state — GameMap.setCamera runs for every interaction on a
+        // rendered map before any input is handled).
+        val cam = camera ?: return false
+        cam.unproject(cursorPoint.set(x, y, 0f))
 
         if (hasTouchInteraction(cursorPoint.x, cursorPoint.y)) {
             onTouchInteraction()

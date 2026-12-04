@@ -94,11 +94,14 @@ class InteractionPortal(
             mInteractionTextureRegion = GenericUI.getInstance().getTextureAtlas().findRegion("Interaction")
             mInteractionEmptyTextureRegion =
                 GenericUI.getInstance().getTextureAtlas().findRegion("InteractionEmpty")
-            mMarkShape = RectangleShape()
+            val markShape = RectangleShape()
+            mMarkShape = markShape
             updateInteractionMarkShape()
             // An invisible portal still has to be drawn, so it registers its mark as a rendable of its own.
+            // The shape it was just built from goes into the stand-in, which is what lets MarkRendable
+            // report a non-null shapeRendering.
             if (!isRendable()) {
-                add(VisualComponent(mInteractionTextureRegion, MarkRendable()))
+                add(VisualComponent(mInteractionTextureRegion, MarkRendable(markShape)))
             }
         }
 
@@ -119,8 +122,9 @@ class InteractionPortal(
 
     // The depth-sorting stand-in for an invisible portal: it reports the mark's shape and its position in
     // the depth order, and draws the mark itself. Extracted from the anonymous class of the Java; the
-    // rended flag was its own field there and is its own property here.
-    private inner class MarkRendable : IMapRendable {
+    // rended flag was its own field there and is its own property here, and the constructor takes the
+    // mark shape the portal has just built rather than reading its still-nullable field back.
+    private inner class MarkRendable(private val markShape: RectangleShape) : IMapRendable {
 
         override var isRended: Boolean = false
 
@@ -130,7 +134,7 @@ class InteractionPortal(
             renderMark(batch)
         }
 
-        override val shapeRendering: Shape<*>? get() = mMarkShape
+        override val shapeRendering: Shape<*> get() = markShape
 
         override val zIndex: Int get() = 2
     }
@@ -163,7 +167,7 @@ class InteractionPortal(
         val markShape = mMarkShape ?: return
         val interactionRegion = mInteractionTextureRegion ?: return
 
-        val interactionShape = shapeInteraction!!
+        val interactionShape = shapeInteraction
         var widthFrame = interactionShape.getWidth() / MyGame.SCALE_FACTOR
         var heightFrame = interactionShape.getHeight() / MyGame.SCALE_FACTOR
         if (mWidth > 0) {
@@ -262,9 +266,9 @@ class InteractionPortal(
 
         // The Java computed these two and never used them; kept for fidelity, silenced for the reader.
         @Suppress("UNUSED_VARIABLE")
-        val widthFrame = shapeInteraction!!.getWidth() / MyGame.SCALE_FACTOR
+        val widthFrame = shapeInteraction.getWidth() / MyGame.SCALE_FACTOR
         @Suppress("UNUSED_VARIABLE")
-        val heightFrame = shapeInteraction!!.getHeight() / MyGame.SCALE_FACTOR
+        val heightFrame = shapeInteraction.getHeight() / MyGame.SCALE_FACTOR
 
         val interactionRegion: TextureRegion =
             if (mActivatedByItem != null) mInteractionEmptyTextureRegion!! else mInteractionTextureRegion!!
@@ -305,7 +309,7 @@ class InteractionPortal(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         def.isClickable && mIsActivated && mIsInteractionShown &&
-            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction!!.getBounds().contains(x, y))
+            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction.getBounds().contains(x, y))
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
         if (!def.isClickable) {

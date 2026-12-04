@@ -108,7 +108,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
 
         val map = mMap
         if (map != null && map.getPlayer() != null && map.getPlayer()!!.getHero() != null &&
-            map.getPlayer()!!.getHero().shapeRendering!!.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
+            map.getPlayer()!!.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
         ) {
             path?.destroy()
             path = PathHero()
@@ -133,15 +133,15 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
 
         val map = mMap
         if (map != null && map.getPlayer() != null && map.getPlayer()!!.getHero() != null &&
-            map.getPlayer()!!.getHero().shapeRendering!!.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
+            map.getPlayer()!!.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)
         ) {
             path?.destroy()
             val hero = map.getPlayer()!!.getHero()
-            path = PathHero(hero.shapeRendering!!.getWidth() / 2)
+            path = PathHero(hero.shapeRendering.getWidth() / 2)
             hero.setPath(null)
             val bobPos = hero.getPosition()
             path!!.addPoint(bobPos.x, bobPos.y)
-            mPathSpot = hero.shapeCollision!!.clone()
+            mPathSpot = hero.shapeCollision.clone()
             mPathSpot!!.setX(bobPos.x)
             mPathSpot!!.setY(bobPos.y)
             (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).setSpotShape(mPathSpot)

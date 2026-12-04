@@ -129,7 +129,7 @@ class InteractionChallenge(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction!!.getBounds().contains(x, y))
+            (mMarkShape!!.getBounds().contains(x, y) || shapeInteraction.getBounds().contains(x, y))
 
     // Tapping the same challenge twice closes it; tapping another swaps panels.
     override fun onTouchInteraction() {

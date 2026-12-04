@@ -167,8 +167,10 @@ class InteractionObstacle(
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
             aEntity.mHandler != null && aEntity.mHandler === map!!.getPlayer()!!.getHero()
         ) {
-            val map = map!!
-            EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
+            // The property is smart-cast non-null by the map!!.getPlayer() test in the condition
+            // above; this local names it for the two reads the Java made off the field.
+            val gameMap = map
+            EventDispatcher.onMapReloadRequested(gameMap.mapName, gameMap.getFromMapId())
             return false
         }
 

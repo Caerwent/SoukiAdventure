@@ -474,7 +474,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
             spriteBatch.begin()
             sprite.setSize(6f, 6f)
-            val heroShape = mPlayer!!.getHero().shapeInteraction!!
+            val heroShape = mPlayer!!.getHero().shapeInteraction
             sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
             sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
 

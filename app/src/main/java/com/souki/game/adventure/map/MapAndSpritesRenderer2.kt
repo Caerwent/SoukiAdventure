@@ -456,8 +456,8 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         }
         // z-index band first, then bottom-up within a band; the array ends up back-to-front.
         mMapRendables.sortWith(Comparator { lhs, rhs ->
-            val lhsY = lhs.shapeRendering!!.getBounds().getY()
-            val rhsY = rhs.shapeRendering!!.getBounds().getY()
+            val lhsY = lhs.shapeRendering.getBounds().getY()
+            val rhsY = rhs.shapeRendering.getBounds().getY()
             val lhsZIndex = lhs.zIndex
             val rhsZIndex = rhs.zIndex
             if (lhsZIndex != rhsZIndex) {
@@ -567,7 +567,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         val prevRendable = sortedMapRendables[idx - 1]
         if (prevRendable.isRendable() && !prevRendable.isRended) {
             if (ShapeUtils.overlaps(rendable.shapeRendering, prevRendable.shapeRendering)) {
-                if (rendable.shapeRendering!!.getBounds().getY() < prevRendable.shapeRendering!!.getBounds().getY() ||
+                if (rendable.shapeRendering.getBounds().getY() < prevRendable.shapeRendering.getBounds().getY() ||
                     rendable.zIndex > prevRendable.zIndex
                 ) {
                     drawPreviousOverlapingEntity(prevRendable, idx - 1, sortedMapRendables)

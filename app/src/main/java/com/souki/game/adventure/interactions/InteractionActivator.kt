@@ -156,7 +156,7 @@ class InteractionActivator(
     // is. shapeInteraction is unguarded, as in the Java.
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         !(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) &&
-            shapeInteraction!!.getBounds().contains(x, y)
+            shapeInteraction.getBounds().contains(x, y)
 
     override fun onTouchInteraction() {
         toggleActivation()

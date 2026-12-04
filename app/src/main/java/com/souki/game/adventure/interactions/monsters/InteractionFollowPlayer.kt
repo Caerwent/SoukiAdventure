@@ -80,15 +80,16 @@ open class InteractionFollowPlayer(
 
                 // The shape is moved to the candidate position for the test and put back right after —
                 // the shape objects are the ones the systems use, so this is a scratch use, not a move.
-                val shapeCollision = shapeCollision!!
-                shapeCollision.setX(mTmpPosTarget.x)
-                shapeCollision.setY(mTmpPosTarget.y)
-                if (!ShapeUtils.overlaps(shapeCollision, hero.shapeCollision)) {
-                    shapeCollision.setX(mPos2D.x)
-                    shapeCollision.setY(mPos2D.y)
+                // (The local now just names the property; wave 10 made shapeCollision non-null.)
+                val myShapeCollision = shapeCollision
+                myShapeCollision.setX(mTmpPosTarget.x)
+                myShapeCollision.setY(mTmpPosTarget.y)
+                if (!ShapeUtils.overlaps(myShapeCollision, hero.shapeCollision)) {
+                    myShapeCollision.setX(mPos2D.x)
+                    myShapeCollision.setY(mPos2D.y)
 
                     if (ShapeUtils.checkMove(
-                            mEntities, shapeCollision, mTmpPosTarget, null, mTmpPosFinale, 5
+                            mEntities, myShapeCollision, mTmpPosTarget, null, mTmpPosFinale, 5
                         )
                     ) {
                         dx = (mTmpPosFinale.x - mPos2D.x).toDouble()

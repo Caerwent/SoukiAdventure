@@ -98,7 +98,7 @@ class InteractionChest(
         !mIsOpen && aEntity.mInteraction!!.type == IInteraction.Type.HERO
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
-        shapeInteraction!!.getBounds().contains(x, y) && !mIsOpen
+        shapeInteraction.getBounds().contains(x, y) && !mIsOpen
 
     override fun onTouchInteraction() {
         val needItem = mRequiredItem != null && mRequiredItem!!.isNotEmpty()

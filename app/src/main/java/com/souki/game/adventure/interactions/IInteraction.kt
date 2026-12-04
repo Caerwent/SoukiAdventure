@@ -16,8 +16,8 @@ import com.souki.game.adventure.map.IMapRendable
 // with the same JVM name on the Kotlin implementer; both reasons died with the last .java file, and
 // Interaction now backs each of these with a plain property of the same name.
 //
-// shapeInteraction is Shape<*>?: a template whose state declares no collision shape leaves it
-// null, and the callers dereference without a guard — same NPE either way.
+// shapeInteraction is non-null since wave 10: Interaction builds all its shapes in the constructor
+// (see the note there), and the collision systems move them around without guards.
 interface IInteraction : IMapRendable {
 
     enum class Persistence {
@@ -54,7 +54,7 @@ interface IInteraction : IMapRendable {
 
     val persistence: Persistence?
 
-    val shapeInteraction: Shape<*>?
+    val shapeInteraction: Shape<*>
 
     fun destroy()
 

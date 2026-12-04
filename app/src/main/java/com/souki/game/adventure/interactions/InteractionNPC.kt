@@ -162,7 +162,7 @@ class InteractionNPC(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            ((mMarkShape!!.getBounds().contains(x, y)) || shapeInteraction!!.getBounds().contains(x, y))
+            ((mMarkShape!!.getBounds().contains(x, y)) || shapeInteraction.getBounds().contains(x, y))
 
     override fun onTouchInteraction() {
         QuestManager.onNPC(this)
