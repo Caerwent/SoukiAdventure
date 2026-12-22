@@ -247,17 +247,7 @@
     "eventsAction": [],
     "outputEvents": []
   },
-  {
-    "id": "ghost2",
-    "template": "monster_ghost1.json",
-    "properties": {
-      "pathId": "ghost2",
-      "autoStart": "true",
-      "looping": "true"
-    },
-    "eventsAction": [],
-    "outputEvents": []
-  },
+
   {
     "id": "ghost3",
     "template": "monster_ghost1.json",
