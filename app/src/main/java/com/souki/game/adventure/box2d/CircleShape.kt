@@ -17,7 +17,7 @@ class CircleShape : Shape<Circle>() {
         mCircle = Circle()
     }
 
-    // Java reaches the circle through getShape() (Interaction.updateCollision, ShapeUtils) and sets
+    // Callers reach the circle through getShape() (Interaction.updateCollision, ShapeUtils) and set
     // the radius through setRadius(), so both stay plain methods.
     override fun getShape(): Circle {
         return mCircle

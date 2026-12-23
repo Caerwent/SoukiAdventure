@@ -29,12 +29,11 @@ import kotlinx.serialization.builtins.serializer
 // item / dialog / NPC events the game emits.
 //
 // The three listeners keep their `override` signatures: EventDispatcher declares its parameters as
-// nullable (Quest?, QuestTask?, Item?, Player?) because it forwards to a listener list, and the Java
-// callers (Interaction, GameMap, MainHUD, DialogTable, InteractionNPC) pass what they already passed.
+// nullable (Quest?, QuestTask?, Item?, Player?) because it forwards to a listener list, and callers
+// (Interaction, GameMap, MainHUD, DialogTable, InteractionNPC) pass nullable values straight through.
 //
-// Where the Java version reached inside a quest without a guard — aQuest.id.compareTo(...),
-// dependenciyQuest.isCompleted(), aQuest.getTasks() — wave 10 replaced the dereference with a local
-// and a skip: an id-less or task-less quest file is a data bug, and skipping the affected save/loop
+// Reaching inside a quest always goes through a local with a skip — aQuest.id, dependenciyQuest,
+// aQuest.tasks: an id-less or task-less quest file is a data bug, and skipping the affected save/loop
 // says so without crashing the run. The one dereference kept loud is the unknown quest id in
 // activateQuestIfAllDependenciesCompleted, where guessing would hide a wiring mistake.
 object QuestManager : IItemListener, IQuestListener, IPlayerListener {
@@ -79,8 +78,8 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         mLivingQuests.clear()
         mCompletedQuests.clear()
         for (entry in mQuests.keys) {
-            // A null key could only come from an id-less quest file; the id-less file is the data bug
-            // the Java's entry!! would have crashed on, and skipping it says the same thing quietly.
+            // A null key could only come from an id-less quest file, which is a data bug; skipping it
+            // here keeps the rest of the quests loading.
             val questProfile: QuestProfile? = Profile.getInstance().getQuestProfile(entry ?: continue)
             val theQuest: Quest? = mQuests[entry]
             if (questProfile != null && theQuest != null) {
@@ -110,13 +109,12 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
     }
 
     fun onDialogEnd(aDialog: GameDialog?) {
-        // Snapshot into an array first, as the Java version did, so completing a task below cannot
-        // disturb the iteration over the map that is about to change.
+        // Snapshot into an array first, so completing a task below cannot disturb the iteration over
+        // the map that is about to change.
         val quests = mLivingQuests.values.toTypedArray()
         for (i in quests.indices) {
             if (quests[i].isActivated() && !quests[i].isCompleted()) {
-                // A quest whose file has no "tasks" list (the Java's tasks!! NPE) simply has no task
-                // to complete on this event.
+                // A quest whose file has no "tasks" list simply has no task to complete on this event.
                 val tasks = quests[i].tasks ?: continue
                 for (task in tasks) {
                     if (!task.isCompleted()) {
@@ -144,13 +142,12 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         val quests = mLivingQuests.values.toTypedArray()
         for (i in quests.indices) {
             if (quests[i].isActivated() && !quests[i].isCompleted()) {
-                // A quest whose file has no "tasks" list (the Java's tasks!! NPE) simply has no task
-                // to complete on this event.
+                // A quest whose file has no "tasks" list simply has no task to complete on this event.
                 val tasks = quests[i].tasks ?: continue
                 for (task in tasks) {
                     if (!task.isCompleted()) {
-                        // aNPC?.id: the interaction declares `val id` since wave 10, so the
-                        // hand-written getId() this comment used to demand no longer exists.
+                        // aNPC?.id: the null-safe == means an event with no NPC, or an NPC with no id,
+                        // simply matches no task.
                         if (task.targetId != null && task.targetId == aNPC?.id) {
                             if (task.type == QuestTask.TypeTask.RETURN_ITEM) {
                                 // check items not already be found before talking with npj
@@ -178,8 +175,7 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         val quests = mLivingQuests.values.toTypedArray()
         for (i in quests.indices) {
             if (quests[i].isActivated() && !quests[i].isCompleted()) {
-                // A quest whose file has no "tasks" list (the Java's tasks!! NPE) simply has no task
-                // to complete on this event.
+                // A quest whose file has no "tasks" list simply has no task to complete on this event.
                 val tasks = quests[i].tasks ?: continue
                 for (task in tasks) {
                     if (!task.isCompleted()) {
@@ -219,8 +215,8 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         val currentPlayer = mCurrentPlayer ?: return
         // Same skip as the event handlers above: no task list, nothing to do.
         val tasks = aQuest.tasks ?: return
-        // The id is read before any task is touched: the Java died on id!! after already completing
-        // one, which left that task done in memory and absent from the save until the next load.
+        // The id is read before any task is touched: completing a task and only then failing to save
+        // would leave that task done in memory but absent from the save until the next load.
         val questId = aQuest.id ?: return
         for (task in tasks) {
             if (!task.isCompleted() && task.type == QuestTask.TypeTask.FIND_ITEM) {
@@ -256,8 +252,8 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
     }
 
     override fun onQuestActivated(aQuest: Quest?) {
-        // EventDispatcher only forwards a real quest; `?: return` replaces the Java's immediate
-        // dereference (the NPE) with the same no-op the other listeners are.
+        // EventDispatcher only forwards a real quest, so a null here is a no-op, as in the other
+        // listeners.
         val quest = aQuest ?: return
         if (!mLivingQuests.containsKey(quest.id)) {
             mLivingQuests.put(quest.id, quest)
@@ -274,9 +270,8 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
     fun activateQuestIfAllDependenciesCompleted(aQuest: Quest) {
         var isAllDependenciesCompleted = true
 
-        // A local for the guarded list: a public var across packages cannot be smart-cast, which is
-        // what the `!!` after the null test was papering over. An empty list means "no dependencies",
-        // exactly what the Java's null branch meant.
+        // A local for the guarded list: a public var across packages cannot be smart-cast, so the local
+        // is what lets the loop run without re-checking. An empty list means "no dependencies".
         val required = aQuest.requiredCompletedQuest ?: ArrayList()
         for (requiredId in required) {
             val dependenciyQuest = mQuests[requiredId]
@@ -330,7 +325,7 @@ object QuestManager : IItemListener, IQuestListener, IPlayerListener {
         }
         aQuest.setActivated(false)
         // updateQuestProfile keys the save on the id; an id-less quest is already in the maps above,
-        // it just has nothing to save under (the Java's id!! was an NPE for that).
+        // it just has nothing to save under.
         aQuest.id?.let { Profile.getInstance().updateQuestProfile(it, aQuest) }
     }
 

@@ -29,7 +29,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
     private val delta = Vector3()
 
     // The moving copy of the hero's collision shape, cloned on touchDown and slid by pan(). Shape is
-    // generic; the Java used the raw type, so the Kotlin is Shape<*>.
+    // generic, so this is Shape<*>.
     private var mPathSpot: Shape<*>? = null
     private var mPointer = -1
 
@@ -47,19 +47,18 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
 
     private var mMap: GameMap? = null
 
-    // cm was ComponentMapper.getFor(...) in the Java but the entities are read through
-    // entity.getComponent(...) directly, so the mapper was never used. Kept + suppressed.
+    // Unused: ComponentMapper is superseded by reading components through the entity directly, and
+    // this field is only kept because removing it was not worth the churn. Kept + suppressed.
     @Suppress("unused")
     private var cm: ComponentMapper<CollisionObstacleComponent> =
         ComponentMapper.getFor(CollisionObstacleComponent::class.java)
 
     // kotlin.Array<Entity>, not gdx Array: ShapeUtils.checkMove takes an Array<Entity>?, and ashley's
-    // ImmutableArray.toArray(Class) hands back a real Entity[] (which *is* a kotlin.Array). The Java did
-    // getEntitiesFor(...).toArray(Entity.class) for the same reason. No gdx Array import here on purpose:
-    // it would shadow kotlin.Array and break this declaration.
+    // ImmutableArray.toArray(Class) hands back a real Entity[] (which *is* a kotlin.Array). No gdx
+    // Array import here on purpose: it would shadow kotlin.Array and break this declaration.
     private var entities: Array<Entity>? = null
 
-    // getPath() keeps the Java method name, not a `path` property: GameScreen calls
+    // getPath() is a function, not a `path` property: GameScreen calls
     // bobController.getPath() (GameScreen L.278), and a property named path would put a second getPath()
     // on the class next to the private field's accessor. Mirrors the InteractionHero note.
     fun getPath(): PathHero? = path
@@ -87,11 +86,11 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
 
             val posFinale = Vector2()
             // No spot shape means the drag UI was never armed; returning true is what the too-close
-            // branch above does, and the Java's mPathSpot!!/path!! were NPEs for that state.
+            // branch above does.
             val spot = mPathSpot ?: return true
             val posTarget = Vector2(spot.getX() + delta.x, spot.getY() + delta.y)
-            // The Java passed null for aShapeToIgnore and dereferenced posFinale after; checkMove always
-            // writes posFinale before returning true, so the reads below are safe.
+            // A null aShapeToIgnore is accepted here, and checkMove always writes posFinale before
+            // returning true, so the reads below are safe.
             if (ShapeUtils.checkMove(entities, spot, posTarget, null, posFinale, 5)) {
                 spot.setX(posFinale.x)
                 spot.setY(posFinale.y)
@@ -102,15 +101,14 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
         return true
     }
 
-    // tap has no default in the GestureListener interface, so it is an override (the Java @Override'd
-    // pan/touchDown/panStop and left tap unannotated, but the interface method still had to be
-    // implemented — GestureAdapter provides the empty body this overrides).
+    // tap has no default in the GestureListener interface, so it has to be implemented —
+    // GestureAdapter provides the empty body this overrides.
     override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean {
         camera.unproject(mCursorPoint.set(x, y, 0f))
 
         val map = mMap
-        // getPlayer() is the only genuinely nullable link now — getHero() became a non-null method in
-        // wave 8, so the Java's hero null test is gone and the hero comes from the player local.
+        // getPlayer() is the only genuinely nullable link here — getHero() is a non-null method, so
+        // the hero comes from the player local.
         val player = map?.getPlayer()
         if (player != null && player.getHero().shapeRendering.getBounds().contains(mCursorPoint.x, mCursorPoint.y)) {
             path?.destroy()
@@ -128,7 +126,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             return false
         }
         mPointer = pointer
-        // Wave 6 ruling: getInstance() stays nullable through teardown; no engine simply means no
+        // getInstance() stays nullable through teardown; no engine simply means no
         // obstacle snapshot for this gesture.
         entities = EntityEngine.getInstance()
             ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
@@ -142,7 +140,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             path?.destroy()
             val hero = player.getHero()
             // The path and the spot are built in locals first: they become the fields and the values
-            // handed to the screen, so the path!!/mPathSpot!! re-reads of the Java are one pass each.
+            // handed to the screen, so each nullable field is read only once after being set.
             val newPath = PathHero(hero.shapeRendering.getWidth() / 2)
             path = newPath
             hero.setPath(null)

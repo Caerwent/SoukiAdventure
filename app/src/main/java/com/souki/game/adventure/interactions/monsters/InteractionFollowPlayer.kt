@@ -55,11 +55,10 @@ open class InteractionFollowPlayer(
         val velocity = this.getComponent(VelocityComponent::class.java)
         if (velocity != null) {
             // A map without a hero gives the monster nothing to follow: it simply does not move this
-            // frame, where the Java's getPlayer()!! was an NPE.
+            // frame.
             val hero = map.getPlayer()?.getHero() ?: return
-            // Declared nullable, and the comparison suppressed, because the Java null-tested the result;
-            // getPosition() cannot return null, so the else branch below is unreachable, exactly as it
-            // was in the Java.
+            // Declared nullable, and the comparison suppressed, to keep the null test on the result;
+            // getPosition() cannot return null, so the else branch below is unreachable.
             @Suppress("SENSELESS_COMPARISON")
             val target: Vector2? = hero.getPosition()
             if (target != null) {
@@ -75,15 +74,15 @@ open class InteractionFollowPlayer(
                 // compute virtual next pos to check collision
                 mTmpPosTarget.set(mPos2D.x + mTmpVelocity.x * dt, mPos2D.y + mTmpVelocity.y * dt)
 
-                // Wave 6 ruling: getInstance() stays nullable through teardown; no engine means no
-                // obstacle snapshot, and mEntities is nullable for exactly that.
+                // getInstance() stays nullable through teardown: no engine means no obstacle
+                // snapshot, and mEntities is nullable for exactly that.
                 mEntities = EntityEngine.getInstance()
                     ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
                     ?.toArray(Entity::class.java)
 
                 // The shape is moved to the candidate position for the test and put back right after —
                 // the shape objects are the ones the systems use, so this is a scratch use, not a move.
-                // (The local now just names the property; wave 10 made shapeCollision non-null.)
+                // (The local now just names the non-null shapeCollision property.)
                 val myShapeCollision = shapeCollision
                 myShapeCollision.setX(mTmpPosTarget.x)
                 myShapeCollision.setY(mTmpPosTarget.y)
@@ -147,8 +146,7 @@ open class InteractionFollowPlayer(
         val ret = super.onCollisionObstacleStop(aEntity)
         if (ret) {
             // A frozen monster stays stopped when the hero walks away — the freeze is what stops it.
-            // ?. on the action: a monster with no effect action is not frozen, which is what the
-            // `effectAction == null ||` of the Java spelled.
+            // ?. on the action: a monster with no effect action is not frozen.
             if ((aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
                 effectAction?.id != Effect.Type.FREEZE
             ) {

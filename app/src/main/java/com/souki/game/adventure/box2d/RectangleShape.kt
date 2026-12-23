@@ -8,9 +8,8 @@ import com.badlogic.gdx.math.Rectangle
 
 class RectangleShape : Shape<Rectangle>() {
 
-    // Java callers reach the rectangle both ways — `((RectangleShape) s).getShape()` (ShapeUtils,
-    // Interaction) and `((RectangleShape) s).setShape(new Rectangle(...))` — so getShape()/setShape()
-    // stay explicit methods, exactly like the Java accessors.
+    // Callers reach the rectangle both ways — `markShape.getShape().set(...)` (ShapeUtils, Interaction)
+    // and `setShape(new Rectangle(...))` — so getShape()/setShape() stay explicit methods.
     protected var mRect = Rectangle()
 
     override fun getShape(): Rectangle {

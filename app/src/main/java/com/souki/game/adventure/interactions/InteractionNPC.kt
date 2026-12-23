@@ -22,8 +22,8 @@ import com.souki.game.adventure.screens.GenericUI
 // next to it, and hands out its conversation when the hero taps it. QuestManager uses it to advance
 // TALK-style quest tasks.
 //
-// mDialogId stays public like the Java field was; getDialogId()/setDialogId() keep their names because
-// a Kotlin property of the same JVM name would clash with them.
+// mDialogId is private and not a JSON key; getDialogId()/setDialogId() are functions because a Kotlin
+// property of the same JVM name would clash with them.
 class InteractionNPC(
     aDef: InteractionDef,
     x: Float,
@@ -33,9 +33,8 @@ class InteractionNPC(
     aMap: GameMap
 ) : InteractionFollowPath(aDef, x, y, aMapping, aProperties, aMap) {
 
-    // The Java field was public and DialogTable read it; every caller is inside this class now, and
-    // getDialogId()/setDialogId() are what QuestManager and the challenges use. It is private, so
-    // kotlinx cannot see it either way — it is not a JSON key.
+    // private: every caller is inside this class, and getDialogId()/setDialogId() are what QuestManager
+    // and the challenges use. It is private, so kotlinx cannot see it either way — it is not a JSON key.
     private var mDialogId: String? = null
 
     protected var mQuestId: String? = null
@@ -64,9 +63,9 @@ class InteractionNPC(
         }
     }
 
-    // No `!!` on the dialogue id: the Java handed `getDialogId()` straight to the session, and an NPC
-    // with no `dialogId` in its Tiled object — or one whose quest has not assigned it yet — is a
-    // ordinary case, not a bug. It used to write a JSON null leaf and come back as null.
+    // No `!!` on the dialogue id: an NPC with no `dialogId` in its Tiled object — or one whose quest
+    // has not assigned it yet — is an ordinary case, not a bug; the session just stores a null leaf
+    // and reads back null.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         aGameSession.put(map.mapName, id, KEY_DIALOG_ID, SessionValue.StringValue(getDialogId()))
         return aGameSession
@@ -76,8 +75,8 @@ class InteractionNPC(
         val markShape = mMarkShape ?: return
 
         val transform = this.getComponent(TransformComponent::class.java)
-        // toFloat(): getRegionWidth()/getRegionHeight() return int, which Java widened silently. A
-        // frameless NPC has no mark size to compute (the Java's currentFrame!! was the NPE).
+        // toFloat(): regionWidth/regionHeight are ints; the arithmetic below needs floats. A
+        // frameless NPC has no mark size to compute, so it is skipped.
         val frame = currentFrame ?: return
         val widthFrame = frame.regionWidth.toFloat()
         val heightFrame = frame.regionHeight.toFloat()
@@ -123,8 +122,8 @@ class InteractionNPC(
         val interactionRegion = mInteractionTextureRegion
 
         if (mIsInteractionShown && interactionRegion != null) {
-            // A frameless NPC cannot size the mark (the Java's currentFrame!! / batch!! were NPEs);
-            // the batch arrives from the renderer, so the ?. below only marks its parameter type.
+            // A frameless NPC cannot size the mark, so nothing is drawn; the batch arrives from the
+            // renderer, so the ?. below only marks its parameter type.
             val frame = currentFrame ?: return
             val widthFrame = frame.regionWidth.toFloat()
             val heightFrame = frame.regionHeight.toFloat()
@@ -168,8 +167,8 @@ class InteractionNPC(
 
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         mIsInteractionShown &&
-            // The mark exists as soon as the interaction is shown, which gates this && chain; ?. says
-            // it where the Java dereferenced the field blind (same shape as InteractionPortal).
+            // The mark exists as soon as the interaction is shown, which gates this && chain; the ?.
+            // just lets the compiler see it (same shape as InteractionPortal).
             (mMarkShape?.getBounds()?.contains(x, y) == true || shapeInteraction.getBounds().contains(x, y))
 
     override fun onTouchInteraction() {
@@ -195,8 +194,8 @@ class InteractionNPC(
         if (!res && aAction != null && InteractionActionType.ActionType.DIALOG == aAction.type) {
             setDialogId(aAction.value)
         } else if (!res && aAction != null && InteractionActionType.ActionType.LAUNCH_EFFECT == aAction.type) {
-            // An effect value that names no loaded effect launches nothing — the Java's chained !!
-            // threw there, which was noisy about which action was broken; say it in the log instead.
+            // An effect value that names no loaded effect launches nothing; the broken action is named
+            // in the log instead of failing.
             val effectValue = aAction.value
             val effect = effectValue?.let { EffectFactory.getEffect(Effect.Type.valueOf(it)) }
             if (effect == null) {

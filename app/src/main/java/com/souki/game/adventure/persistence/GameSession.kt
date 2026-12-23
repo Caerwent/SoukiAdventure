@@ -12,12 +12,9 @@ import kotlinx.serialization.encoding.Encoder
 //
 // Persisted inside Profile, so it does survive a restart; the "session" name is historical.
 //
-// Values used to be kept as raw Objects and com.badlogic.gdx.utils.Json preserved their runtime type by
-// writing the JVM class name and calling Class.forName on the way back. kotlinx.serialization cannot
-// serialise an Any, so values cross the boundary through the closed SessionValue hierarchy and come back
-// as they went in. The old Any-typed get/put pair survived the serialization switch only while the Java
-// challenge panels of gui/challenge/ still cast their reads ((Boolean), (Integer), (int[][])); wave 7
-// converted all of them to the typed pair below and the Any API is gone.
+// Values cross the serialization boundary through the closed SessionValue hierarchy and come back as
+// they went in; kotlinx.serialization cannot serialise an Any. The typed get/put pair below is the
+// only API: every caller of gui/challenge/ uses it.
 @Serializable
 class GameSession {
 
@@ -25,9 +22,9 @@ class GameSession {
     @Serializable(with = SessionDataSerializer::class)
     var sessionData: MutableMap<String, MutableMap<String, MutableMap<String, SessionValue>>> = mutableMapOf()
 
-    // The typed pair, and now the only one. A wrong expectation is a compile error here instead of a
-    // ClassCastException at map load. get accepts null keys, the way the old Any reader always did, so a
-    // caller whose map or id happens to be null gets null back rather than an exception.
+    // The typed pair, and the only one. A wrong expectation is a compile error here instead of a
+    // ClassCastException at map load. get accepts null keys, so a caller whose map or id happens to be
+    // null gets null back rather than an exception.
     inline fun <reified T : SessionValue> get(aMapId: String?, aEntity: String?, aKey: String?): T? =
         rawSessionValue(aMapId, aEntity, aKey) as? T
 

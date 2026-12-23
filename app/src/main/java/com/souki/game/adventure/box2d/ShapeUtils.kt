@@ -186,8 +186,6 @@ object ShapeUtils {
         return false
     }
 
-    // Nullable parameters: the Java callers pass CollisionXxxComponent.mShape, which is nullable on
-    // the Kotlin side. They dereferenced it without checking, exactly as the Java code did.
     @JvmStatic
     fun overlaps(aShape: Shape<*>?, aOtherShape: Shape<*>?): Boolean {
         val shapeType = aShape?.getType()
@@ -625,8 +623,8 @@ object ShapeUtils {
         }
 
         // test separation axes of A
-        // E0/E1 are the Java locals, kept as-is: E1 aliases verticei, so `E1.sub(E0)` mutates the
-        // shared verticei accumulator — that in-place mutation feeds the next iteration and must stay.
+        // E1 aliases verticei, so `E1.sub(E0)` mutates the shared verticei accumulator: that in-place
+        // mutation feeds the next iteration and must stay.
         var E0: Vector2? = null
         var E1: Vector2? = null
         var E: Vector2? = null
@@ -700,9 +698,8 @@ object ShapeUtils {
         for (i in 0 until iNumAxes) {
             if (taxis[i].value > 0) {
                 if (taxis[i].value > t.value) {
-                    // poygoneCollide writes xAxis[n] in the same step it writes taxis[n] and only then
-                    // raises the count, so a slot below iNumAxes always holds its axis; the ?: only
-                    // names that, where the Java dereferenced the slot blind.
+                    // polygonCollide writes xAxis[n] in the same step it writes taxis[n] and only then
+                    // raises the count, so a slot below iNumAxes always holds its axis.
                     val axis = xAxis[i] ?: continue
                     mini = i
                     t.value = taxis[i].value
@@ -719,8 +716,8 @@ object ShapeUtils {
         // nope, find overlaps
         mini = -1
         for (i in 0 until iNumAxes) {
-            // One local for the three reads of xAxis[i]: the nor() below normalises the very vector the
-            // N.set further down reads back, exactly as the Java's re-reads did.
+            // One local for the three reads of xAxis[i]: the nor() below normalises the very vector
+            // that N.set further down reads back.
             val axis = xAxis[i] ?: continue
             val n = axis.len()
             axis.nor()

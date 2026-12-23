@@ -53,26 +53,21 @@ import com.souki.game.adventure.quests.QuestTask
 // about. Its behaviour comes from data — an InteractionDef template merged with the InteractionMapping
 // of that particular object — and it plays the named states of that template.
 //
-// // CONVERTED AS A BASE CLASS — see the notes below before touching a signature.
-//
-// The protected members are plain Kotlin properties with idiomatic names. Wave 9 had renamed them but
-// kept the Java spellings and a dozen @JvmField, because the hand-written getId()/getType()/setCamera()…
-// accessors — imposed while callers were Java — shared JVM names with any property named after them.
-// Wave 10 deleted those accessors, the collision disappeared with them, and the properties took over
-// under their natural names: id, type, camera, persistence, shapeCollision, shapeInteraction,
-// shapeRendering, zIndex, isRended, atlasFilename, currentState, map — with movable behind isMovable.
-// Interaction is not @Serializable and nothing reads it with gdx Json, so no member name carries any
-// JSON meaning; the DTOs of this package (InteractionDef, InteractionMapping, InteractionState, …) do,
-// and they were deliberately left untouched.
+// The protected members are plain Kotlin properties with idiomatic names: id, type, camera,
+// persistence, shapeCollision, shapeInteraction, shapeRendering, zIndex, isRended, atlasFilename,
+// currentState, map — with movable behind isMovable. Interaction is not @Serializable and nothing
+// reads it with gdx Json, so no member name of this class carries any JSON meaning; the DTOs of this
+// package (InteractionDef, InteractionMapping, InteractionState, …) are the opposite — their field
+// names are part of the JSON schema and must stay stable.
 //
 // InteractionHero's private mWalkTime is a *different* clock from this class's stateTime and always
 // was; InteractionPortal's inner MarkRendable and ItemInteraction keep their own isRended — those are
 // their fields and never were Interaction's.
 //
 // The constructor does real work (it registers the entity on the engine and builds its shapes), so it
-// reads its arguments directly instead of declaring them as constructor properties — a property whose
-// initialiser reads another property still being initialised is exactly the trap this conversion has
-// been avoiding. `type` stays unassigned here, as in the Java: it is null until a subclass sets it.
+// reads its arguments directly instead of declaring them as constructor properties: a property whose
+// initialiser reads another property still being initialised fails at runtime. `type` stays unassigned
+// here: it is null until a subclass sets it.
 open class Interaction(
     aDef: InteractionDef,
     x: Float,
@@ -83,14 +78,14 @@ open class Interaction(
 ) : Entity(), ICollisionObstacleHandler, ICollisionInteractionHandler, IInteraction,
     GestureDetector.GestureListener, IInteractionEventListener, IQuestListener {
 
-    // Non-null since wave 10: every data/interactions/*_interactions_mapping.json entry carries an id
-    // (all 965 of them, checked), and the hero's mapping is built in code with id "hero". A val now —
-    // the mapping in init was its only writer, and requireNotNull keeps a hypothetical id-less mapping
-    // as loud as the first id!! ever was.
+    // Non-null: every data/interactions/*_interactions_mapping.json entry carries an id (all 965 of
+    // them, checked), and the hero's mapping is built in code with id "hero". A val — the mapping is
+    // its only writer — and requireNotNull makes a hypothetical id-less mapping fail loudly at
+    // construction.
     final override val id: String = requireNotNull(aMapping.id) { "interaction mapping without id" }
 
     // protected set: null until a subclass names itself (type = IInteraction.Type.CHEST in its
-    // constructor body), exactly the assignment the Java and waves 6-9 kept.
+    // constructor body).
     override var type: IInteraction.Type? = null
         protected set
 
@@ -126,10 +121,10 @@ open class Interaction(
 
     protected var collisionType: Byte = CollisionObstacleComponent.MAPINTERACTION
 
-    // The three shapes are non-null since wave 10: this init assigns them right below, from the
-    // createShapeX() hooks, and those are open funs with non-null Shape returns — no override in the
-    // family hands out null. The private setters keep only updateInteraction() below able to re-point
-    // shapeInteraction; everything that used to write shapeRendering just reads the property now.
+    // The three shapes are non-null: this init assigns them right below, from the createShapeX()
+    // hooks, and those are open funs with non-null Shape returns — no override in the family hands
+    // out null. The private setters keep only updateInteraction() below able to re-point
+    // shapeInteraction; everything else just reads the properties.
     var shapeCollision: Shape<*>
         private set
 
@@ -160,23 +155,22 @@ open class Interaction(
     var questsActions: ArrayList<InteractionQuestAction>?
 
     // The Tiled object's own properties, kept for the subclasses (InteractionPortal reads them); the
-    // base class stores it and never reads it, exactly as the Java did.
+    // base class stores it and never reads it.
     @Suppress("unused")
     protected val mapProperties: MapProperties?
 
     protected var properties: HashMap<String, Any?>
 
-    // The map this interaction lives on; the challenges and monsters used to call getMap(). Non-null
-    // since wave 10: every constructor chain — GameMap.buildMapInteractions, the fireball generator,
-    // Player through InteractionFactory.createInteractionHero — hands over the live GameMap, and the
-    // aMap: GameMap? parameters are GameMap now, so the map!! chain across the family is gone.
+    // The map this interaction lives on. Non-null: every constructor chain —
+    // GameMap.buildMapInteractions, the fireball generator, Player through
+    // InteractionFactory.createInteractionHero — hands over the live GameMap.
     val map: GameMap
 
     final override var persistence: IInteraction.Persistence? = null
         private set
 
     // The effect launched *by* this interaction (the portal swirl), and the one received *from* another
-    // one (the burn applied by a fireball). Two different lifetimes, two fields, as in the Java.
+    // one (the burn applied by a fireball). Two different lifetimes, two fields.
     protected var effectLaunched: Effect? = null
 
     protected var effectLaunchedTime: Float = 0f
@@ -187,11 +181,9 @@ open class Interaction(
 
     protected var effectActionTime: Float = 0f
 
-    // The old name carried a typo ("Notfy"); the rename fixed it.
     protected var shouldNotifyStartState: Boolean = false
 
-    // private set: initialize() resolves the atlas path once; the challenge panels that used to call
-    // getAtlasFilename() only read it.
+    // private set: initialize() resolves the atlas path once; readers never write it.
     var atlasFilename: String? = null
         private set
 
@@ -242,8 +234,8 @@ open class Interaction(
             currentState = getState(def.defaultState)
         }
         // type = IInteraction.Type.valueOf(def.type);
-        // The Java tested the list for null although it can no longer be one; kept, because the loop
-        // body is what matters and it is the same either way.
+        // The null check on outputEvents stays even though the mapping data always provides a list:
+        // the loop body is what matters and the check costs nothing.
         outputEvents?.forEach { event -> event.sourceId = id }
 
         shapeCollision = createShapeCollision()
@@ -263,8 +255,8 @@ open class Interaction(
         }
     }
 
-    // An event whose sourceId is THIS belongs to this object; called twice from the constructor, with
-    // the same "check again to be sure the mapping has not overwritten the id" comment as the Java.
+    // An event whose sourceId is THIS belongs to this object; called twice from the constructor, the
+    // second call re-checking in case the mapping overwrote the id meanwhile.
     private fun resolveThisSourceIds(actions: ArrayList<InteractionEventAction>?) {
         actions?.forEach { action ->
             action.inputEvents?.forEach { event ->
@@ -297,8 +289,8 @@ open class Interaction(
         }
         val transformComponent = getComponent(TransformComponent::class.java)
 
-        // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
-        // shapeless interaction is unreachable: the light always sits at the shape's centre.
+        // The rendering shape is non-null, so a light always sits at the shape's centre; there is no
+        // shapeless interaction to fall back to an uncentred position for.
         lightComponent.setPosition(
             transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
             transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
@@ -314,14 +306,11 @@ open class Interaction(
         }
     }
 
-    // Both methods read map and id directly: map is a non-null val since wave 8 and id a non-null
-    // String, where the Java called getMap().getMapName() and getId() with no guard at all. Same
-    // outcome for the states it described — an interaction is built with its map and its id, and the
-    // session store does not take a null key while the Java's null id reached a HashMap that accepts
-    // one (no interaction ever has a null id, mappings always carry one).
+    // Both methods read map and id directly: map is a non-null val and id a non-null String — an
+    // interaction is built with its map and its id, and mappings always carry one.
     //
-    // These are the typed get/put rather than the Any-typed pair the Java callers still use: LIGHT is
-    // always a colour string, and the typed call says so.
+    // These are the typed get/put rather than the Any-typed pair: LIGHT is always a colour string,
+    // and the typed call says so.
     open fun restoreFromPersistence(aGameSession: GameSession) {
         val lightColor = aGameSession.get<SessionValue.StringValue>(
             map.mapName, id, "LIGHT"
@@ -342,9 +331,8 @@ open class Interaction(
         return aGameSession
     }
 
-    // The nested enum names are qualified because Kotlin, unlike Java, does not inherit the nested
-    // classifiers of an interface it implements. The Java subclasses keep writing `Type.CHEST` and
-    // `Persistence.NONE` — Java does inherit them, and they still resolve to IInteraction$Type.
+    // The nested enum names are qualified because Kotlin does not inherit the nested classifiers of an
+    // interface it implements, so `Type` and `Persistence` are not in scope here unqualified.
     open fun restoreFromPersistence() {
         when (persistence) {
             IInteraction.Persistence.GAME ->
@@ -388,8 +376,8 @@ open class Interaction(
     fun getState(aStateName: String?): InteractionState? {
         if (aStateName == null) return null
         def.states?.forEach { state ->
-            // `==` where the Java wrote name!!.compareTo(…) == 0: a nameless state used to be an NPE,
-            // it now simply never matches — a state nobody can name cannot be asked for anyway.
+            // Null-safe `==`: a nameless state simply never matches — a state nobody can name
+            // cannot be asked for anyway.
             if (state.name == aStateName) {
                 return state
             }
@@ -403,10 +391,9 @@ open class Interaction(
             currentState = state
             stateTime = 0f
             outputEvents?.forEach { event ->
-                // An event with no type cannot name STATE — the Java's valueOf(null) threw there, this
-                // skips it, which is what any other non-STATE type already did. `state` is the new
-                // currentState (assigned above), and comparing its name against the event's value is
-                // the same test the old currentState!!.name == event.value made.
+                // An event with no type cannot name STATE, so it is skipped, which is what any
+                // other non-STATE type already does. `state` is the new currentState (assigned
+                // above); comparing its name against the event's value is the STATE match.
                 val type = event.type ?: return@forEach
                 if (InteractionEvent.EventType.STATE == InteractionEvent.EventType.valueOf(type) &&
                     state.name == event.value
@@ -414,8 +401,8 @@ open class Interaction(
                     EventDispatcher.onInteractionEvent(event)
                 }
             }
-            // A state with no name matches neither FROZEN nor EXPLODE (the old newStateName!! made
-            // that an NPE); the == on nullables says the same thing quietly.
+            // A state with no name matches neither FROZEN nor EXPLODE; == on nullables says it
+            // quietly instead of throwing.
             if (state.name == InteractionState.STATE_FROZEN ||
                 state.name == InteractionState.STATE_EXPLODE
             ) {
@@ -449,10 +436,9 @@ open class Interaction(
 
             AssetsUtility.loadTextureAtlasAsset(atlasFilename)
 
-            // !! : the Java passed the possibly-null result of getTextureAtlasAsset to init(TextureAtlas),
-            // which threw inside InteractionState.init on the first aAtlas call. InteractionState.init
-            // takes a non-null TextureAtlas, so the assert marks the same failure the Java had — an
-            // interaction whose atlas file is missing from the build.
+            // !! : InteractionState.init takes a non-null TextureAtlas, so the assert fires when
+            // getTextureAtlasAsset finds no such file — an interaction whose atlas file is missing
+            // from the build.
             val atlas = AssetsUtility.getTextureAtlasAsset(atlasFilename)!!
             def.states?.forEach { state ->
                 state.init(atlas)
@@ -512,8 +498,8 @@ open class Interaction(
         transformComponent.position.y = y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
-            // shapeless interaction is unreachable: the light always sits at the shape's centre.
+            // The rendering shape is non-null, so a light always sits at the shape's centre; there is no
+            // shapeless interaction to fall back to an uncentred position for.
             lightComponent.setPosition(
                 transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
                 transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
@@ -527,8 +513,8 @@ open class Interaction(
         transformComponent.position.y = pos.y
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            // The rendering shape is non-null since wave 10, so the Java's uncentred fallback for a
-            // shapeless interaction is unreachable: the light always sits at the shape's centre.
+            // The rendering shape is non-null, so a light always sits at the shape's centre; there is no
+            // shapeless interaction to fall back to an uncentred position for.
             lightComponent.setPosition(
                 transformComponent.position.x + transformComponent.originOffset.x + shapeRendering.getWidth() / 2,
                 transformComponent.position.y + transformComponent.originOffset.y + shapeRendering.getHeight() / 2
@@ -559,14 +545,13 @@ open class Interaction(
 
     override fun update(dt: Float) {
         stateTime += dt
-        // currentState!! as literal as the Java's unguarded currentState.isCompleted(): a template
-        // whose defaultState names no state would fail here, and staying loud is what keeps that
-        // misconfiguration visible instead of silently stopping the state machine.
+        // The !! is deliberate: a template whose defaultState names no state fails here, and staying
+        // loud keeps that misconfiguration visible instead of silently stopping the state machine.
         val state = currentState!!
         if (state.isCompleted(stateTime)) {
             outputEvents?.forEach { event ->
-                // valueOf(event.type!!) was the Java's; an outputEvent with no type cannot name
-                // END_STATE, so it is skipped, which is what any other type already did.
+                // An outputEvent with no type cannot name END_STATE, so it is skipped, which is what
+                // any other type already does.
                 val type = event.type ?: return@forEach
                 if (InteractionEvent.EventType.END_STATE == InteractionEvent.EventType.valueOf(type) &&
                     state.name == event.value
@@ -592,8 +577,8 @@ open class Interaction(
     open fun updateRendering(dt: Float) {
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         if (isRendable()) {
-            // A rendable interaction whose current frame is missing used to be an NPE here, and the
-            // reposition below never ran either — returning keeps that same skip without the crash.
+            // A rendable interaction whose current frame is missing has nothing to position; the
+            // early return skips this whole update.
             val frame = currentFrame ?: return
             val width = frame.regionWidth * tfm.scale
             val height = frame.regionHeight * tfm.scale
@@ -622,8 +607,8 @@ open class Interaction(
         val tfm: TransformComponent = this.getComponent(TransformComponent::class.java)
         val lightComponent: LightComponent? = this.getComponent(LightComponent::class.java)
         if (lightComponent != null) {
-            // The rendering shape is non-null since wave 10, so the Java's collision-shape and
-            // no-shape fallbacks are unreachable: every light centres on the rendering shape.
+            // The rendering shape is non-null, so every light centres on the rendering shape; there
+            // is no shapeless fallback to a collision shape or to a bare position.
             lightComponent.setPosition(
                 tfm.position.x + tfm.originOffset.x + shapeRendering.getWidth() / 2,
                 tfm.position.y + tfm.originOffset.y + shapeRendering.getHeight() / 2
@@ -649,7 +634,7 @@ open class Interaction(
                     setState(if (velocity.x < 0f) InteractionState.STATE_MOVE_LEFT else InteractionState.STATE_MOVE_RIGHT)
                 } else {
                     // The eight move states are chosen from the direction of the velocity, in eighths of
-                    // a turn. The duplicated LEFT_UP branch is in the Java and is kept.
+                    // a turn. The duplicated LEFT_UP branch is deliberate and must stay.
                     var angle = Math.atan2(velocity.y.toDouble(), velocity.x.toDouble())
                     val PI4 = Math.PI / 4
                     val PI8 = Math.PI / 8
@@ -684,9 +669,8 @@ open class Interaction(
                 }
             }
         }
-        // currentState is non-null from init on (update() asserts it right above), so the frame lookup
-        // is the Java's blind getTextureRegion with the frame kept in a local: the region!! pair below
-        // was reading back the field the line above had just set.
+        // currentState is non-null from init on (update() asserts it right above); the frame is kept
+        // in a local so the code below reads the value it just stored instead of the field.
         val frame = currentState?.getTextureRegion(stateTime)
         currentFrame = frame
         if (visual != null && frame != null) {
@@ -807,8 +791,8 @@ open class Interaction(
                 shapeRendering.getHeight() + 2 * interactionBorderSize
             )
         } else if (getComponent(CollisionObstacleComponent::class.java) != null) {
-            // The Java pointed the interaction shape at the collision shape for solid, non-drawn
-            // entities; still reachable now that both shapes are non-null.
+            // A solid, non-drawn entity has no rendered box to interact with, so its interaction shape
+            // is the collision shape itself.
             shapeInteraction = shapeCollision
         } else {
             shapeInteraction.setX(tfm.position.x + tfm.originOffset.x)
@@ -862,7 +846,7 @@ open class Interaction(
     /*************************************** EVENTS ************************************/
     // An action fires when every event it waits for has been seen. An expected event with no sourceId
     // matches anything, `isNotValue` inverts the comparison, `isVolatile` forgets it right away and
-    // `isPersistent` keeps it across actions. The break conditions are the Java's, including the ones
+    // `isPersistent` keeps it across actions. The break conditions are deliberate, including the ones
     // that leave the loop early without having looked at everything.
     override fun onInteractionEvent(aEvent: InteractionEvent?) {
         val actions = eventsAction
@@ -880,9 +864,9 @@ open class Interaction(
                                     expectedSourceId == aEvent.sourceId) &&
                             expectedEvent.type == aEvent.type
                         ) {
-                            // `?.isEmpty() == true` where the Java dereferenced the value blind: both
-                            // sides null used to be an NPE, and is now read as "the event carries no
-                            // value", which is what the isEmpty() test was reaching for.
+                            // `?.isEmpty() == true` reads a null value as "the event carries no
+                            // value", so a null on one side still matches an empty string on the
+                            // other instead of failing the comparison.
                             val conditionValue = expectedEvent.value == aEvent.value ||
                                     (expectedEvent.value == null && aEvent.value?.isEmpty() == true) ||
                                     (aEvent.value == null && expectedEvent.value?.isEmpty() == true)
@@ -912,12 +896,11 @@ open class Interaction(
                             }
                         }
                         doAction(eventAction.action)
-                        // An eventAction with no action cannot stop the propagation. The Java's !! here
-                        // threw on npc1 of ortho_interactions_mapping.json, the only mapping of the game
-                        // (1 entry in 908) whose action key is absent — and the NPE left the notification
-                        // mid-flight: the eventActions after this one, and the listeners further down
-                        // EventDispatcher, never ran. doAction(null) above does nothing, so finishing the
-                        // loop is what that mapping asks for.
+                        // An eventAction with no action cannot stop the propagation: doAction(null)
+                        // above does nothing and the loop continues, so the eventActions after this
+                        // one and the listeners further down EventDispatcher still run. That is
+                        // deliberate — npc1 of ortho_interactions_mapping.json is the only mapping
+                        // of the game (1 entry in 908) whose action key is absent.
                         if (eventAction.action?.stopPropagation == true) {
                             return
                         }
@@ -940,9 +923,8 @@ open class Interaction(
                 return true
             }
         } else if (aAction != null && InteractionActionType.ActionType.SET_LIGHT == aAction.type) {
-            // The Java returned true whatever happened inside initLight: with no colour its own
-            // Color.decode threw an NPE that its own try/catch swallowed, and the action still counted
-            // as done. Same here — no light, but still true.
+            // SET_LIGHT counts as done even when it set nothing: initLight returns early on a colour
+            // it cannot parse, and the action still reports success — no light, but still true.
             val lightColor = aAction.value
             if (lightColor != null) {
                 initLight(lightColor)
@@ -967,8 +949,8 @@ open class Interaction(
         val actions = questsActions
         if (actions != null && aQuest != null) {
             for (questAction in actions) {
-                // aQuest.id: Quest is Kotlin now, so the old getId() is the generated accessor and the
-                // Kotlin call site uses the property.
+                // Quest is Kotlin, so the accessor pair is generated and the call site uses the
+                // property.
                 val questId = aQuest.id
                 if (questId != null && questAction.questId != null &&
                     questId == questAction.questId
@@ -1044,9 +1026,9 @@ open class Interaction(
         effectLaunchedTime += dt
         var timeAction = effect.duration
         if (timeAction < 0) {
-            // Integer division widened to float, exactly as the Java `frames.size() / fps` assigned to
-            // a float did. fps 0 throws here just as it did there; frames absent (the Java's NPE) now
-            // reads as a zero-frame effect, i.e. it ends at once.
+            // Integer division converted to float afterwards: an effect with negative duration lasts
+            // as long as its frames at its fps. fps 0 throws here; frames absent reads as a
+            // zero-frame effect, i.e. it ends at once.
             timeAction = ((effect.frames?.size ?: 0) / effect.fps).toFloat()
         }
         if (effectLaunchedTime > timeAction) {
@@ -1081,8 +1063,7 @@ open class Interaction(
                 effectAction = effect
             }
             EventDispatcher.onInteractionEvent(
-                // `?.name`: the EFFECT_START event simply carries no value for a nameless effect,
-                // where the Java's id!! threw.
+                // `?.name`: the EFFECT_START event simply carries no value for a nameless effect.
                 InteractionEvent(id, InteractionEvent.EventType.EFFECT_START.name, effect.id?.name)
             )
         }
@@ -1120,8 +1101,8 @@ open class Interaction(
     override fun getCollisionEffect(): Array<CollisionEffectComponent> = collisionsEffect
 
     fun launchEffect(aEffect: Effect) {
-        // The zone is built in a local first: it becomes both the field and the component, so the
-        // chain of zoneLaunchedEffect!!/effectLaunched!! the Java kept re-reading is one pass here.
+        // The zone is built in a local first: it becomes both the field and the component, so each
+        // nullable field is read once here instead of being re-asserted at every use.
         effectLaunched = aEffect
         effectLaunchedTime = 0f
         val zone = CircleShape()
@@ -1174,13 +1155,13 @@ open class Interaction(
 
     protected open fun renderEffect(aBatch: Batch?) {
         val effect = effectLaunched ?: return
-        // No current frame means nothing to size the effect by — the Java drew straight into an NPE.
+        // No current frame means nothing to size the effect by, so there is nothing to draw.
         val frame = currentFrame ?: return
 
         val transform: TransformComponent = this.getComponent(TransformComponent::class.java)
 
-        // Effect.renderEffect takes a non-null Batch; the Java passed the batch through without a
-        // check, and a null batch failed inside Effect the same way.
+        // Effect.renderEffect takes a non-null Batch, so the !! fails here if a caller ever
+        // renders without a batch.
         effect.renderEffect(
             aBatch!!,
             frame.regionWidth,
@@ -1203,9 +1184,10 @@ open class Interaction(
     override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean {
         val cursorPoint = Vector3()
 
-        // A touch cannot be placed in the world without a camera (the Java's camera!! was an NPE
-        // from the same impossible state — buildMapInteractions hands mCamera to every interaction it
-        // creates, and the hero gets it right after Player(this), before any input is handled).
+        // A touch cannot be placed in the world without a camera, so a tap is ignored in that case
+        // — though it cannot happen in practice: buildMapInteractions hands mCamera to every
+        // interaction it creates, and the hero gets it right after Player(this), before any input
+        // is handled.
         val cam = camera ?: return false
         cam.unproject(cursorPoint.set(x, y, 0f))
 

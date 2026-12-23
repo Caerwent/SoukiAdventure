@@ -70,18 +70,18 @@ import net.dermetfan.gdx.math.GeometryUtils
 // ground and the interactions standing on it, plus the light pass drawn over it all. A map is built
 // from scratch on every arrival (GameScreen.loadMap), it is not kept in memory between visits.
 //
-// CONVERTED AS A CONSTRUCTOR-WORKING CLASS — the Java constructor loads the map, builds everything and
-// can bail out halfway. See the note on the init block.
+// A constructor-working class — the constructor loads the map, builds everything and can bail out
+// halfway. See the note on the init block.
 //
-// The constructor of the Java version could `return` early when the .tmx failed to load, leaving every
-// field after that point null and mIsInitialized false. A Kotlin init block cannot return, so the same
-// early exit is written as the if/else below: same statements, same order, and in the failure path the
-// same fields stay null. Order matters here — getMapProfile/updateMapProfile write save.json before the
-// assets are touched, and buildMapInteractions must run before the portals are placed.
+// The constructor returns early when the .tmx fails to load, leaving every field after that point null
+// and mIsInitialized false. A Kotlin init block cannot return, so the early exit is written as the
+// if/else below: same statements, same order, and in the failure path the same fields stay null. Order
+// matters here — getMapProfile/updateMapProfile write save.json before the assets are touched, and
+// buildMapInteractions must run before the portals are placed.
 //
-// getMapName() is the `mapName` property (its generated getter is exactly the Java signature, and
-// Kotlin callers such as Interaction read `.mapName`). getPlayer/getFromMapId stay functions because a
-// property named after them would collide with the hand-written accessor the Java callers use, and the
+// getMapName() is the `mapName` property (its generated getter is exactly the signature callers use,
+// and Interaction reads `.mapName`). getPlayer/getFromMapId stay functions because a
+// property named after them would collide with the hand-written accessor the callers use, and the
 // backing fields keep their m-prefixed names.
 class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, aTownPortalInfo: MapTownPortalInfo?) :
     ICollisionObstacleHandler {
@@ -95,8 +95,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
     private var renderer: MapAndSpritesRenderer2? = null
 
-    // Assigned after the load guard, exactly where the Java assigned it, so a map that failed to load
-    // leaves it null there too.
+    // Assigned after the load guard, so a map that failed to load leaves it null too.
     private var mCamera: OrthographicCamera? = null
 
     private val mBodiesZindex: HashMap<String, Array<Shape<*>>> = HashMap()
@@ -146,8 +145,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
         // The locals below are what the load guard guarantees from here on — the tiled map, the
         // camera this class was handed, the player and hero it builds, and the renderer it fills.
-        // Reading them through the fields again (the mCamera!!/mPlayer!!/map!! chain of the Java and
-        // of waves 6-9) asked the compiler to re-trust the guard at every line; the locals do it once.
+        // Reading them through the fields again (the mCamera!!/mPlayer!!/map!! chain) asked the
+        // compiler to re-trust the guard at every line; the locals do it once.
         val loadedMap = map
         if (loadedMap != null) {
             val camera = aCamera
@@ -155,8 +154,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             val mapProperties = loadedMap.getProperties()
             // Integer::class.java and not Int::class.java: gdx checks the read value with
             // type.isInstance(value), and int.class.isInstance(aBoxedInteger) is false — asking for the
-            // primitive type makes every one of these four lookups throw. The .toInt() is the unboxing
-            // Java did implicitly.
+            // primitive type makes every one of these four lookups throw. The .toInt() is the
+            // unboxing the boxed Integer needs.
             mMapWidth = mapProperties.get("width", Integer::class.java).toInt()
             mMapTileWidth = mapProperties.get("tilewidth", Integer::class.java).toInt()
             mMapHeight = mapProperties.get("height", Integer::class.java).toInt()
@@ -164,16 +163,15 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mMapWidth = (mMapWidth * mMapTileWidth * MyGame.SCALE_FACTOR).toInt()
             mMapHeight = (mMapHeight * mMapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
-            // Settings are only absent when no local storage is available at all; the guard keeps the
-            // crash the Java's settings!! made of that state out of the map load, like the other ?: returns.
+            // Settings are only absent when no local storage is available at all; the guard keeps that
+            // state out of the map load, like the other ?: returns.
             if (PersistenceProvider.getInstance().settings?.musicActivated == true) {
                 mMusic = mapProperties.get("music", String::class.java)
                 val music = mMusic
                 if (music != null && music.isNotEmpty()) {
                     // The key is a lookup into the strings bundle, not a file name. getString answers
-                    // null only for an empty key (an unknown key throws MissingResourceException, which
-                    // the Java's !! threw too), so this guard covers the empty case where the Java's !!
-                    // threw on the very same line.
+                    // null only for an empty key (an unknown key throws MissingResourceException), so
+                    // this guard covers the empty-key case.
                     val musicKey = AssetsUtility.getString(music)
                     if (musicKey != null) {
                         mMusic = musicKey
@@ -191,9 +189,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mInteractionMappingManager.loadMappingFile("data/interactions/${mapName}_interactions_mapping.json")
             buildMapInteractions(loadedMap, "interactions")
 
-            // originMap == mapName where the Java wrote originMap!!.compareTo(mapName) == 0: a
-            // town-portal info without an origin map is simply not a return to this map, instead of
-            // the NPE the !! made of it.
+            // originMap == mapName is a null-safe equality test: a town-portal info without an origin
+            // map is simply not a return to this map, rather than a crash.
             val isMapBackWithTownPortal =
                 aTownPortalInfo != null && aTownPortalInfo.originMap == mapName && !aTownPortalInfo.isCheckpoint
             val isCurrentMapIsDefault = mapName.compareTo(MyGame.DEFAULT_MAP_NAME) == 0
@@ -318,7 +315,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     }
 
     // A portal can be what starts a quest: the one the player arrives from, or the default start of the
-    // map when nothing else placed the hero. Same two call sites as in the Java.
+    // map when nothing else placed the hero. Called from those two places in the init block.
     private fun activatePortalQuest(portal: InteractionPortal) {
         val questId = portal.getQuestId() ?: return
         val theQuest = QuestManager.getQuestFromId(questId)
@@ -359,7 +356,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
     fun zoomOut(isZoomOut: Boolean) {
         // mCamera is only null on a map whose .tmx failed to load; there is nothing to zoom on such
-        // a map, so the Java's NPE and this return end in the same dead-end, minus the crash.
+        // a map, so this early return is the only possible outcome there.
         val camera = mCamera ?: return
         if (isZoomOut) {
             val xZoom = mMapWidth / camera.viewportWidth
@@ -426,8 +423,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
 
     fun destroy() {
         // The engine is already gone when a screen tears down after EntityEngine.destroyInstance()
-        // (see the wave 10 note on EntityEngine), so emptying it off it is conditional — the asset
-        // unloads and the interaction/item cleanup are not.
+        // (getInstance() stays nullable through teardown), so emptying it off it is conditional — the
+        // asset unloads and the interaction/item cleanup are not.
         val engine = EntityEngine.getInstance()
         if (engine != null) {
             val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
@@ -520,8 +517,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         sprite.setColor(Color.WHITE)
         sprite.draw(spriteBatch)
 
-        // The engine cannot be null here (a rendered map has one), but the wave 10 ruling has
-        // getInstance() stay nullable, so the lamp loop reads through a local.
+        // The engine cannot be null here (a rendered map has one), but getInstance()
+        // is a nullable function, so the lamp loop reads through a local.
         val engine = EntityEngine.getInstance()
         if (engine != null) {
             val entities: ImmutableArray<Entity> =
@@ -583,8 +580,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     private fun buildShapes(map: Map, layerName: String): Array<Shape<*>> {
         val isCollision = !layerName.contains("zindex")
 
-        // A plain Kotlin list: the libGDX Array the Java used forced a Class-tagged toArray() whose
-        // elements came back as platform-nullables, which is all the !! in the comparator below were.
+        // A plain Kotlin list: a libGDX Array would force a Class-tagged toArray() whose elements come
+        // back as platform-nullables, which the comparator below would then have to handle.
         val bodies = mutableListOf<Shape<*>>()
         if (map.getLayers().get(layerName) == null) return Array(bodies.toTypedArray())
 
@@ -619,15 +616,14 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             } else {
                 continue
             }
-            // Both branches above assign a polygon or continue, so the null test the Java's mutable
-            // local needed is gone.
+            // Both branches above assign a polygon or continue, so no null test is needed here.
             if (isCollision) {
 
                 BayazitDecomposer.maxPolygonVertices =
                     Math.max(BayazitDecomposer.maxPolygonVertices, polygon.getVertices().size / 2)
                 val convexPolys = GeometryUtils.decompose(polygon.getTransformedVertices())
-                // The engine exists whenever a map is being built (the ruling of wave 6 keeps
-                // getInstance() nullable), so the obstacle entities are added through one checked
+                // The engine exists whenever a map is being built (getInstance() stays
+                // nullable through teardown), so the obstacle entities are added through one checked
                 // local instead of an assert per convex piece.
                 val engine = EntityEngine.getInstance()
                 for (currPolyId in convexPolys.indices) {
@@ -650,7 +646,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             }
         }
         // Painter's order for the renderer: the lowest shape is drawn last, so it ends up in front.
-        // sortWith on the non-null List<Shape<*>> — the !! the Java's raw T[] forced are gone.
+        // sortWith on the non-null List<Shape<*>> needs no null assertions.
         bodies.sortWith(Comparator { lhs, rhs ->
             val lhsY = lhs.getBounds().getY()
             val rhsY = rhs.getBounds().getY()
@@ -744,7 +740,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     // the map profile by removeItem().
     private fun buildItems(map: Map, layerName: String): Array<IItemInteraction> {
         // Nothing ever reads the returned array (the instances register themselves with the entity
-        // engine), so this stays the Java's always-empty result.
+        // engine), so it stays the always-empty result it has always been.
         val interactions = Array<IItemInteraction>()
         if (map.getLayers().get(layerName) == null) {
             return interactions
@@ -758,9 +754,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 var x = 0f
                 var y = 0f
                 // The two branches differ only in where the rectangle comes from. The type test comes
-                // first, as in the Java: an object with no type was skipped before anything read its
-                // name, so keep the name nullable here and demand it only where the Java dereferenced
-                // it. Reading it as a non-null String would turn every nameless object of the layer —
+                // first: an object with no type is skipped before anything reads its name, so the name
+                // stays nullable here and is demanded only where it is really used. Reading it as a
+                // non-null String would turn every nameless object of the layer —
                 // not only the ITEM ones — into a crash out of GameMap's constructor.
                 var type: String?
                 val name: String? = tmapObject.getName()
@@ -770,7 +766,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                     type = tmapObject.getProperties().get("type", String::class.java)
                 } else if (tmapObject is RectangleMapObject) {
                     // The `is` repeat is for the smart cast: subtracting the TextureMapObject branch
-                    // leaves an intersection type the Java members do not resolve on.
+                    // leaves an intersection type the members below do not resolve on.
                     x = tmapObject.getRectangle().getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getRectangle().getY() * MyGame.SCALE_FACTOR
                     type = tmapObject.getProperties().get("type", String::class.java)
@@ -793,11 +789,11 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                             }
                         }
                     }
-                    // The instance is built and dropped, exactly as in the Java: ItemInteraction adds
+                    // The instance is built and dropped: ItemInteraction adds
                     // itself to the entity engine from its own constructor, which is the whole point.
                     // The array this method returns stays empty.
-                    // A nameless object names no item: this is where the Java's name!! NPE'd, the
-                    // profile lookup above having accepted null as any other key.
+                    // A nameless object names no item, so it is skipped here; the profile lookup above
+                    // accepted null as any other key.
                     val itemName: String = name ?: continue
                     if (!itemAlreadyFound) {
                         ItemInteraction(x, y, itemName, this)
@@ -811,9 +807,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     fun removeItem(aItem: ItemInteraction) {
         mItems.removeValue(aItem, true)
         // init registers a MapProfile for mapName before anything can stand on the map to pick an
-        // item up, and mapProfiles is only emptied when Profile itself is destroyed at shutdown —
-        // the !! asserted that pairing; the `?: return` says a discarded profile simply records
-        // nothing, instead of the NPE the Java would have raised.
+        // item up, and mapProfiles is only emptied when Profile itself is destroyed at shutdown — so
+        // the `?: return` only covers a discarded profile, which simply records nothing.
         val mapProfile = Profile.getInstance().getMapProfile(mapName) ?: return
         var itemsFound = mapProfile.items[aItem.id]
         if (itemsFound == null) {
@@ -840,7 +835,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         private const val LIGHT_TEXTURE = "data/maps/light.png"
 
         // The town portal the player last arrived through, kept across the map change so a chain of
-        // portals can hand it on; package-private static in the Java.
+        // portals can hand it on. Private to this class.
         private var sTownPortalInfo: MapTownPortalInfo? = null
     }
 }

@@ -30,8 +30,9 @@ import com.souki.game.adventure.screens.GenericUI
 // carried (activatedByItem), and nothing at all (a plain door). Whether you can walk into it or have to
 // tap it depends on the template's isClickable.
 //
-// The accessors keep their Java names (isDefaultStart / getTargetMapId / isActivated / setActivated /
-// getQuestId / setQuestId): GameMap calls all of them, and a property of the same JVM name would clash.
+// The accessors are functions, not properties (isDefaultStart / getTargetMapId / isActivated /
+// setActivated / getQuestId / setQuestId): GameMap calls all of them, and a property of the same JVM
+// name would clash.
 class InteractionPortal(
     aDef: InteractionDef,
     x: Float,
@@ -43,8 +44,8 @@ class InteractionPortal(
 
     protected var mTargetMapId: String? = null
     protected var mIsDefaultStart: Boolean = false
-    // private + the isActivated()/setActivated() names kept: GameMap drives the portal through those
-    // accessors (it was a package-private *field* in the Java, but no caller outside reads it directly).
+    // private + the isActivated()/setActivated() names: GameMap drives the portal through those
+    // accessors, and no caller outside reads the field directly.
     private var mIsActivated: Boolean = false
     protected var mActivatedByQuestId: String? = null
     protected var mQuestId: String? = null
@@ -111,8 +112,8 @@ class InteractionPortal(
         }
         remove(CollisionEffectComponent::class.java)
         if (mActivatedByQuestId != null) {
-            // An unknown quest id (the Java's !! NPE) simply has nothing completed to check, so the
-            // portal keeps waiting for it and listens, like for a quest still in progress.
+            // An unknown quest id simply has nothing completed to check, so the portal keeps waiting
+            // for it and listens, like for a quest still in progress.
             val quest = QuestManager.getQuestFromId(mActivatedByQuestId)
             if (quest?.isCompleted() == true) {
                 mActivatedByQuestId = null
@@ -123,9 +124,9 @@ class InteractionPortal(
     }
 
     // The depth-sorting stand-in for an invisible portal: it reports the mark's shape and its position in
-    // the depth order, and draws the mark itself. Extracted from the anonymous class of the Java; the
-    // rended flag was its own field there and is its own property here, and the constructor takes the
-    // mark shape the portal has just built rather than reading its still-nullable field back.
+    // the depth order, and draws the mark itself. Its rended flag is its own property, separate from the
+    // portal's, and the constructor takes the mark shape the portal has just built rather than reading
+    // the portal's still-nullable field back.
     private inner class MarkRendable(private val markShape: RectangleShape) : IMapRendable {
 
         override var isRended: Boolean = false
@@ -151,8 +152,8 @@ class InteractionPortal(
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         super.saveInPersistence(aGameSession)
-        // `?.` not `!!`: the Java dereferenced `currentState.name` but a portal is not required to
-        // have a `startState`, and unload must not crash on one that has none.
+        // `?.` not `!!`: a portal is not required to have a `startState`, and unload must not crash
+        // on one that has none; the session simply records no state for it.
         aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
 
         return aGameSession
@@ -179,7 +180,7 @@ class InteractionPortal(
             heightFrame = mHeight.toFloat()
         }
 
-        // toFloat(): regionWidth/regionHeight are ints, which Java widened silently.
+        // toFloat(): regionWidth/regionHeight are ints; the arithmetic below needs floats.
         val width = interactionRegion.regionWidth.toFloat()
         val height = interactionRegion.regionHeight.toFloat()
 
@@ -211,8 +212,9 @@ class InteractionPortal(
         remove(CollisionEffectComponent::class.java)
     }
 
-    // A portal drawn with no sprite still has an area to stand in, and — unlike the chest — the Java put
-    // x from the position's y and y from its x here. Kept as-is; the mark shape is what the player sees.
+    // A portal drawn with no sprite still has an area to stand in, and — unlike the chest — x comes
+    // from the position's y and y from its x here. Deliberate, not a slip; the mark shape is what the
+    // player sees.
     override fun createShapeInteraction(): Shape<*> {
         if (isRendable()) {
             return super.createShapeInteraction()
@@ -266,15 +268,17 @@ class InteractionPortal(
     fun renderMark(batch: Batch?) {
         if (!mIsInteractionShown) return
 
-        // The Java computed these two and never used them; kept for fidelity, silenced for the reader.
+        // These two are computed and unused; kept because they document the frame size the mark sits
+        // against, silenced so the reader is not called to fix them.
         @Suppress("UNUSED_VARIABLE")
         val widthFrame = shapeInteraction.getWidth() / MyGame.SCALE_FACTOR
         @Suppress("UNUSED_VARIABLE")
         val heightFrame = shapeInteraction.getHeight() / MyGame.SCALE_FACTOR
 
-        // The regions, the mark and the batch all existed unguarded in the Java — the first two are set
-        // in the constructor whenever the portal is clickable, which is the only way a mark is ever
-        // shown, and the renderer always hands over its batch; each `?: return` marks that boundary.
+        // The batch, the mark and the regions are all present whenever a mark is drawn — the first two
+        // regions are set in the constructor exactly when the portal is clickable, which is the only way
+        // a mark is ever shown, and the renderer always hands over its batch; each `?: return` marks
+        // that boundary.
         val spriteBatch = batch ?: return
         val markShape = mMarkShape ?: return
         val interactionRegion: TextureRegion =
@@ -295,8 +299,7 @@ class InteractionPortal(
         if (activatedByItem != null) {
             val item = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(activatedByItem))
-            // An item whose texture has not been loaded simply has no silhouette to draw (the Java's
-            // textureRegion!! was an NPE for that).
+            // An item whose texture has not been loaded simply has no silhouette to draw.
             val itemRegion = item.textureRegion ?: return
             spriteBatch.draw(
                 itemRegion,
@@ -319,7 +322,7 @@ class InteractionPortal(
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         def.isClickable && mIsActivated && mIsInteractionShown &&
             // The mark exists whenever the portal is clickable — which gates this whole && chain; the
-            // ?. lets the compiler see it where the Java dereferenced the field blind.
+            // ?. just lets the compiler see it.
             (mMarkShape?.getBounds()?.contains(x, y) == true || shapeInteraction.getBounds().contains(x, y))
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
@@ -329,8 +332,8 @@ class InteractionPortal(
             mIsInteractionShown = true
             val activatedByItem = mActivatedByItem
             if (activatedByItem != null) {
-                // No player, no inventory, no item to hand over: the Java's getPlayer()!! was an NPE
-                // for the first two, a skipped unlock for the third is what the ?. chain says.
+                // No player or no inventory means no item to hand over, and the unlock is simply
+                // skipped; the ?. chain says exactly that.
                 val items = map.getPlayer()?.getItemsInventoryById(activatedByItem)
                 if (items != null && items.size > 0) {
                     mActivatedByItem = null
@@ -364,8 +367,8 @@ class InteractionPortal(
     // The quest it was waiting for is done: the portal unlocks itself, and stops listening.
     override fun onQuestCompleted(aQuest: Quest?) {
         val activatedByQuestId = mActivatedByQuestId
-        // `==` on the two nullables where the Java wrote aQuest!!.id!!.compareTo(…) == 0: a callback
-        // without a quest or without an id simply is not the one this portal waits for.
+        // Null-safe `==` on the two nullables: a callback without a quest or without an id simply is
+        // not the one this portal waits for.
         if (activatedByQuestId != null && aQuest?.id == activatedByQuestId) {
             mActivatedByQuestId = null
         }

@@ -10,7 +10,7 @@ import com.souki.game.adventure.effects.Effect
 
 class CollisionEffectComponent : Component {
 
-    // Nullable because the no-arg constructor leaves them unset, as in the original class.
+    // Nullable: the no-arg constructor leaves them unset.
     var mEffect: Effect? = null
 
     var mZoneEffect: Shape<*>? = null

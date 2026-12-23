@@ -12,8 +12,8 @@ class VisualComponent(
     // region stays nullable: ItemInteraction hands over the item's texture, which loads lazily.
     var region: TextureRegion?,
 
-    // rendable is non-null since wave 10: all three construction sites (Interaction, ItemInteraction,
+    // rendable is non-null: all three construction sites (Interaction, ItemInteraction,
     // InteractionPortal's mark) pass the owner itself or its MarkRendable, and MapAndSpritesRenderer2
-    // drew every VisualComponent's rendable without a guard.
+    // draws every VisualComponent's rendable without a guard.
     var rendable: IMapRendable
 ) : Component

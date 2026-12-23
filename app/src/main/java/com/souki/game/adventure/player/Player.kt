@@ -22,16 +22,14 @@ class Player(aGameMap: GameMap) : IItemListener {
 
     // Kept as getHero()/getInventory() functions rather than properties: GameMap, the move controllers,
     // the monsters, QuestManager and InventoryTable all call the accessor by that name, and naming the
-    // property `hero` would collide with the getHero() the JVM already sees. The wave-7 note said
-    // "Java callers"; those callers are Kotlin now, but the functions stay — a property would still
-    // clash, and every Kotlin caller already spells it getHero().
+    // property `hero` would collide with the getHero() the JVM already sees. A property would still
+    // clash, and every caller already spells it getHero().
     // No lateinit: InteractionFactory.createInteractionHero() registers the hero on the entity engine
     // and on the map during its own construction, so it must not see a half-built Player.
     private val mHero: InteractionHero
 
     init {
-        // `inventory` is a Kotlin property of Profile; Java still sees it as getInventory(). It is
-        // non-null since the Kotlin conversion, so the Java null test is now always true but kept.
+        // Profile.inventory is a non-null ArrayList property, so no null test is needed on the read.
         val savedInventory: ArrayList<String> = Profile.getInstance().inventory
 
         for (itemId in savedInventory) {

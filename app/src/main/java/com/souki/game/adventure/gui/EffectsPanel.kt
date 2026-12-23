@@ -25,7 +25,7 @@ class EffectsPanel : Table() {
 
     // lateinit rather than an initialiser in place: init() below is a method, so Kotlin cannot see the
     // assignment as definite, and building it in the property would also reorder it before the mList
-    // skin setup the Java did first.
+    // skin setup that init() does first.
     private lateinit var mDetails: InventoryDetails
 
     init {
@@ -52,8 +52,8 @@ class EffectsPanel : Table() {
         mList.clear()
         mSlots.clear()
         var idx = 0
-        // Non-null: Profile.availableEffects is an ArrayList the serializer always fills, so the Java's
-        // null test could never fire.
+        // Non-null: Profile.availableEffects is an ArrayList the serializer always fills, so there is
+        // no missing-list case to test for here.
         val availableEffects = Profile.getInstance().availableEffects
         for (effectType in Effect.Type.entries) {
             val effect = EffectFactory.getEffect(effectType)
@@ -64,9 +64,9 @@ class EffectsPanel : Table() {
             slot.setSize(68f, 68f)
 
             if (availableEffects.contains(effectType)) {
-                // Nothing is added when the effect is unknown (the Java's effect!! was an NPE) or when a
-                // known effect has no icon: the Java still added an empty 68x68 cell for that second
-                // case. The slot and its listener are there either way.
+                // Nothing is added when the effect is unknown or when a known effect has no icon; an
+                // available effect with no icon still gets its empty 68x68 cell. The slot and its
+                // listener are there either way.
                 effect?.getIcon()?.let { icon ->
                     val img = Image(icon)
                     img.setAlign(Align.center)
@@ -76,8 +76,8 @@ class EffectsPanel : Table() {
                 }
                 slot.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        // The event carries the slot this listener was installed on; without one there is
-                        // no slot to look up, which is what the Java's event!! assumed.
+                        // The event carries the slot this listener was installed on; without one there
+                        // is no slot to look up, so the index falls back to -1.
                         val clickedSlot = event?.getListenerActor()
                         val idx = if (clickedSlot != null) mSlots.indexOf(clickedSlot) else -1
                         if (idx >= 0) {
@@ -87,9 +87,9 @@ class EffectsPanel : Table() {
                             if (selectedEffectType != null) {
                                 val selectedEffect =
                                     EffectFactory.getEffect(selectedEffectType)
-                                // Reference comparison, as in the Java: getEffect answers from a table
-                                // keyed by type, so the two calls hand back the same instance and this
-                                // is really "did I click the one already selected".
+                                // Reference comparison: getEffect answers from a table keyed by type, so
+                                // the two calls hand back the same instance and this is really "did I
+                                // click the one already selected".
                                 if (selectedEffect !== clickedEffect) {
                                     EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
                                 }
@@ -121,7 +121,7 @@ class EffectsPanel : Table() {
             mSelectedItem = slot
             slot.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
 
-            // An effect the factory does not know has nothing to describe (the Java's !! was an NPE).
+            // An effect the factory does not know has nothing to describe, so the details are cleared.
             mDetails.setText(EffectFactory.getEffect(Effect.Type.entries[idx])?.description)
         }
     }

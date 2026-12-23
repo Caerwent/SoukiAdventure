@@ -22,14 +22,13 @@ class AndroidLauncher : AndroidApplication() {
         Gdx.input.setCatchKey(Input.Keys.MENU, true)
     }
 
-    // The FQN is unchanged by the conversion (com.souki.game.adventure.AndroidLauncher), so the
-    // manifest entry `.AndroidLauncher` still resolves and neither the launcher shortcut nor the
-    // activity is affected.
+    // The FQN (com.souki.game.adventure.AndroidLauncher) is what the manifest entry `.AndroidLauncher`
+    // resolves to, so the activity and the launcher shortcut depend on this package and class name.
     //
-    // The order matters and is the Java's. AndroidApplication.exit() does not call Gdx.app.exit():
+    // The order of the two calls matters. AndroidApplication.exit() does not call Gdx.app.exit():
     // it only posts finish() on the looper (gdx 1.13.5, AndroidApplication L.385-392). So this
     // queues a finish that the killProcess below — running right here, on the calling thread —
-    // pre-empts. MyGame.exit() is therefore never reached from here, which is also what the Java did.
+    // pre-empts. MyGame.exit() is therefore never reached from here.
     // Nothing is "fixed": no Gdx.app.exit() is added and killProcess is not deferred.
     override fun exit() {
         super.exit()

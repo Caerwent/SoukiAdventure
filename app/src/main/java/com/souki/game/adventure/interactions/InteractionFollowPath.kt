@@ -15,7 +15,7 @@ import com.souki.game.adventure.map.GameMap
 //
 // The `properties` reads keep their exact casts: these keys are quoted strings in the mapping files
 // ("autoStart": "true", "looping": "false") so they arrive as Strings through PropertiesMapSerializer,
-// which is why the Java used Boolean.valueOf((String) …) instead of a cast to Boolean.
+// which is why they are parsed with java.lang.Boolean.valueOf((String) …) instead of a cast to Boolean.
 open class InteractionFollowPath(
     aDef: InteractionDef,
     x: Float,
@@ -33,15 +33,15 @@ open class InteractionFollowPath(
 
     init {
         // The path properties are only looked for as a group: no "pathId" means autoStart, looping and
-        // loopingReversing are ignored, exactly as the nested ifs of the Java did.
+        // loopingReversing are ignored.
         if (properties.containsKey("pathId")) {
             val path = aMap.getPaths()[properties["pathId"] as String]
             mPath = path
             if (properties.containsKey("autoStart")) {
                 mIsAutoStart = java.lang.Boolean.valueOf(properties["autoStart"] as String)
             }
-            // !! on the path: the Java dereferenced mPath here, so a "pathId" naming no path of the map
-            // was an NPE out of the constructor at the same point.
+            // The !! are deliberate: a "pathId" naming no path of the map fails out of the
+            // constructor here, keeping that data error loud.
             if (properties.containsKey("looping")) {
                 path!!.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))
             }
@@ -100,10 +100,9 @@ open class InteractionFollowPath(
             return true
         }
         if (!res && aAction != null && InteractionActionType.ActionType.SET_PATH == aAction.type) {
-            // A SET_PATH value naming no path of the map ends the action there: the Java's newPath!!
-            // threw at this very point, so neither the walk restart below nor the START_PATH event ever
-            // happened. Running them anyway would send the entity back over the old path and announce a
-            // START_PATH for a polyline no map answers to.
+            // A SET_PATH value naming no path of the map ends the action there, before the walk
+            // restart and the START_PATH event: running them anyway would send the entity back over
+            // the old path and announce a START_PATH for a polyline no map answers to.
             val newPath = map.getPaths()[aAction.value] ?: return true
             if (mPath !== newPath) {
                 mPath = newPath
@@ -148,9 +147,9 @@ open class InteractionFollowPath(
         return res
     }
 
-    // The looping properties of the template are re-applied on every reroute, which is also what the
-    // Java did in both SET_PATH branches. The path is non-null since wave 10: the only caller passes
-    // the reroute target it has just checked.
+    // The looping properties of the template are re-applied on every reroute, in both SET_PATH
+    // branches. The path parameter is non-null: the only callers pass the reroute target they have
+    // just checked.
     private fun applyLoopProperties(path: PathMap) {
         if (properties.containsKey("looping")) {
             path.setLoop(java.lang.Boolean.valueOf(properties["looping"] as String))

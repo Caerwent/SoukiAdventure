@@ -62,8 +62,8 @@ class InteractionDef {
     // (java.lang.Object)", which is exactly what every barrier_wood_* / obstacle_* template hit.
     // It cannot be MutableMap either: Interaction's constructor does `properties = aDef.properties` into
     // its own HashMap field, and the narrow type is what that assignment wants.
-    // kotlin.collections.HashMap maps to java.util.HashMap without erasing, which is what the raw
-    // `public HashMap properties` of the Java class effectively was.
+    // kotlin.collections.HashMap maps to java.util.HashMap without erasing, so gdx Json sees the
+    // generic type it needs.
     //
     // Values keep the runtime types gdx gave them (PropertiesMapSerializer), because each use site casts:
     // (Float) get("ZIndex"), (Boolean) get("hasLight"), (String) get("startState"). It stays nullable

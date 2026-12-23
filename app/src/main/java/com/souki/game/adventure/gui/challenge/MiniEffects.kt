@@ -34,8 +34,8 @@ class MiniEffects : Table() {
         mEffects.clear()
         clear()
 
-        // The Java tested availableEffects for null; Profile keeps it as a non-nullable ArrayList that
-        // kotlinx fills with an empty list, so the test could never fire.
+        // Profile keeps availableEffects as a non-nullable ArrayList that kotlinx fills with an empty
+        // list, so there is no missing-list case to test for.
         val availableEffects = Profile.getInstance().availableEffects
         for (effectType in Effect.Type.entries) {
             val effect = EffectFactory.getEffect(effectType)

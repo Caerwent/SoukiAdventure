@@ -11,8 +11,8 @@ import com.souki.game.adventure.map.MapTownPortalInfo
 interface ISystemEventListener {
 
     // aTownPortalInfo is nullable because MyGame calls loadMap(..., null) for the final map. aMapName is
-    // tested for null by the implementations, as in the Java; aMap is a non-null GameMap since wave 10 —
-    // the one caller, GameScreen.loadMap, only dispatches it after the map has been built.
+    // tested for null by the implementations; aMap is a non-null GameMap because the one caller,
+    // GameScreen.loadMap, only dispatches it after the map has been built.
     fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?)
 
     fun onMapReloadRequested(aMapId: String?, aFromMapId: String?)

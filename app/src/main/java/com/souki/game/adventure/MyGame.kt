@@ -33,9 +33,9 @@ import com.souki.game.adventure.screens.SettingsScreen
 class MyGame : Game(), ISystemEventListener {
 
     // Nested rather than in the companion object: a nested (non-inner) enum is reached as
-    // MyGame.ScreenType.MainGame exactly as the Java reached the nested enum, which is how ~10 Kotlin
-    // callers and MainHUD's `import …MyGame.ScreenType.MainGame` already spell it. Moving it into the
-    // companion would have worked too but buys nothing.
+    // MyGame.ScreenType.MainGame, which is how ~10 callers and MainHUD's
+    // `import …MyGame.ScreenType.MainGame` already spell it. Moving it into the companion
+    // would work too but buys nothing.
     enum class ScreenType {
         MainMenu,
         MainGame,
@@ -44,11 +44,10 @@ class MyGame : Game(), ISystemEventListener {
         About
     }
 
-    // lateinit: the Java declared them uninitialised and assigned both in create(), and every read is
-    // in create()/dispose(), always after create(). No caller outside the class reads them — checked
-    // across the codebase, including the five move controllers — because GameScreen and each screen
-    // build their own SpriteBatch and BitmapFont. They could therefore be private; they stay public,
-    // as the Java had them.
+    // lateinit: both are assigned in create(), and every read is in create()/dispose(), always after
+    // create(). No caller outside the class reads them — checked across the codebase, including the
+    // five move controllers — because GameScreen and each screen build their own SpriteBatch and
+    // BitmapFont. They could therefore be private; they stay public.
     lateinit var batch: SpriteBatch
 
     lateinit var font: BitmapFont
@@ -56,8 +55,8 @@ class MyGame : Game(), ISystemEventListener {
     private var screenRequested: Screen? = null
     private var currentScreen: Screen? = null
 
-    // lateinit since wave 10: create() assigns all four before any code can read them (the same
-    // argument the batch/font fields above already made), and dispose() never nulls them.
+    // lateinit: create() assigns all four before any code can read them (the same argument the
+    // batch/font fields above already made), and dispose() never nulls them.
     private lateinit var mainMenuScreen: MainMenuScreen
     private lateinit var loadingScreen: LoadingScreen
     private lateinit var settingsScreen: SettingsScreen
@@ -87,9 +86,8 @@ class MyGame : Game(), ISystemEventListener {
     override fun onNewMapRequested(aMapId: String?, aTownPortalInfo: MapTownPortalInfo?) {
         // Both guards drop the request when there is no map on screen to move: gameScreen is only
         // built on the first MainGame request (and nulled again by dispose()), and getMap() is null
-        // between the map unload and the next load. The Java's gameScreen!!.loadMap(...) /
-        // getMap().getMapName() threw from inside the dispatcher's notification loop instead, so
-        // nothing after this listener ran either way — here the listener just stays quiet.
+        // between the map unload and the next load. In both cases the request is dropped and this
+        // listener stays quiet.
         val screen = gameScreen ?: return
         val currentMapName = screen.getMap()?.mapName ?: return
         screenRequested = loadingScreen
@@ -128,10 +126,6 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     override fun onEffectFound(aEffectType: Effect.Type?) {
-        // The line that used to justify Profile.availableEffects being an ArrayList: MutableList erases
-        // to java.util.List for javac, which has no add. Wave 8 removes that reason; the type stays
-        // anyway (see Profile), and this call is what a MutableList would need too.
-        //
         // A null effect cannot fire in practice: the only caller is QuestManager, which iterates
         // aQuest.effectsReward (ArrayList<Effect.Type>, non-null elements). The `?: return` names that
         // case instead of asserting it away.
@@ -140,16 +134,15 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     override fun onNewHelpPage() {
-        // Empty in the Java too.
+        // Deliberately empty: this listener takes no action on a help-page request.
     }
 
-    // The Java's setScreen(ScreenType) sits next to the inherited Game.setScreen(Screen). The overload
-    // is kept rather than renamed: ~8 Kotlin call sites (MainHUD, MainMenuScreen, AboutScreen,
-    // SettingsScreen) already call it by that name, and Kotlin resolves the two by argument type just
-    // as Java's overload resolution did.
+    // setScreen(ScreenType) sits next to the inherited Game.setScreen(Screen). The overload is kept
+    // rather than renamed: ~8 call sites (MainHUD, MainMenuScreen, AboutScreen, SettingsScreen)
+    // already call it by that name, and Kotlin resolves the two by argument type.
     fun setScreen(screenType: ScreenType?) {
-        // The Java had a `default:` arm that fell back to the main menu. `when` is not exhaustive over a
-        // runtime-null enum (screenType can be null from a Java caller), so the fallback stays explicit.
+        // screenType is a nullable parameter, and `when` is not exhaustive over a runtime-null enum
+        // without an arm for it, so the main-menu fallback stays explicit.
         when (screenType) {
             ScreenType.MainMenu -> screenRequested = mainMenuScreen
             ScreenType.LoadingGame -> screenRequested = loadingScreen
@@ -167,17 +160,15 @@ class MyGame : Game(), ISystemEventListener {
             }
 
             null -> {
-                // The Java's `default:` arm: a null ScreenType falls back to the main menu. With the
-                // null case named, the when is exhaustive over ScreenType? — no else left to hide a new
-                // ScreenType in.
+                // A null ScreenType falls back to the main menu. With the null case named, the when is
+                // exhaustive over ScreenType? — no else left to hide a new ScreenType in.
                 screenRequested = mainMenuScreen
             }
         }
     }
 
-    // Nullable return, which the Java could not express: getScreenType returns null for MainGame until
-    // the first MainGame request. The Kotlin callers all cast (`as GameScreen`) or null-test right
-    // after, which is what the Java's unchecked cast was doing at runtime.
+    // Nullable return: getScreenType returns null for MainGame until the first MainGame request.
+    // Callers all cast (`as GameScreen`) or null-test right after.
     fun getScreenType(screenType: ScreenType?): Screen? {
         return when (screenType) {
             ScreenType.MainMenu -> mainMenuScreen
@@ -211,9 +202,9 @@ class MyGame : Game(), ISystemEventListener {
 
     override fun render() {
         super.render() //important!
-        // === and !== on purpose: the Java compared Screen references with !=, and Kotlin's != would be
-        // equals(). No Screen here overrides equals, so both spellings agree — but the reference test is
-        // what the game does, and this is the same class of bug as the String comparisons in wave 6c.
+        // === and !== on purpose: these are Screen reference comparisons, and Kotlin's == / != would be
+        // equals(). No Screen here overrides equals, so both spellings agree — but the reference test
+        // is what the game does.
         if (currentScreen !== screenRequested) {
             currentScreen = screenRequested
             setScreen(currentScreen)
@@ -235,17 +226,15 @@ class MyGame : Game(), ISystemEventListener {
     }
 
     private fun loadDefaultMap(gameScreen: GameScreen) {
-        // Takes the screen as a parameter since wave 10: every caller had just built a fresh GameScreen
-        // on the line above (setScreen(MainGame) and newProfile()), so the old gameScreen!! on the
-        // nullable field became a plain non-null argument.
+        // Takes the screen as a parameter: both callers (setScreen(MainGame) and newProfile()) have
+        // just built a fresh GameScreen, so this reads a plain non-null argument rather than the
+        // nullable field.
         when (Profile.getInstance().gameMode) {
             Profile.GAME_MODE.MODE_ENDED -> gameScreen.loadMap(ENDED_MAP, null, null)
             Profile.GAME_MODE.MODE_FINAL -> gameScreen.loadMap(FINAL_MAP, null, null)
             else -> {
-                // Not null-tested any more than the Java needed: Profile.locationProfile is a
-                // non-nullable Kotlin property since wave 2, so only mapId can still be missing. The
-                // Java's `location == null` arm was already dead once Profile was converted; the mapId
-                // arm is the live one and is kept.
+                // Profile.locationProfile is a non-nullable property, so only mapId can still be
+                // missing here: the mapId test is the only one this branch needs.
                 val location = Profile.getInstance().locationProfile
 
                 if (location.mapId == null) {
@@ -282,9 +271,8 @@ class MyGame : Game(), ISystemEventListener {
         const val SCALE_FACTOR = 1.0F / 32.0F
         const val DEFAULT_MAP_NAME = "village"
 
-        // private + suppressed: the Java had it protected static, and nothing outside this class reads
-        // it (checked across .java and .kt). Kept because isDefaultMapOrAssociated is public API and
-        // the list is its definition.
+        // private + suppressed: nothing outside this class reads it. Kept because
+        // isDefaultMapOrAssociated is public API and the list is its definition.
         @Suppress("const", "unused")
         private val DEFAULT_MAP_NAME_OR_ASSOCIATED = arrayOf(
             DEFAULT_MAP_NAME, "home", "house1", "house2", "house3", "village_tower1", "village_tower2"
@@ -301,10 +289,9 @@ class MyGame : Game(), ISystemEventListener {
         const val FINAL_PORTAL_TARGET_ID = "FINAL_PORTAL_TARGET"
         const val ENDED_DIALOG_ID = "thats_all_folks_dialog"
 
-        // lateinit rather than the old nullable s_instance + getInstance()!! : create() assigns it
-        // before anything can read it, and touching it earlier is a bug that now says so
-        // (UninitializedPropertyAccessException instead of a bare KotlinNullPointerException). The
-        // setter is private: the instance belongs to the lifecycle of the Application, not to callers.
+        // lateinit: create() assigns it before anything can read it, and touching it earlier is a bug
+        // that now says so (UninitializedPropertyAccessException). The setter is private: the instance
+        // belongs to the lifecycle of the Application, not to callers.
         lateinit var instance: MyGame
             private set
     }

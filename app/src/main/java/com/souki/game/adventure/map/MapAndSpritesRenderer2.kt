@@ -61,14 +61,14 @@ import com.souki.game.adventure.screens.GameScreen
 // z-index band, renderCellByCell (tile-major, layers in the inner loop) otherwise. Both are kept in the
 // shape the libGDX renderer they were copied from had, including the vertices[] index arithmetic.
 //
-// The four constructors exist because the Java had four; only the (GameMap, float) one is used today
+// The four constructors are kept even though only the (GameMap, float) one is used today
 // (by GameMap). A Kotlin primary constructor with defaults cannot express them: each one delegates to a
 // different superclass constructor, and `mMap` has to be set from the map the super call was given.
 class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
     // The first tile layer, whose size/opacity every path through here uses. Null on a map without a
-    // tile layer; the two render paths take it as a hoisted local and return when it is absent, where
-    // the Java threw an NPE. Package-private field in the Java, and nothing outside this class reads it.
+    // tile layer; the two render paths take it as a hoisted local and return when it is absent.
+    // Private: nothing outside this class reads it.
     private var mDefaultlayer: TiledMapTileLayer? = null
 
     private val shapeRenderer = ShapeRenderer()
@@ -85,11 +85,11 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     private val em: ComponentMapper<CollisionEffectComponent> =
         ComponentMapper.getFor(CollisionEffectComponent::class.java)
 
-    // Everything with a VisualComponent, sorted back to front once per frame. A Kotlin array rather
-    // than the Java IMapRendable[]: every method that takes it is private now, and kotlin.Array is what
+    // Everything with a VisualComponent, sorted back to front once per frame. A kotlin.Array rather
+    // than a gdx Array: every method that takes it is private, and kotlin.Array is what
     // Kotlin's sortWith and `.indices` understand. `Array` is qualified throughout because the gdx
     // Array of the same name is imported for the shape lists. The empty initial value is never read —
-    // render() fills it before anything can look at it, as in the Java.
+    // render() fills it before anything can look at it.
     private var mMapRendables: kotlin.Array<IMapRendable> = kotlin.emptyArray()
 
     private val mTileRegionShape = PolygonShape()
@@ -130,8 +130,8 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     }
 
     private fun renderLayerByLayer(aStartIdxLayer: Int) {
-        // A map with no tile layer at all has nothing for this path to draw — the Java reached into the
-        // null default layer and threw here; the `?: return` skips the pass instead.
+        // A map with no tile layer at all has nothing for this path to draw, so the
+        // `?: return` skips the pass.
         val defaultLayer = mDefaultlayer ?: return
         val batchColor = batch.getColor()
         val color = Color.toFloatBits(batchColor.r, batchColor.g, batchColor.b, batchColor.a * defaultLayer.getOpacity())
@@ -452,9 +452,9 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     }
 
     override fun render() {
-        // The engine exists whenever GameMap renders (wave 6 ruling keeps getInstance() nullable);
-        // the family query only returns entities that have the component, and every VisualComponent
-        // carries its rendable since wave 10 — so the !! chain of this line is one hoist and nothing.
+        // The engine exists whenever GameMap renders (getInstance() stays nullable
+        // through teardown); the family query only returns entities that have the component, and every
+        // VisualComponent carries a non-null rendable — so this line is one hoist and nothing.
         val engine = EntityEngine.getInstance() ?: return
         val entities: ImmutableArray<Entity> =
             engine.getEntitiesFor(Family.all(VisualComponent::class.java).get())
@@ -517,8 +517,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         for (idx in mMapRendables.indices) {
             val rendable = mMapRendables[idx]
             if (rendable.isRendable() && !rendable.isRended) {
-                // shapeRendering is non-null since wave 10, so the null test joined the overlaps call
-                // and dropped out.
+                // shapeRendering is non-null, so it reads straight into the overlaps call.
                 val rendableShape = rendable.shapeRendering
                 if (ShapeUtils.overlaps(rendableShape, aTileShape)) {
 

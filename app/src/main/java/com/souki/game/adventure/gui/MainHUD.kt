@@ -70,7 +70,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     private var mZoomPressedPointer = -1
 
     // Every field above is private: UIStage only ever reaches this class through getMainHUD() and then
-    // getItemDragAndDrop()/destroy(), and a `grep` over the remaining .java files found no field access.
+    // getItemDragAndDrop()/destroy(); nothing reads a field directly.
 
     init {
         mHud.setSize(Settings.TARGET_WIDTH.toFloat(), 64f)
@@ -93,7 +93,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
                 if (mZoomPressedPointer == -1) {
                     mZoomPressedPointer = pointer
                     // ?. : the button is live while the screen has a map, and pressing it in the gap
-                    // between two maps zooms nothing (the Java's getMap()!! was an NPE).
+                    // between two maps zooms nothing.
                     gameScreen().getMap()?.zoomOut(true)
                     true
                 } else {
@@ -133,11 +133,11 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mHomeButton.setScaling(Scaling.fill)
         mHomeButton.setAlign(Align.center)
         mHomeButton.setSize(56f, 56f)
-        // Anchored to the right edge of the actual stage, minus its own width. The Java wrote
-        // `setPosition(TARGET_WIDTH, 0)`, which only lands on the edge when the world is exactly
-        // TARGET_WIDTH wide — but the stage runs on an ExtendViewport, so on a screen wider than 5:3 the
-        // world extends past TARGET_WIDTH (2340x1080 gives 1040 units) and the button stranded itself
-        // ~240 units short of the edge, floating in the middle-right of the screen.
+        // Anchored to the right edge of the actual stage, minus its own width. A fixed TARGET_WIDTH
+        // anchor would only land on the edge when the world is exactly TARGET_WIDTH wide — the stage
+        // runs on an ExtendViewport, so on a screen wider than 5:3 the world extends past TARGET_WIDTH
+        // (2340x1080 gives 1040 units) and a fixed anchor would strand the button ~240 units short of
+        // the edge, floating in the middle-right of the screen.
         //
         // It is placed here, before addActor: Stage.addActor sizes a child Group to the viewport when it
         // has none, and a bare Group reports width 0 — so the stage width is read from the viewport
@@ -204,9 +204,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mContentPanel.setBackground(GenericUI.getInstance().getSkin().getDrawable("window"))
         stack.add(mInventorySlotTable)
         mInventorySlotTable.setPosition(0f, 0f)
-        // ?. … == true where the Java dereferenced getQuestFromId: an id that quests.json does not list
-        // left the HUD throwing at construction, and here it simply keeps the button hidden and the
-        // quest listener registered.
+        // ?. … == true: a quest id that quests.json does not list counts as not completed, so the HUD
+        // simply keeps the button hidden and the quest listener registered.
         if (QuestManager.getQuestFromId(MyGame.QUEST_START_ID)?.isCompleted() == true) {
             mInventoryButton.setVisible(true)
         } else {
@@ -240,7 +239,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
                 val effectType = mCurrentEffectType
                 if (effectType != null) {
-                    // No map or no hero, nothing to cast on (the Java's chain of !! was an NPE).
+                    // No map or no hero means there is nothing to cast on, so the tap does nothing.
                     gameScreen().getMap()?.getPlayer()?.getHero()
                         ?.launchEffect(EffectFactory.getNewInstanceEffect(effectType))
                 }
@@ -285,8 +284,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mHomeButton.setTouchable(Touchable.enabled)
     }
 
-    // The Java repeated this cast four times: the HUD reaches the live map through the game's screen
-    // table rather than holding a reference. Same unguarded cast, same throw if the screen changed.
+    // The HUD reaches the live map through the game's screen table rather than holding a reference, so
+    // each use site casts. The cast is unguarded: it throws if the current screen is not a GameScreen.
     private fun gameScreen(): GameScreen =
         MyGame.instance.getScreenType(MainGame) as GameScreen
 
@@ -305,8 +304,8 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     override fun onNewSelectedEffect(aEffectType: Effect.Type?) {
         mCurrentEffectType = aEffectType
         if (mCurrentEffectType != null) {
-            // The button keeps its previous drawable when the effect is unknown (the Java's !! was an
-            // NPE) or a known effect has no icon, where the Java set an empty one; the panels refresh.
+            // The button keeps its previous drawable when the effect is unknown or a known effect has
+            // no icon; the panels refresh either way.
             EffectFactory.getEffect(mCurrentEffectType)?.getIcon()?.let { icon ->
                 mSpellButton.setDrawable(TextureRegionDrawable(icon))
             }
@@ -334,11 +333,10 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
     override fun onQuestActivated(aQuest: Quest?) = Unit
 
     override fun onQuestCompleted(aQuest: Quest?) {
-        // `id` and not getId(): Quest is Kotlin since wave 6a and its `var id` is a property here.
-        // A callback with no quest or no id is not one the HUD can react to; the Java made it an NPE.
+        // A callback with no quest or no id is not one the HUD can react to, so it is ignored.
         val questId = aQuest?.id ?: return
-        // compareTo == 0 rather than equals: identical here (both compare the same way for equal
-        // strings), kept literal because the Java chose it.
+        // compareTo == 0 rather than equals: identical here, since both are satisfied exactly by equal
+        // strings.
         when {
             questId.compareTo(MyGame.QUEST_START_ID) == 0 -> {
                 mInventoryButton.setVisible(true)

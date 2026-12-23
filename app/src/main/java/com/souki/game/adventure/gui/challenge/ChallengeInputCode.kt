@@ -103,7 +103,7 @@ class ChallengeInputCode : ChallengeUI() {
         )?.value
         if (isResolved != null && isResolved) {
             mIsResolved = true
-            // The four digits of the target, most significant first — the Java's integer divisions.
+            // The four digits of the target, most significant first, peeling one off per line.
             mCode[0] = mTargetCode / 1000
             mCode[1] = (mTargetCode - mCode[0] * 1000) / 100
             mCode[2] = (mTargetCode - mCode[0] * 1000 - mCode[1] * 100) / 10

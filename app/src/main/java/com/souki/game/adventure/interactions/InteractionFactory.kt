@@ -20,9 +20,8 @@ import com.souki.game.adventure.serialization.readUtf8
 
 // Turns one data/interactions/<template>.json into the Interaction subclass its "type" names.
 //
-// Wave 10 dispatches with a when on the type string: same branch order and same subclasses as the
-// original if/else chain, same `null` when nothing matches — but a missing or unknown "type" now logs
-// and yields null instead of NPE-ing on def.type!! (see createInteractionInstance).
+// Dispatch is a `when` on the type string. A missing or unknown "type" logs and yields null rather
+// than failing (see createInteractionInstance).
 object InteractionFactory {
 
     fun createInteractionHero(aMap: GameMap): InteractionHero {
@@ -45,11 +44,9 @@ object InteractionFactory {
         }
 
         val def = loadDef(aMapping.template)
-        // Wave 10: the Java if/else chain (translated literally through wave 9) became a when on the
-        // type string, compared with == — String.compareTo(x) == 0 was the Java spelling of equality.
-        // Branch order and constructor arguments are unchanged. One deliberate behaviour change: a
-        // template with no "type" key used to NPE on def.type!!, and an unknown type fell through to
-        // null silently. Both now log and yield null — a data error is diagnosable, and a map still
+        // A `when` on the type string, compared with ==. Branch order and constructor arguments match
+        // the class list below exactly. One deliberate behaviour choice: a template with no "type" key
+        // and an unknown type both log and yield null — a data error is diagnosable, and a map still
         // loads.
         return when (val type = def.type) {
             null -> unknownType(aMapping.template, def.type)
@@ -81,10 +78,9 @@ object InteractionFactory {
         return null
     }
 
-    // A template file is one JSON object, not an array, so the DTO's own serializer is enough. The
-    // Java version built a gdx Json with setIgnoreUnknownFields(true) once and reused it for every map;
-    // GameJson is that same shared instance (ignoreUnknownKeys is on, and template.json's "isPersistent"
-    // is one of the keys it has to swallow).
+    // A template file is one JSON object, not an array, so the DTO's own serializer is enough. GameJson
+    // is a single shared instance used for every map (ignoreUnknownKeys is on, and template.json's
+    // "isPersistent" is one of the keys it has to swallow).
     //
     // The template filename is concatenated without a separator check, as it was: aMapping.template
     // already carries ".json" in every mapping file and in both hand-built mappings.

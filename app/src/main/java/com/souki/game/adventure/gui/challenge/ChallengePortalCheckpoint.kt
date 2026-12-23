@@ -71,7 +71,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)
 
         // !! : getTextureAtlasAsset can hand back null (it logs and returns null when the path never
-        // loaded), and the Java dereferenced it two lines later through mAtlas.findRegion("bkg").
+        // loaded), and the next line dereferences it, so a missing atlas is a fatal content error here.
         mAtlas = AssetsUtility.getTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)!!
         mCompletedImage = Image(mAtlas.findRegion("bkg"))
     }
@@ -141,14 +141,12 @@ class ChallengePortalCheckpoint : ChallengeUI() {
         for (i in activatedPortalNames.indices) {
             val x = dist * Math.cos(PI3 * i + PI6)
             val y = dist * Math.sin(PI3 * i + PI6)
-            // valueOf throws on an unknown name rather than answering null, so the Java's
-            // `portal == null` test could never fire; the current-portal test is the live one.
+            // valueOf throws on an unknown name rather than answering null, so there is no missing-portal
+            // case to test for; the current-portal test is the live one.
             val portal = PortalMap.valueOf(activatedPortalNames[i])
             if (portal === mCurrentPortal) continue
-            // The Java also fetched the stone here and tested it for null before `continue`. Dropped:
-            // ItemFactory.getInventoryItem is a non-null Kotlin fun since wave 3, so that branch was
-            // already unreachable, and the stone itself is never drawn from this loop (the symbol region
-            // from this panel's own atlas is).
+            // Only the symbol region from this panel's own atlas is drawn here; the activate stone itself
+            // is not fetched, so there is nothing to null-check before the continue above.
             val stoneImage = Image(mAtlas.findRegion("Symbol" + portal.mActivateStone.name))
             stoneImage.setScaling(Scaling.none)
             stoneImage.setAlign(Align.center)
@@ -190,8 +188,8 @@ class ChallengePortalCheckpoint : ChallengeUI() {
     }
 
     private fun teleport(aPortalName: String) {
-        // valueOf again: an unknown name throws instead of returning null, so the Java's null test was
-        // dead code and is not reproduced as a guard.
+        // valueOf again: an unknown name throws instead of returning null, so there is no null case to
+        // guard here.
         val portal = PortalMap.valueOf(aPortalName)
         val portalInfo = MapTownPortalInfo()
         portalInfo.originMap = mInteractionChallenge!!.map.mapName

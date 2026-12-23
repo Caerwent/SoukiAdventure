@@ -17,7 +17,7 @@ object ItemFactory {
     private val mCombinaisonList: OrderedMap<ItemTypeID, OrderedMap<ItemTypeID, ItemCombinaison>> =
         OrderedMap()
 
-    // Plain map since wave 10 (single render thread — see AudioManager's note).
+    // Plain map, no locking (single render thread — see AudioManager's note).
     private val chestList: MutableMap<String, Chest> = mutableMapOf()
 
     private const val ITEM_COMBINAISON_FILE = "data/items/item_combinaisons.json"
@@ -48,10 +48,8 @@ object ItemFactory {
         val item = Item(inventoryItemType)
         item.itemShortDescription =
             AssetsUtility.getString("itemDesc_" + item.itemTypeID)
-        // !! on the second read: the Java called .toString() on the getter result, which threw on a
-        // null id, while the string concatenation above went through String.valueOf and printed
-        // "null". Kotlin's nullable-aware concat would print "null" in both places, so only this one
-        // needs the assert to keep the original failure point.
+        // !! here: this lookup is meant to fail loudly on a null id. The string concatenation above
+        // prints "null" instead, so only this one carries the assert.
         item.textureRegion =
             AssetsUtility.ITEMS_TEXTUREATLAS.findRegion(item.itemTypeID!!.toString())
         return item

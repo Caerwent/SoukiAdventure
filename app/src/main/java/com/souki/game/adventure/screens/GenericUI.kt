@@ -14,9 +14,9 @@ class GenericUI {
     companion object {
         private var sInstance: GenericUI? = null
 
-        // A function and not a property, so every caller says getInstance(): MyGame (Kotlin since wave 8)
-        // calls GenericUI.getInstance() and the ~20 callers in interactions/, effects/ and gui/ were
-        // written against that name. A `val instance` would rename all of them to `.instance`.
+        // A function and not a property, so every caller says getInstance(): MyGame calls
+        // GenericUI.getInstance() and the ~20 callers in interactions/, effects/ and gui/ are written
+        // against that name. A `val instance` would rename all of them to `.instance`.
         @Synchronized
         @JvmStatic
         fun createInstance() {
@@ -42,8 +42,8 @@ class GenericUI {
 
     protected fun atlasPath(): String = "data/skins/ui.atlas"
 
-    // Non-null: AssetsUtility.UI_SKIN_PATH is a `public final static String` literal, so the null
-    // guard the Java put around skin.load() could never fire.
+    // Non-null: AssetsUtility.UI_SKIN_PATH is a `const` string literal, so there is no missing-path case
+    // to guard before skin.load().
     protected fun skinPath(): String = AssetsUtility.UI_SKIN_PATH
 
     protected fun init() {

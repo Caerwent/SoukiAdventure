@@ -80,8 +80,8 @@ class Effect {
 
     var icon: String? = null
 
-    // @SerialName keeps it out of the JSON, where gdx never wrote it either (the file has no "mEffect"
-    // key). The name stays because that is the name the Java field carried.
+    // @Transient keeps it out of the JSON and @SerialName pins the key that would otherwise be used
+    // (the file has no "mEffect" key).
     @Transient
     @SerialName("mEffect")
     var mEffect: ParticleEffect = ParticleEffect()
@@ -108,11 +108,9 @@ class Effect {
         initialise(true)
     }
 
-    // Private and only reached from init() and clone(): the Java class exposed a no-arg init() and a
-    // protected init(boolean), but the only callers anywhere are EffectFactory (which wanted a public
-    // entry) and clone(). Those two are Kotlin now, so the public entry can be an internal function and
-    // the two shapes collapse into one default — a protected overload across packages was never really
-    // usable from outside anyway.
+    // Internal rather than public, and only reached from init() and clone(): those are the only callers
+    // anywhere — EffectFactory through init() (the public entry) and clone(). The default keeps both
+    // call shapes in one function.
     internal fun initialise(decodeString: Boolean = true) {
         if (decodeString) {
             description = AssetsUtility.getString(description)
@@ -158,9 +156,9 @@ class Effect {
         return mAnimation?.getKeyFrame(aTime, true)
     }
 
-    // Keeps the Java name getIcon(): the serialized field of the same name is the String key, so a
-    // `val icon: TextureRegion? get() = …` would collide with it on the JVM regardless of who calls it.
-    // EffectsPanel, MainHUD and MiniEffects (Kotlin since wave 7) still call it under this name.
+    // getIcon() stays a function, not a property: the serialized String field `icon` of the same name
+    // is the lookup key, so a `val icon: TextureRegion? get() = …` would collide with it on the JVM
+    // regardless of who calls it. EffectsPanel, MainHUD and MiniEffects call it under this name.
     fun getIcon(): TextureRegion? =
         GenericUI.getInstance().getTextureAtlas().findRegion(icon)
 

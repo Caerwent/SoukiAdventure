@@ -12,27 +12,25 @@ import kotlinx.serialization.Transient
 // InteractionEventAction). Read from data/interactions/, and also built in code by Interaction,
 // DialogTable, ChallengeUI, InteractionFollowPath and PathMap.
 //
-// The four telescoping Java constructors collapse into one with defaults. Their parameter order was
-// (sourceId, type, value, isNotValue, isPersistent, isVolatile) and every existing caller — Java and
-// Kotlin — used the three-argument form only, so 3/4/5/6 arguments all still resolve, in the same
-// order, from the same call sites.
+// One constructor with defaults covers every call arity: the parameter order is
+// (sourceId, type, value, isNotValue, isPersistent, isVolatile) and every existing caller — in this
+// file's callers above — uses the three-argument form only, so 3/4/5/6 arguments all resolve from the
+// same call sites.
 //
-// Note that the Java 5-argument constructor assigned isNotValue and isPersistent but *not* isVolatile,
-// which stayed false. The defaults reproduce that exactly: an omitted isVolatile is false.
+// An omitted isVolatile is false: the 5-argument form assigns isNotValue and isPersistent but leaves
+// isVolatile at its default.
 //
 // `type` stays a String even though EventType exists: the callers pass EventType.X.name and the JSON
 // carries a string, so making it an enum would change what the JSON has to say. EventType is left
 // unannotated — kotlinx writes enums by name, which is what gdx did.
 //
-// @JvmOverloads used to be what put the four Java constructors back for the eight sites that wrote the
-// three-argument form. Wave 7 took the last of them (DialogTable, ChallengeUI), and no .java file
-// mentions this class any more, so @JvmOverloads is gone.
+// The @JvmOverloads on the constructor is load-bearing: it generates the 3/4/5-argument overloads the
+// eight sites that write the three-argument form bind to, along with the shorter forms.
 //
-// @JvmField was briefly reinstated on the theory that kotlinx might bind keys differently without a
-// backing Java field — that theory is wrong, measured directly: the same JSON comes out with and without
-// the annotation. The property *names* are what bind to the JSON, and this class is only ever read out of
-// data/interactions/*.json, never written to a save. GdxJsonParityTest is the oracle that would notice a
-// key drift.
+// There is no @JvmField on the properties, and none is needed: measured directly, the same JSON comes
+// out with and without it. The property *names* are what bind to the JSON, and this class is only ever
+// read out of data/interactions/*.json, never written to a save. GdxJsonParityTest is the oracle that
+// would notice a key drift.
 //
 // isPersistent and isVolatile are quoted in most of the data ("isPersistent": "true" in template.json
 // — where it is an unknown key for InteractionDef, but "isPersistent":"true" on an outputEvents entry
@@ -77,7 +75,7 @@ class InteractionEvent @JvmOverloads constructor(
     }
 
     // Runtime-only bookkeeping of whether an expected event has fired yet; Interaction drives it
-    // through isPerformed()/setPerformed() and those keep their Java names.
+    // through isPerformed()/setPerformed().
     @Transient
     private var mIsPerformed: Boolean = false
 

@@ -28,8 +28,8 @@ import kotlinx.serialization.Transient
 // The two runtime fields are @Transient. gdx never read them and they cannot be serialised; a
 // @Transient without a default would keep its zero value and report itself as initialised.
 //
-// The Animation is raw, exactly as the Java field was (`private Animation mAnimation`), so that
-// getKeyFrame() hands back the Object the existing cast to AtlasRegion expects.
+// The Animation is raw (Animation<*>), so that getKeyFrame() hands back the Object the existing cast
+// to AtlasRegion expects.
 @Serializable
 class InteractionState {
 

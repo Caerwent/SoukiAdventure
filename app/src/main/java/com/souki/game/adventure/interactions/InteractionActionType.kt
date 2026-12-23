@@ -8,9 +8,8 @@ import kotlinx.serialization.Serializable
 
 // The "action" of an eventsAction entry: what to do, and with what argument.
 //
-// Now Kotlin, so kotlinx generates its serializer and the fields bind by name — the same thing
-// InteractionActionTypeSerializer used to hand-write, and the reason that bridge existed (a Java class
-// has no generated serializer for the plugin to find). The bridge is deleted with this conversion.
+// @Serializable, so kotlinx generates the serializer and binds JSON fields by property name —
+// which is why the property names below are load-bearing, see the next paragraph.
 //
 // The property names are the JSON keys and must not be renamed; the annotation never influenced which key
 // kotlinx wrote (measured), and Interaction reads action.type, action.value and action.stopPropagation

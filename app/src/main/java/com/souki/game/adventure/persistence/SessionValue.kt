@@ -4,24 +4,17 @@ import kotlinx.serialization.Serializable
 
 // One value stored in the per-run GameSession.
 //
-// The session map used to be Map<String, Object> and every reader cast the result back:
-//     Boolean isDestroyed = (Boolean) GameSession.getInstance().getSessionDataForMapAndEntity(...)
-//     int[][] puzzleState = (int[][]) aGameSession.getSessionDataForMapAndEntity(...)
-// com.badlogic.gdx.utils.Json preserved the leaf type by writing its JVM class name and calling
-// Class.forName on the way back. kotlinx.serialization cannot serialise an Any at all, so the set of
-// possible values has to be closed. What every call site in the game actually stores is exactly these:
-// a flag, a counter, a string, the sliding-puzzle grid, and an explicit null.
+// kotlinx.serialization cannot serialise an `Any`, so the set of possible values has to be closed.
+// The game stores exactly these: a flag, a counter, a string, a grid, and an explicit null.
 //
-// Being sealed also means the casts are gone: get<BoolValue>(...) returns a BoolValue or null, so a
+// Being sealed means readers carry no casts: get<BoolValue>(...) returns a BoolValue or null, so a
 // wrong expectation is a compile error instead of a ClassCastException at map load.
 @Serializable
 sealed interface SessionValue {
 
-    // The two primitives take a nullable boxed value. Every writer in the game passed the Java a
-    // primitive, so the boxing was never visible — but wrapping the leaf types in a constructor that
-    // demanded a non-null value pushed the null check away from `put`, where it is free, onto the call
-    // site, where it became a `!!`. That `!!` is what crashed the GLThread on map unload. `Integer` was
-    // already nullable here for the same reason.
+    // The two primitives take a nullable boxed value on purpose: the null check belongs in `put`, where
+    // it is free, rather than in a constructor that demands a non-null value — that would push the check
+    // onto every call site as a `!!`, which is exactly what once crashed the GLThread on map unload.
     @Serializable
     data class BoolValue(val value: Boolean?) : SessionValue
 
@@ -31,7 +24,7 @@ sealed interface SessionValue {
     @Serializable
     data class StringValue(val value: String?) : SessionValue
 
-    // The sliding puzzle board, previously persisted as a raw int[][].
+    // The sliding puzzle board.
     @Serializable
     data class GridValue(val rows: List<List<Int>>) : SessionValue {
 
@@ -42,8 +35,8 @@ sealed interface SessionValue {
         }
     }
 
-    // A value the code explicitly stored as null. gdx wrote JSON null and read it back as null, and
-    // the callers rely on that to tell "stored as null" from "never stored".
+    // A value the code explicitly stored as null. Serializing null callers rely on it to tell "stored
+    // as null" from "never stored".
     @Serializable
     object NullValue : SessionValue
 }

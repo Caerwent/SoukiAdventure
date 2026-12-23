@@ -13,8 +13,7 @@ abstract class Shape<T> {
         POLYGON
     }
 
-    // protected mType in Java: the subclasses assign it from their constructors and getType() reads
-    // it. As a Kotlin property it keeps the same getter name for the Java callers.
+    // Subclasses assign it from their constructors; getType() reads it.
     protected var mType: Type? = null
 
     open fun getType(): Type? {
@@ -39,8 +38,8 @@ abstract class Shape<T> {
 
     abstract fun getBounds(): Rectangle
 
-    // Stays a function: Java callers do `getShapeCollision().clone()` and assign the result, and a
-    // property would collide with java.lang.Object.clone() (which returns Object).
+    // A function, not a property: callers do `clone()` and assign the result, and a `clone` property
+    // would collide with java.lang.Object.clone() (which returns Object).
     abstract fun clone(): Shape<*>
 
     abstract fun getYAtX(x: Float): Float

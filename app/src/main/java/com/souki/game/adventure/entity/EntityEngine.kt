@@ -8,9 +8,8 @@ import com.badlogic.ashley.core.Engine
 
 object EntityEngine {
 
-    // Stays a backing field rather than `var instance: Engine?`: Java callers compare
-    // `EntityEngine.getInstance() != null`, which needs a function that can return null. A Kotlin
-    // property would hand them getInstance()/setInstance() and a non-null type.
+    // Stays a backing field rather than `var instance: Engine?`: getInstance() is a nullable function,
+    // which is what every caller uses for its null test. A property would hand out a setter too.
     private var s_engine: Engine? = null
 
     @JvmStatic

@@ -39,8 +39,8 @@ class PathRenderSystem(private val mRenderer: ShapeRenderer) : EntitySystem() {
         for (i in 0 until theEntities.size()) {
             val entity = theEntities.get(i)
             val path = pm.get(entity)!!
-            // PathComponent.mPath is nullable on the Kotlin side, but it is the only reference the
-            // Java code dereferenced, so its null dereference must stay observable.
+            // PathComponent.mPath is nullable, and the `!!` is deliberate: a path component is
+            // expected to carry a path, so a missing one is a bug meant to surface here.
             path.mPath!!.render(mRenderer)
 
         }

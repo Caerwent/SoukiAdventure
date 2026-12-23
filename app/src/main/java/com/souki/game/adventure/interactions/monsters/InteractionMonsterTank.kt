@@ -67,8 +67,8 @@ class InteractionMonsterTank(
         if (velocity == null && currentState!!.name != InteractionState.STATE_EXPLODE) {
             var canMove = false
             val hero = map.getPlayer()?.getHero()
-            // shapeInteraction/shapeCollision are non-null since wave 10, so only the hero lookup
-            // stays a null test; the shapes are read straight from the property.
+            // shapeInteraction/shapeCollision are non-null, so only the hero lookup stays a null
+            // test; the shapes are read straight from the property.
             if (hero != null) {
                 val target = hero.getPosition()
                 val rectTarget: Rectangle = hero.shapeInteraction.getBounds()
@@ -118,7 +118,7 @@ class InteractionMonsterTank(
                 }
                 if (canMove) {
                     val radians = MathUtils.degreesToRadians
-                    // The float*float product of the Java is kept before widening for Math.cos.
+                    // The degrees-to-radians product stays in float before widening for Math.cos.
                     val cosAngle = Math.cos((angleWithTarget * radians).toDouble())
                     val sinAngle = Math.sin((angleWithTarget * radians).toDouble())
                     mTmpVelocity.set(
@@ -138,7 +138,7 @@ class InteractionMonsterTank(
         super.update(dt)
     }
 
-    // Not an override: Interaction declares no such method, as in the Java (no @Override there).
+    // Not an override: Interaction declares no such method, so this is a plain local helper here.
     fun hasCollisionObstacle(aEntity: CollisionObstacleComponent): Boolean =
         (aEntity.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
             (((aEntity.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0))

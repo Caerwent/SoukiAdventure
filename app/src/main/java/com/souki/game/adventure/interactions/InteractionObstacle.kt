@@ -42,7 +42,7 @@ class InteractionObstacle(
         // openZIndex : if 0, hero is always be drawn over the open obstacle
         //
         // The four flags are quoted strings in the data ("hasCollisionWhenOpen":"true"), read with
-        // parseBoolean and then tested, which is why the Java wrote `containsKey(...) && parseBoolean(...)`
+        // parseBoolean and then tested, which is why the test reads `containsKey(...) && parseBoolean(...)`
         // and why a bare `false` left in the data reads as false just the same.
         if (properties.containsKey("closedBoundsAsObstacle") &&
             java.lang.Boolean.parseBoolean(properties["closedBoundsAsObstacle"] as String)
@@ -107,7 +107,7 @@ class InteractionObstacle(
     }
 
     // is_destroyed always goes to the run's GameSession, is_open/open_state to whichever store the
-    // template's persistence names — the two lines with different receivers are the Java's.
+    // template's persistence names — hence the two lines with different receivers.
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         GameSession.getInstance()
             .put(map.mapName, id, KEY_IS_DESTROYED, SessionValue.BoolValue(mIsDestroyed))
@@ -163,8 +163,8 @@ class InteractionObstacle(
         // hypothetical contact the path checker asks about, and must not reload the map.
         if (ret && (aEntity.mType.toInt() and CollisionObstacleComponent.HERO.toInt()) != 0 &&
             !mIsOpen && mKillableWhenClosed && !aIsPrediction &&
-            // ?. on the player: a map without a hero has nobody to kill, and mHandler is non-null
-            // since wave 10, so the comparison just answers false. The Java made it an NPE.
+            // ?. on the player: a map without a hero has nobody to kill, and mHandler is non-null, so
+            // the comparison just answers false.
             aEntity.mHandler === map.getPlayer()?.getHero()
         ) {
             EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
@@ -222,8 +222,8 @@ class InteractionObstacle(
         }
     }
 
-    // The two branches of the Java were the same five lines, including the case where the component is
-    // still null (an invisible obstacle): add(null) threw there too.
+    // Both kinds of obstacle take the same component: a rendable one builds it once and reuses it, an
+    // invisible one adds nothing.
     private fun addReusableCollisionComponent() {
         if (mCollisionObstacleComponent == null && isRendable()) {
             mCollisionObstacleComponent = CollisionObstacleComponent(

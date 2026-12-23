@@ -52,9 +52,9 @@ class Styles {
 
     fun styleSkin(skin: Skin, atlas: TextureAtlas): Skin {
 
-        // .toInt() on the hex literals: Java read 0x94a9aaff as an Int (it overflows Int and wraps),
-        // Kotlin types an unadorned hex literal as a Long, and Color has no Long constructor. The cast
-        // reproduces the Java bit pattern exactly — same three colours, not a corrected palette.
+        // .toInt() on the hex literals: an unadorned hex literal like 0x94a9aaff is a Long in Kotlin
+        // (it overflows Int and wraps), and Color has no Long constructor. The cast keeps the exact
+        // bit pattern — these three colours are intentionally not corrected to a legal palette.
         skin.add("background-color-1", Color(0x94a9aaff.toInt()))
         skin.add("background-color-2", Color(0x768a9dff.toInt()))
         skin.add("background-color-3", Color(0x9f9f9Fff.toInt()))
@@ -87,10 +87,10 @@ class Styles {
 
         var tbs = TextButtonStyle(btn1up, btn1down, btn1down, fontMap.get("default-font"))
         tbs.fontColor = skin.getColor("black")
-        // Math.round(float) returns Int and Java widened it to the float field silently; Kotlin does
-        // not widen, hence the explicit toFloat() — same value, same rounding.
+        // Math.round(float) returns Int and the field is a float; Kotlin does not widen, hence the
+        // explicit toFloat() — same value, same rounding.
         tbs.pressedOffsetX = Math.round(1f * Gdx.graphics.getDensity()).toFloat()
-        // ButtonStyle.pressedOffsetY is a float, so this is the float -1f the Java wrote.
+        // ButtonStyle.pressedOffsetY is a float, hence the float literal -1f.
         tbs.pressedOffsetY = tbs.pressedOffsetX * -1f
         skin.add("default", tbs)
 

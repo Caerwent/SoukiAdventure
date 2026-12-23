@@ -41,9 +41,9 @@ open class PathMap {
             field = aVelocity
         }
 
-    // Views of the protected state above, for PathHero's copy constructor: Kotlin — unlike Java —
-    // does not let a subclass touch protected supertype members through another instance. They are
-    // `internal`, so nothing outside this module (and no Java caller) can reach them.
+    // Views of the protected state above, for PathHero's copy constructor: Kotlin does not let a
+    // subclass touch protected supertype members through another instance. They are `internal`, so
+    // nothing outside this module can reach them.
     internal val positionsForCopy: ArrayList<Vector2>
         get() = positions
     internal val velocityForCopy: Vector2
@@ -235,13 +235,10 @@ open class PathMap {
         // redeclares in its own companion.
         val CHECK_RADIUS: Float = 0.05f
 
-        // @JvmStatic is kept. It is no longer needed for reachability — the six Java callers that
-        // originally wanted a real static are Kotlin now (wave 8), and a Kotlin companion function is
-        // spelled the same from outside. It stays because it is NOT merely cosmetic for the call above:
-        // that call is explicitly qualified `PathMap.` so it resolves to this static and not to the
-        // instance method computeVelocity(…), which would otherwise inherit it and cause a
-        // static/instance clash — mirroring Java, where the instance method calls the static in the same
-        // class. Removing the annotation would risk that clash, so it is deliberately preserved.
+        // @JvmStatic is kept and is NOT merely cosmetic for the call above: that call is explicitly
+        // qualified `PathMap.` so it resolves to this companion function and not to the instance method
+        // computeVelocity(…), which would otherwise inherit it and cause a static/instance clash.
+        // Removing the annotation would risk that clash, so it is deliberately preserved.
         @JvmStatic
         fun computeVelocityForDisplacement(aVelocity: Vector2, dx: Double, dy: Double, aVelocityCte: Float) {
             val D = Math.sqrt(dx * dx + dy * dy)

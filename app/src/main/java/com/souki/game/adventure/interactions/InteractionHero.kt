@@ -22,8 +22,9 @@ import com.souki.game.adventure.persistence.Profile
 // blocks it), picks up items by walking over them, and carries the town-portal state: which map the
 // player came from, and therefore where the portal sends them back.
 //
-// getPath()/setPath() keep their Java names — GameScreen reads getPath() and five move controllers plus
-// GameMap call setPath(); a property named `path` would put a second `getPath` on the class.
+// getPath()/setPath() are functions, not a `path` property: GameScreen reads getPath() and five move
+// controllers plus GameMap call setPath(), and a property named `path` would put a second `getPath` on
+// the class.
 class InteractionHero(
     aDef: InteractionDef,
     x: Float,
@@ -33,16 +34,13 @@ class InteractionHero(
     aMap: GameMap
 ) : Interaction(aDef, x, y, aMapping, aProperties, aMap) {
 
-    // `protected float stateTime` in the Java, read and written only here (the move controllers and
-    // GameScreen never touched it). Renamed to mWalkTime in wave 9: Interaction's own stateTime became a
-    // Kotlin property in this wave, and a subclass field of the same name now hides it, which Kotlin
-    // rejects. The two clocks are genuinely different — this one counts the walk order's elapsed time —
-    // so shadowing was never intended and the subclass field is the one that had to give.
+    // mWalkTime, not stateTime: Interaction.stateTime is inherited and this class must not shadow it.
+    // The two clocks are genuinely different — this one counts the walk order's elapsed time — and it is
+    // read and written only here (the move controllers and GameScreen never touch it).
     private var mWalkTime: Float = 0f // elapsed time of the current walk order
 
-    // private: these were package-private fields in the Java, and with the subclasses now Kotlin nothing
-    // outside this class touches them — GameScreen reads the path through getPath(), GameMap and the move
-    // controllers go through setPath()/setTownPortalInfo().
+    // private: nothing outside this class touches them — GameScreen reads the path through getPath(),
+    // GameMap and the move controllers go through setPath()/setTownPortalInfo().
     private var mPortalInfo: MapTownPortalInfo? = null
 
     private var mPath: PathHero? = null
@@ -58,8 +56,8 @@ class InteractionHero(
     override fun setMovable(isMovable: Boolean) {
         super.setMovable(isMovable)
         // Stopping (a freeze, an obstacle, a frozen state) also drops the order to walk somewhere.
-        // this.isMovable and not the like-named parameter: the Java re-read the getter, i.e. what the
-        // base ended up storing, and keeps doing so if setMovable ever clamps what it writes.
+        // this.isMovable and not the like-named parameter: re-reading the property gives what the base
+        // actually stored, and keeps doing so if setMovable ever clamps what it writes.
         if (mPath != null && !this.isMovable) {
             setPath(null)
         }
@@ -79,11 +77,11 @@ class InteractionHero(
     }
 
     // Draws the hero's sprite at an arbitrary spot at half alpha — the shadow-like marker the touch
-    // controller shows where the player tapped. The alpha is restored, as the Java restored it.
+    // controller shows where the player tapped. The alpha is restored after the draw.
     fun renderShadowed(x: Float, y: Float, batch: Batch?) {
         val transform = this.getComponent(TransformComponent::class.java)
 
-        // A frameless hero draws no shadow spot (the Java's currentFrame!! / batch!! were NPEs).
+        // A frameless hero or a null batch draws no shadow spot; both are skipped.
         val frame = currentFrame ?: return
         val spriteBatch = batch ?: return
         val width = frame.regionWidth.toFloat()
@@ -178,8 +176,8 @@ class InteractionHero(
             val portalInfo = mPortalInfo
             if (portalInfo != null) {
                 // originMap is nullable on the value the panels build, but every caller that hands a
-                // portalInfo here has just written map.mapName into it; a null one asks for a map named
-                // null in the else, where the Java's originMap!!.compareTo threw.
+                // portalInfo here has just written map.mapName into it; a null one asks for a map
+                // named null in the else.
                 if (portalInfo.originMap == map.mapName) {
                     // it's a come back to the invoking map
                     mPortalInfo = null
@@ -231,8 +229,8 @@ class InteractionHero(
     fun launchTownPortalArrivalEffect(aPortalInfo: MapTownPortalInfo?) {
         mPortalInfo = aPortalInfo
 
-        // The PORTAL effect is one of the hand-built ones in EffectFactory and cannot be missing;
-        // `?: return` names that where the Java asserted it.
+        // The PORTAL effect is one of the hand-built ones in EffectFactory and cannot be missing, so
+        // the `?: return` only names that fact for the type checker.
         val portalBackEffect = EffectFactory.getEffect(Effect.Type.PORTAL) ?: return
         portalBackEffect.setPlayMode(Animation.PlayMode.REVERSED)
         launchEffect(portalBackEffect)

@@ -22,13 +22,9 @@ import java.util.Locale
  * Created by gwalarn on 27/11/16.
  */
 
-// An object, which is what the Java `final class` of statics already was. The call syntax is
-// unchanged on the Kotlin side (AssetsUtility.loadMapAsset(…) reads the same as the Java static), so
-// the ~26 Kotlin callers did not move for this conversion — only for the nullability below.
-//
-// The function names keep their Java spelling (loadMapAsset, getMapAsset, …) rather than being
-// renamed to idiomatic verbs: the names are accurate, the call syntax already reads naturally from
-// Kotlin, and a rename would churn ~26 callers for no gain.
+// A plain object of asset helpers. The function names (loadMapAsset, getMapAsset, …) stay as they
+// are: they are accurate, the call syntax reads naturally, and a rename would churn ~26 callers for
+// no gain.
 object AssetsUtility {
 
     val assetManager = AssetManager()
@@ -42,16 +38,16 @@ object AssetsUtility {
     private const val STRINGS_PATH = "strings/strings"
 
     // Not private: GenericUI reads it, and its comment points here to argue that the value can never
-    // be null. const val keeps it a real static field as the Java `public final static String` was.
+    // be null. const val keeps it a real static field.
     const val UI_SKIN_PATH = "data/skins/ui.json"
 
     private const val ITEMS_TEXTURE_ATLAS_PATH = "data/items/items.atlas"
 
-    // Built at class-init, exactly as the Java static initialiser did: the atlas is loaded the first
-    // time anything touches this object, and ItemFactory relies on it being there.
+    // Built at class-init: the atlas is loaded the first time anything touches this object, and
+    // ItemFactory relies on it being there.
     //
-    // The SCREAMING_SNAKE name is the Java's and stays — it names a texture atlas constant, which is what
-    // the convention is for.
+    // The SCREAMING_SNAKE name stays — it names a texture atlas constant, which is what the
+    // convention is for.
     val ITEMS_TEXTUREATLAS = TextureAtlas(ITEMS_TEXTURE_ATLAS_PATH)
 
     fun unloadAsset(assetFilenamePath: String?) {
@@ -93,8 +89,7 @@ object AssetsUtility {
     }
 
     // Nullable return: the getter below logs and hands back null when the path was never loaded, and
-    // GameMap tests isAssetLoaded() before asking. The Java declared TiledMap with no annotation, so
-    // Kotlin callers had a platform type and could not see this.
+    // GameMap tests isAssetLoaded() before asking.
     fun getMapAsset(mapFilenamePath: String?): TiledMap? {
         var map: TiledMap? = null
 
@@ -108,8 +103,8 @@ object AssetsUtility {
         return map
     }
 
-    // The `!!` below is inherited behaviour, not a claim about the value: PersistenceProvider.settings is
-    // a nullable Kotlin property, and the Java dereferenced the getter with no test at all.
+    // The `!!` below is a deliberate unchecked dereference: PersistenceProvider.settings is a nullable
+    // property, so this throws if settings were never loaded.
     fun loadLanguage(): Locale {
         val settings = PersistenceProvider.getInstance().settings!!
         val savedLanguage = settings.language
@@ -122,13 +117,12 @@ object AssetsUtility {
 
         val countryCode = settings.countryCode
         // The two-arg overload only when the country is there: new Locale(lang) and
-        // new Locale(lang, "") are different Locales, and the Java picked the first one.
+        // new Locale(lang, "") are different Locales.
         return if (countryCode == null) Locale(savedLanguage)
         else Locale(savedLanguage, countryCode)
     }
 
-    // private, not the Java's protected: an object cannot be subclassed, and the only caller
-    // anywhere is getString() below.
+    // Private: an object cannot be subclassed, and the only caller anywhere is getString() below.
     private fun loadStrings() {
         val locale = loadLanguage()
 

@@ -60,7 +60,7 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
 
         override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
             if (mPointer == -1) {
-                // The Java required `instanceof Container` but then used the plain Actor reference.
+                // The hit must be a Container — a bare Actor in the group is not a tile to drag.
                 val actor = mGroup.hit(x, y, true)
                 if (actor == null || actor !is Container<*>) return false
                 mActor = actor
@@ -194,10 +194,9 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
-        // GridValue replaces the raw int[][] the old gdx writer preserved by class name. The explicit
-        // NullValue is what the Java stored for an unsolved-and-unbuilt board (its Any-taking put mapped
-        // null to NullValue), and restore relies on reading it back as null to leave mPuzzleState alone —
-        // writing an *empty* grid instead would make the restore set mSize to 0 and divide by it.
+        // The explicit NullValue for an unsolved-and-unbuilt board is load-bearing: restore reads it back
+        // as null and leaves mPuzzleState alone. Writing an *empty* grid instead would make the restore
+        // set mSize to 0 and divide by it.
         val board = mPuzzleState
         aGameSession.put(
             mapName,
@@ -273,8 +272,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
                 }
                 i--
             }
-            // XOR on Ints, as the Java wrote it: the board is only accepted when the parity of the
-            // permutation matches the parity of the blank's taxicab distance.
+            // XOR on Ints: the board is only accepted when the parity of the permutation matches the
+            // parity of the blank's taxicab distance.
         } while (((nb_permutations % 2) xor (parite % 2)) != 0)
 
         for (i in 0 until mSize) {
@@ -294,8 +293,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
                 if (state[i][j] == 0) {
                     col = j
                     row = i
-                    // The break only lefts the inner loop in the Java too, so the outer one keeps
-                    // scanning and the *last* zero found wins. Reproduced literally.
+                    // The break only leaves the inner loop, so the outer one keeps scanning and the
+                    // *last* zero found wins.
                     break
                 }
             }
@@ -305,8 +304,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
         var iter = 0
         while (iter < 30) {
             var rand = Math.round(Math.random() * 3).toInt()
-            // lastMove is re-declared every iteration in the Java, so the "don't undo the last move"
-            // guard never actually worked across iterations. Reproduced, not fixed.
+            // lastMove is re-declared every iteration, so the "don't undo the last move" guard below only
+            // applies within one iteration, not across them.
             var lastMove = -1
             if (iter == 10 && tmp < mSize) {
                 rand = tmp
@@ -393,10 +392,10 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
             mGroup.addActor(mCompletedImage)
         } else {
             val state = mPuzzleState!!
-            // !! : getTextureAsset returns null when the file is missing, and the Java's first real
-            // dereference of it is right here (Image(null) only stores a null drawable). An unresolved
-            // puzzle with a missing image file threw on this line and still does — note that a *resolved*
-            // puzzle takes the other branch and never notices.
+            // !! : getTextureAsset returns null when the file is missing (Image(null) only stores a null
+            // drawable), so this is the first real dereference of it. An unresolved puzzle with a missing
+            // image file throws here — note that a *resolved* puzzle takes the other branch and never
+            // notices.
             val originalImgSplitSizeX = region!!.getWidth() / mSize
             val originalImgSplitSizeY = region.getHeight() / mSize
             val initRegions = TextureRegion.split(region, originalImgSplitSizeX, originalImgSplitSizeY)

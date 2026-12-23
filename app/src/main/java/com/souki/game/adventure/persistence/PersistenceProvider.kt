@@ -7,17 +7,14 @@ import kotlinx.serialization.json.Json
 
 // Reads and writes the two files the app keeps between runs: save.json and settings.json.
 //
-// Both used to go through com.badlogic.gdx.utils.Json. The codec here is kotlinx.serialization, with
-// two options that replace what gdx was configured to do:
-//   - ignoreUnknownKeys replaces Json.setIgnoreUnknownFields(true), so a file still loads after a
-//     field is renamed or dropped by a later release.
-//   - encodeDefaults keeps fields whose value equals their default. The old writer emitted every
-//     field, and `musicActivated = true` or `musicVolume = 100F` would otherwise vanish from a save.
+// The Json instance here is kotlinx.serialization. Two options matter for the on-disk files:
+//   - ignoreUnknownKeys: a file still loads after a field is renamed or dropped by a later release.
+//   - encodeDefaults keeps fields whose value equals their default; without it `musicActivated = true`
+//     or `musicVolume = 100F` would vanish from a save.
 //
-// The save format changed with this conversion (see Profile and GameSession), so a save.json written
-// by a previous build is not readable; that is deliberate, since the old format stored JVM class names
-// and read them back through Class.forName. The catch-and-delete path below is what absorbs it, so the
-// player starts a new game instead of crash-looping on launch.
+// The save format stores the SessionValue subclasses rather than JVM class names, so a save.json
+// written by an older build is not readable; that is deliberate. The catch-and-delete path below is
+// what absorbs it, so the player starts a new game instead of crash-looping on launch.
 class PersistenceProvider private constructor() {
 
     private val json = Json {
@@ -32,8 +29,9 @@ class PersistenceProvider private constructor() {
         loadSettings()
     }
 
-    // getSettings() on the Java side. Nullable exactly as before: AssetsUtility and SettingsScreen both
-    // test it, and it is null when local storage is unavailable.
+    // Nullable on purpose: AssetsUtility and SettingsScreen both
+    // test it, and it is null when local storage is unavailable. The @JvmName fixes the accessor name
+    // so it stays stable outside Kotlin.
     @get:JvmName("getSettings")
     val settings: Settings?
         get() = mSettings
@@ -115,9 +113,8 @@ class PersistenceProvider private constructor() {
         return loaded
     }
 
-    // The flush methods below ignore their arguments and simply persist the Profile singleton: Profile
-    // mutated itself before calling them, exactly as it did under gdx. Their parameters move from
-    // java.util.ArrayList to MutableList, per the conversion plan.
+    // The flush methods below ignore their arguments and simply persist the Profile singleton: callers
+    // mutate Profile before calling them.
     fun saveMapProfile(aMapName: String?, aMapProfile: MapProfile?) {
         save(Profile.getInstance())
     }

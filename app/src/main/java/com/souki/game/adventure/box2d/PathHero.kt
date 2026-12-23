@@ -22,7 +22,8 @@ class PathHero : PathMap {
         val HERO_VELOCITY: Float = 3f
     }
 
-    // package-private in Java, and no Java caller outside the package touches them.
+    // Module-visible rather than private: nothing outside the package needs them today, but the
+    // package-wide visibility is deliberate.
     var entity: Entity? = null
     var mOffset: Float = 0f
 
@@ -35,13 +36,13 @@ class PathHero : PathMap {
         setVelocityCte(HERO_VELOCITY)
         entity = Entity()
         entity!!.add(PathComponent(this))
-        // EntityEngine.getInstance() is nullable on the Kotlin side (the Java callers null-check it).
+        // EntityEngine.getInstance() is nullable through teardown, hence the safe call.
         EntityEngine.getInstance()?.addEntity(entity)
     }
 
     constructor(aPath: PathMap) : super("path_hero") {
-        // Kotlin cannot read the protected supertype members through *another* instance the way the
-        // Java subclass did, so the copy goes through package-private views of the very same fields.
+        // Kotlin cannot read the protected supertype members through *another* instance, so the copy
+        // goes through package-private views of the very same fields.
         positions = aPath.positionsForCopy
         mVelocity = aPath.velocityForCopy
         currentPointIndex = aPath.currentPointIndexForCopy

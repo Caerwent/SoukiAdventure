@@ -9,9 +9,8 @@ import com.souki.game.adventure.box2d.Shape
 
 class CollisionObstacleComponent : Component {
 
-    // Non-null since wave 10: the only constructor takes these, every call site hands over a shape it
-    // just built and itself as the handler, and the no-arg constructor that left them unset — which no
-    // code ever called — is gone. The systems that used to mShape!!/mHandler!! read them plainly now.
+    // Non-null: the only constructor takes these, and every call site hands over a shape it just built
+    // and itself as the handler. The systems read them plainly, with no null assertions.
     var mShape: Shape<*>
 
     var mHandler: ICollisionObstacleHandler

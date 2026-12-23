@@ -10,9 +10,8 @@ import com.souki.game.adventure.interactions.IInteraction
 
 class CollisionInteractionComponent : Component {
 
-    // Non-null since wave 10, like CollisionObstacleComponent: the three-arg constructor is the only
-    // way to build one, Interaction.kt hands over a shape it owns and itself twice, and the no-arg
-    // constructor nothing called is gone.
+    // Non-null, like CollisionObstacleComponent: the three-arg constructor is the only way to build
+    // one, and Interaction.kt hands over a shape it owns and itself twice.
     var mShape: Shape<*>
 
     var mHandler: ICollisionInteractionHandler

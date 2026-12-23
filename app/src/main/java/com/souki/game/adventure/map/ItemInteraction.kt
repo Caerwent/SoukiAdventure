@@ -23,9 +23,9 @@ import com.souki.game.adventure.items.ItemFactory
 //
 // getX/getY/getInteractionType stay functions because they implement IItemInteraction, and a Kotlin
 // property cannot override an interface function. id/shape/item stay properties: their generated
-// getId()/getShape()/getItem() are exactly what the callers used through the Java accessors —
-// InteractionHero reads .item — and nothing reads a field from outside. Wave 10 turned the
-// IMapRendable overrides (isRended, shapeRendering, zIndex) into properties with the interface.
+// getId()/getShape()/getItem() are exactly what the callers call —
+// InteractionHero reads .item — and nothing reads a field from outside. The
+// IMapRendable overrides (isRended, shapeRendering, zIndex) are properties with the interface.
 class ItemInteraction(
     aX: Float,
     aY: Float,
@@ -40,19 +40,20 @@ class ItemInteraction(
     private var mItem: Item
     private var mShape: RectangleShape
 
-    // Never added to, as in the Java original: getCollisionObstacle() hands out an empty array and
-    // CollisionObstacleSystem appends to whatever it gets. Translated as-is.
+    // Never added to: getCollisionObstacle() hands out an empty array and
+    // CollisionObstacleSystem appends to whatever it gets. TODO: revisit — confirm this item really is
+    // meant to have no obstacle collision rather than this being unfinished wiring.
     private val mCollisions: Array<CollisionObstacleComponent> = Array()
 
     init {
         mItem = ItemFactory.getInventoryItem(Item.ItemTypeID.valueOf(id))
-        // addEntity stays silent where the Java's !! crashed: an engine that is not up yet means no
+        // addEntity stays silent: an engine that is not up yet means no
         // item on the map, which is the same dead end the item was already in (the engine is created
-        // before the map, see the ruling on EngineEntity in wave 6). removeEntity below stays loud.
+        // before the map). removeEntity below stays loud.
         EntityEngine.getInstance()?.addEntity(this)
         mShape = RectangleShape()
-        // requireNotNull rather than a guard: an id whose region is missing from the items atlas was
-        // an NPE at this exact line in the Java, and an init block cannot early-return anyway.
+        // requireNotNull rather than a guard: an id whose region is missing from the items atlas is a
+        // programming error that must name itself, and an init block cannot early-return anyway.
         val itemRegion = requireNotNull(mItem.textureRegion) { "item without texture region: $id" }
         mShape.setShape(
             Rectangle(
@@ -75,7 +76,7 @@ class ItemInteraction(
         get() = mShape
 
     override fun render(batch: Batch?) {
-        // An item whose region vanished has nothing to draw (the Java's textureRegion!! was the NPE).
+        // An item whose region vanished has nothing to draw.
         val itemRegion = mItem.textureRegion ?: return
         val width = itemRegion.regionWidth.toFloat()
         val height = itemRegion.regionHeight.toFloat()
@@ -83,7 +84,7 @@ class ItemInteraction(
         batch?.draw(
             itemRegion,
             getX(), getY(),
-            0f, 0f, // Allow for Offset — always zero, as in the original
+            0f, 0f, // Offset slots, always zero here
             width, height,
             MyGame.SCALE_FACTOR, MyGame.SCALE_FACTOR,
             0f

@@ -12,12 +12,11 @@ import kotlinx.serialization.builtins.ListSerializer
 // Holds the interaction mappings of the map currently loaded; GameMap calls loadMappingFile() once per
 // map and then getInterationMapping() (the typo is the published name) per Tiled object.
 //
-// The Java version read the file as ArrayList.class and pulled each entry out through
-// Json.readValue(InteractionMapping.class, v). The file is a bare array, so kotlinx spells that same
-// shape out as a ListSerializer over the element type — see DialogsManager for the same substitution.
+// The mapping file is a bare JSON array, so kotlinx spells it as a ListSerializer over the element
+// type — see DialogsManager for the same shape.
 //
-// Note that mMappingList is never cleared between maps, exactly as before: a mapping id from a previous
-// map stays reachable. Translated as-is rather than "fixed".
+// Note that mMappingList is never cleared between maps: a mapping id from a previous map stays
+// reachable.
 class InteractionMappingManager {
 
     private val mMappingList: HashMap<String?, InteractionMapping> = HashMap()

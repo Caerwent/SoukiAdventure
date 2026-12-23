@@ -109,8 +109,8 @@ class InteractionMonsterFireballGenerator(
         mapping.id = id + "_" + mNbFireballLaunched
         mapping.template = "monster_fireball.json"
         val properties = HashMap<String, Any?>()
-        // The values keep the exact shapes the Java put in the raw HashMap — speedFactor and autoStart as
-        // Strings (the fireball reads them with valueOf), hasLight as a Boolean and lightRadius as a
+        // The value types are dictated by their readers, not by taste: speedFactor and autoStart must
+        // be Strings (the fireball parses them with valueOf), hasLight a Boolean and lightRadius a
         // Float (Interaction's constructor casts those two).
         properties["speedFactor"] = "" + mSpeedFactor
         properties["orientation"] = mOrientation.name

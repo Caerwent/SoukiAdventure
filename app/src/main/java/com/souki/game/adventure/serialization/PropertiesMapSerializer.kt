@@ -18,13 +18,13 @@ import kotlinx.serialization.json.JsonPrimitive
 // The casts in the code are not consistent with each other, and that is the whole reason this
 // serializer exists. Depending on the file, the same kind of key arrives as a different runtime type:
 //
-//   ((Float) mProperties.get("ZIndex")).intValue()          -- Interaction.java
-//   (Boolean) mProperties.get("hasLight")                   -- Interaction.java
-//   Boolean.valueOf((String) mProperties.get("looping"))    -- InteractionFollowPath.java
-//   Float.valueOf((String) mProperties.get("speedFactor"))  -- InteractionWalker.java
+//   ((Float) mProperties.get("ZIndex")).intValue()          -- Interaction
+//   (Boolean) mProperties.get("hasLight")                   -- Interaction
+//   Boolean.valueOf((String) mProperties.get("looping"))    -- InteractionFollowPath
+//   Float.valueOf((String) mProperties.get("speedFactor"))  -- InteractionWalker
 //
-// So values must keep arriving with exactly the runtime type gdx gave them, or a cast that works today
-// starts throwing. gdx's Json.readValue, for a raw Map, produces:
+// So values must keep arriving with exactly the runtime type the reads above expect, or a cast that
+// works today starts throwing. The mapping this serializer produces, value for value:
 //
 //   JSON string  -> String
 //   JSON number  -> Float     (gdx parses every number as a float, never an int or a double)

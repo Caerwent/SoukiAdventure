@@ -37,8 +37,8 @@ class InteractionChallenge(
     // protected, not public: every reader is inside this class now that the 22 subclasses of
     // Interaction are Kotlin. The ChallengeUI instances the challenges hold are their own fields.
     // lateinit: initialize() below is the only writer, and the init block of this class calls it before
-    // anything can read the panel (wave 9's rule keeps lateinit off members an interface exposes — this
-    // one is protected and read only here).
+    // anything can read the panel; the field is protected and read only here, so it is not exposed to
+    // interface callers before initialisation.
     protected lateinit var mChallengeUI: ChallengeUI
 
     // Same: the template's "type" is read once, in initialize, and getChallengeType() is the only reader.
@@ -61,9 +61,9 @@ class InteractionChallenge(
     override fun initialize(x: Float, y: Float, aMapping: InteractionMapping) {
         super.initialize(x, y, aMapping)
         // The one door from the data file to a panel: a challenge template with no "type" key, or one
-        // naming no ChallengeType, threw in valueOf in the Java and throws here — requireNotNull only
-        // says which of the two. createPanel() has no fallback either (task 10), so a kind that is not
-        // wired is a compile error rather than a null panel.
+        // naming no ChallengeType, fails here — requireNotNull catches the first case, valueOf the
+        // second. createPanel() has no fallback either, so a kind that is not wired is a compile error
+        // rather than a null panel.
         val challengeType = requireNotNull(properties["type"] as String?) {
             "challenge ${aMapping.id} has no type"
         }
@@ -106,9 +106,9 @@ class InteractionChallenge(
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
         var session = aGameSession
         // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
-        // must not crash on it. The Java wrote whatever it had.
+        // must not crash on it; the session simply records no state for it.
         session.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
-        // The panel is there from initialize() on, so the Java's null test on the field is gone.
+        // The panel is there from initialize() on, so it needs no null test.
         session = mChallengeUI.saveInPersistence(session)
         return session
     }

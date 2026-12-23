@@ -17,7 +17,7 @@ import com.souki.game.adventure.screens.GenericUI
 /**
  * Created by vincent on 04/04/2017.
  *
- * Wave 10 (task 10): the panel hierarchy is sealed and its factory is a `when`.
+ * The panel hierarchy is sealed and its factory is a `when`.
  *
  * Sealed class rather than a separate `sealed interface ChallengeKind`: the seven panels already share
  * this scene2d Window base and its protected plumbing (mContent, the persistence hooks, the drag
@@ -34,12 +34,10 @@ import com.souki.game.adventure.screens.GenericUI
  */
 sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidbackground") {
 
-    // The kinds the challenge templates name. createPanel() is the only place a kind becomes a panel:
-    // the Java kept a Class<out ChallengeUI> on each entry and called
-    // Class.getDeclaredConstructor().newInstance() — reflection that no longer has anything to do here.
-    // The old factory caught a constructor's own exception and returned null, which InteractionChallenge
-    // dereferenced on the next line: the same failure, one frame later and with the cause printed
-    // instead of the NPE. Letting the constructor throw says what actually broke.
+    // The kinds the challenge templates name. createPanel() is the only place a kind becomes a panel, and
+    // it is a plain `when`: no reflection, so nothing here needs a no-arg constructor lookup.
+    // A constructor that throws is not caught: createPanel lets it propagate so the failure names the
+    // panel class and shows the cause instead of a null the caller would dereference.
     enum class ChallengeType {
         TEST,
         MACHINE,
@@ -88,8 +86,8 @@ sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidb
         row()
         add(mContent).top().left().fill().expand()
         // Called from the constructor, so every override runs before the subclass' own field
-        // initialisers — the same ordering trap the wave 6c note records for Interaction.initialize.
-        // An override of createView must therefore only assign its own fields, never read one.
+        // initialisers. An override of createView must therefore only assign its own fields, never read
+        // one.
         createView()
     }
 
@@ -105,7 +103,7 @@ sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidb
     }
 
     // No caller anywhere — InteractionChallenge goes through the GameSession-taking overload below.
-    // Not part of the dead-field pass: it is a public method on the Java surface, so it stays.
+    // Kept anyway: it is public API on the panel surface, so removing it would break any external use.
     @Suppress("unused")
     fun restoreFromPersistence() {
         mInteractionChallenge?.restoreFromPersistence()

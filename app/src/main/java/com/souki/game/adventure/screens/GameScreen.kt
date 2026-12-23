@@ -44,14 +44,15 @@ import com.souki.game.adventure.quests.QuestManager
 class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
     companion object {
-        // Public, as the Java's `public final static String TAG` was.
+        // Public because it is the log tag other classes may reference; nothing in this file uses it.
         @Suppress("unused")
         const val TAG = "GameScreen"
 
         private const val IRIS_DURATION = 1f
 
-        // Left over from the fixed-step physics loop the Java no longer runs: accumulator and
-        // physicsDeltaTime below are the other two remnants. Kept for the same reason the Java kept them.
+        // Box2D step parameters, unused since the physics step moved out of this screen. Kept so the
+        // values that were tuned for this world are not lost; accumulator and physicsDeltaTime below
+        // are the other two remnants.
         @Suppress("unused")
         private const val VELOCITY_ITERATIONS = 6
 
@@ -59,8 +60,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         private const val POSITION_ITERATIONS = 2
     }
 
-    // The Java nested class held three public fields and nothing else, and only ever lived in
-    // mLoadMapInfo; a private data holder is the same thing with the same lifetime.
+    // A private data holder with exactly the three fields the map-load request needs, and a lifetime
+    // tied to mLoadMapInfo.
     private class LoadMapInfo {
         var mTargetMapId: String? = null
         var mFromMapId: String? = null
@@ -90,11 +91,11 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
     // The iris is a disc of triangles around the screen centre; the outer bound is its closed radius and
     // must be at least the distance from that centre to a corner, or the four corners stay uncovered at
-    // the moment of the swap. The Java hardcoded 500, which suffices for the 800x480 world it assumed
-    // (corner distance 426) — but uiCamera is an ExtendViewport, so a screen wider than 5:3 extends the
-    // world and pushes the corners further out: 2340x1080 gives a 1040x480 world whose corner sits at 573.
-    // Hardcoding 500 there leaves exactly the four corners showing. Computed from the live camera by
-    // drawIris instead — see irisOuterBound(), which is also why this is not a compile-time constant.
+    // the moment of the swap. A hardcoded 500 suffices for an 800x480 world (corner distance 426), but
+    // uiCamera is an ExtendViewport, so a screen wider than 5:3 extends the world and pushes the corners
+    // further out: 2340x1080 gives a 1040x480 world whose corner sits at 573. A fixed 500 there leaves
+    // exactly the four corners showing. Computed from the live camera by drawIris instead — see
+    // irisOuterBound(), which is also why this is not a compile-time constant.
     private val IRIS_INNERBOUND = 1f
 
     private val mPathSpotRenderer: ShapeRenderer
@@ -112,8 +113,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         val h = Gdx.graphics.getHeight()
 
         camera = OrthographicCamera()
-        // Two integer divisions, exactly as the Java wrote them (15 / (h / 480), both operands int), and
-        // just as unused: setToOrtho below takes the literal 10f. Kept to keep the expression reviewable.
+        // Two integer divisions (15 / (h / TARGET_HEIGHT), both operands int), and just as unused:
+        // setToOrtho below takes the literal 10f. Kept so the expression stays reviewable.
         @Suppress("UNUSED_VARIABLE")
         val worldViewPortHeight = (15 / (h / Settings.TARGET_HEIGHT)).toFloat()
         camera.setToOrtho(false, (w / h) * 10f, 10f)
@@ -128,8 +129,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         pathRenderer.setAutoShapeType(true)
         pathRenderer.setProjectionMatrix(camera.combined)
         mPathSpotRenderer = ShapeRenderer()
-        // 0x80ff00ff is a 32-bit hex literal: Java read it as an Int, Kotlin types it as a Long, so the
-        // explicit toInt keeps the same rgba8888 constructor the Java called.
+        // 0x80ff00ff is a 32-bit hex literal that Kotlin types as a Long, so the explicit toInt is what
+        // reaches the Int rgba8888 constructor.
         mPathSpotRenderer.setColor(Color(0x80ff00ff.toInt()))
         mPathSpotRenderer.setAutoShapeType(true)
         mPathSpotRenderer.setProjectionMatrix(camera.combined)
@@ -138,9 +139,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         currentTime = TimeUtils.millis() / 1000.0
 
         // QuestManager's init block is what loads data/quests/quests.json and registers the item/quest/
-        // player listeners; the Java touched the singleton here (`QuestManager.getInstance();`) for
-        // exactly that, so the touch stays — the suppress is only the compiler reading it as an
-        // expression whose value is dropped.
+        // player listeners, so the screen touches the singleton here to force that; the suppress is only
+        // the compiler reading it as an expression whose value is dropped.
         @Suppress("UNUSED_EXPRESSION")
         QuestManager
 
@@ -171,7 +171,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     }
 
     // Nullable: the four move controllers pass null between taps, and MapAndSpritesRenderer2 — the only
-    // Kotlin reader — already tests the result. The Java had no annotation, so it lied either way.
+    // reader — already tests the result.
     fun getSpotShape(): Shape<*>? = mSpot
 
     private fun releaseMap() {
@@ -213,8 +213,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         EntityEngine.getInstance()!!.addSystem(CollisionObstacleSystem())
         EntityEngine.getInstance()!!.addSystem(InteractionSystem())
         EntityEngine.getInstance()!!.addSystem(CollisionInteractionSystem())
-        // The freshly built map goes through a local: GameMap (hence setMap/onMapLoaded/playMusic)
-        // is non-null since wave 10, and the mLoadMapInfo guard above already returned without one.
+        // The freshly built map goes through a local: setMap/onMapLoaded/playMusic all take a non-null
+        // GameMap, and the mLoadMapInfo guard above already returned without one.
         val gameMap = GameMap(targetMapId, info.mFromMapId, camera, info.mTownPortalInfo)
         map = gameMap
         bobController.setMap(gameMap)
@@ -251,8 +251,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         }
     }
 
-    // Ashley's removeSystem wants the instance; the Java fetched each one with getSystem(X.class) inside
-    // the call. Same lookup, same order of evaluation, one fewer line of repetition.
+    // Ashley's removeSystem wants the instance, so each call looks it up with getSystem(X.class) first;
+    // the helper keeps that lookup and the removal in one place, in the same order.
     private fun removeSystem(engine: com.badlogic.ashley.core.Engine, systemType: Class<out EntitySystem>) {
         engine.removeSystem(engine.getSystem(systemType))
     }
@@ -274,8 +274,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         currentMap?.render()
         if (!mIsUnloading) {
             pathRenderer.setProjectionMatrix(camera.combined)
-            // The Java called map.getPlayer().getHero() with no guards here; a frame rendered between
-            // the map being built and the player being added threw, and still does.
+            // Unguarded on purpose: a frame rendered between the map being built and the player being
+            // added has nothing to draw a path for, and throwing here surfaces that ordering bug.
             val hero = currentMap!!.getPlayer()!!.getHero()
             val heroPath = hero.getPath()
             val bobPath = bobController.getPath()
@@ -322,9 +322,6 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         }
     }
 
-    // The Java computed a letterbox crop and an orientation from the window size, stored both in the
-    // public viewport/orientation fields, and read them from nothing. With those fields gone, the whole
-    // computation is dead — and every arithmetic operation in it was a pure local expression feeding only
     // Half-diagonal of the world uiCamera actually shows: the radius the iris needs to hide the corners.
     // Read from the camera rather than from Settings.TARGET_*, because ExtendViewport reports the extended
     // world size, which is the only size that matters for covering the screen.
@@ -362,8 +359,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
     override fun touchUp(x: Int, y: Int, pointer: Int, button: Int): Boolean = false
 
-    // The Java's switch matched ESCAPE / BACK / MENU and did nothing but a commented-out screen change,
-    // then fell through to `return true`. Same here, with the dead switch dropped.
+    // No key is handled: ESCAPE / BACK / MENU are deliberately ignored and the screen swallows them.
     override fun keyDown(keyCode: Int): Boolean = true
 
     override fun keyTyped(arg0: Char): Boolean = false
@@ -470,7 +466,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         val blackColor = Color.BLACK
         for (v in 0 until mIrisTriX.size) {
             // Each entry is a one-element array holding a Vector3 whose x/y/z are the three vertices of
-            // one slice — the shape the Java built and, unavoidably, the shape this reads.
+            // one slice — the shape createIrisWipe builds, so the reader has to match it.
             val triX = mIrisTriX.get(v).get(0)
             val triY = mIrisTriY.get(v).get(0)
             mIrisRenderer.triangle(

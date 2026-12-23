@@ -32,8 +32,9 @@ class InteractionSystem : EntitySystem() {
         for (i in 0 until theEntities.size()) {
             val entity = theEntities.get(i)
             val it = pm.get(entity)!!
-            // InteractionComponent.interaction is nullable on the Kotlin side, but it is the only
-            // reference the Java code dereferenced, so its null dereference must stay observable.
+            // InteractionComponent.interaction is nullable, and the `!!` is deliberate: a component
+            // registered in this family is expected to carry one, so a missing interaction is a bug
+            // meant to surface here rather than be skipped.
             it.interaction!!.update(deltaTime)
 
         }

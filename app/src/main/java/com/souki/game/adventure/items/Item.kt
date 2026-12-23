@@ -9,23 +9,22 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 // Not @Serializable, and no JSON key to honour: nothing reads this class from a file. ItemFactory
 // builds it in code from an ItemTypeID (chest contents and recipes are read as Chest/ItemCombinaison,
 // which hold item *names*), and Profile persists the inventory as a list of names. So the properties
-// are named the Kotlin way, and the old getItemTypeID()/getTextureRegion() accessors become the
-// generated ones — which is why ~25 Kotlin call sites lost their parentheses in this commit.
+// carry plain Kotlin names and the generated itemTypeID()/textureRegion()-style accessors come from
+// them.
 class Item {
 
-    // Nullable, like the Java fields: the no-arg and the ItemTypeID constructors both leave
-    // itemShortDescription (and the texture region) null, and ItemFactory fills them in afterwards.
+    // Nullable: the no-arg and the ItemTypeID constructors both leave itemShortDescription (and the
+    // texture region) null, and ItemFactory fills them in afterwards.
     var itemTypeID: ItemTypeID? = null
 
     var itemShortDescription: String? = null
 
-    // Renamed from mTextureRegion. The Java field was private, so no caller ever reached it as a
-    // field; getTextureRegion()/setTextureRegion() were the only door, and the property regenerates both.
+    // A property rather than a hand-written pair of accessors: the region was always reached through
+    // getTextureRegion()/setTextureRegion(), and the property regenerates both names.
     var textureRegion: TextureRegion? = null
 
-    // The four telescoping Java constructors, kept as four. Only the ItemTypeID one has a caller
-    // (ItemFactory.getInventoryItem), and Item(Item) plus Item() were already unused in the Java; they
-    // stay so the class keeps the shape the rest of the game was written against.
+    // Four constructors. Only the ItemTypeID one has a caller (ItemFactory.getInventoryItem); the
+    // others are unused but kept so the class keeps the shape the rest of the game was written against.
     constructor()
 
     constructor(textureRegion: TextureRegion?, itemTypeID: ItemTypeID?) {
@@ -37,15 +36,15 @@ class Item {
         this.itemTypeID = itemTypeID
     }
 
-    // Note what this copy does NOT carry: the texture region. The Java copied the id and the
-    // description only, so a copied Item has a null region and would draw nothing. Reproduced.
+    // Note what this copy does NOT carry: the texture region. Only the id and the description are
+    // copied, so a copied Item has a null region and would draw nothing.
     constructor(inventoryItem: Item) {
         itemTypeID = inventoryItem.itemTypeID
         itemShortDescription = inventoryItem.itemShortDescription
     }
 
-    // Kotlin's == on an enum is the same reference test the Java wrote, and it is null-safe on both
-    // sides where the Java threw on a null candidate.
+    // Kotlin's == on an enum is a reference test, and it is null-safe on both sides — itemTypeID is
+    // nullable, so a null id compares equal only to another null rather than throwing.
     fun isSameItemType(candidateInventoryItem: Item): Boolean = itemTypeID == candidateInventoryItem.itemTypeID
 
     enum class ItemTypeID {

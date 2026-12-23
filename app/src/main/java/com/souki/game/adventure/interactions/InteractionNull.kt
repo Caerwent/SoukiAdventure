@@ -10,8 +10,8 @@ import com.souki.game.adventure.map.GameMap
 // other (so its template still loads and its state machine still exists) and then throws away every
 // component that would make the collision and render systems react to it.
 //
-// `Type.NULL` is qualified because Kotlin, unlike Java, does not inherit the nested classifiers of the
-// interface IInteraction that Interaction implements.
+// `Type.NULL` is qualified because Kotlin does not inherit the nested classifiers of the interface
+// IInteraction that Interaction implements.
 class InteractionNull(
     aDef: InteractionDef,
     x: Float,

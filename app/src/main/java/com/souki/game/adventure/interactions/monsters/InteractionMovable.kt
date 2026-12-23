@@ -78,15 +78,15 @@ class InteractionMovable(
     // One straight hop toward the hero, mDistance long, only if no obstacle crosses the segment. The hop
     // is then walked as a two-point path so the normal path-following code does the moving.
     protected fun computeMovement() {
-        // The VelocityComponent is fetched as the Java did and then never read — the movement is driven
-        // by the path built below, not by the velocity written here.
+        // The VelocityComponent is fetched and then never read — the movement is driven by the path
+        // built below, not by the velocity.
         this.getComponent(VelocityComponent::class.java)
 
         var canMove: Boolean
         mPath = null
 
         val hero = map.getPlayer()?.getHero()
-        // shapeInteraction is non-null since wave 10, so only the hero lookup stays a null test.
+        // shapeInteraction is non-null, so only the hero lookup stays a null test.
         if (hero != null) {
             val rectTarget: Rectangle = hero.shapeInteraction.getBounds()
             val bounds: Rectangle = shapeInteraction.getBounds()
@@ -114,8 +114,8 @@ class InteractionMovable(
             if (entities.isNotEmpty()) {
                 val myShapeCollision = shapeCollision
                 for (i in entities.indices) {
-                    // The family query above only returns entities that have the component, so the
-                    // Java's unguarded dereference cannot miss; `?: continue` says that as a skip.
+                    // The family query above only returns entities that have the component, so this
+                    // cannot miss; `?: continue` just satisfies the nullable getter.
                     val collision = entities[i].getComponent(CollisionObstacleComponent::class.java) ?: continue
                     val collisionShape = collision.mShape
                     // This very crate says nothing about the path.

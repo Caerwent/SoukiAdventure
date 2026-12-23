@@ -7,8 +7,8 @@ import com.badlogic.gdx.utils.Array
  */
 
 interface ICollisionObstacleHandler {
-    // Parameters stay non-null (CollisionObstacleSystem always passes a component it already
-    // null-checked) and aIsPrediction is a plain Boolean, exactly as in Java.
+    // Parameters stay non-null: CollisionObstacleSystem always passes a component it has already
+    // null-checked, and aIsPrediction is a plain Boolean.
     fun onCollisionObstacleStart(aEntity: CollisionObstacleComponent, aIsPrediction: Boolean): Boolean
 
     fun onCollisionObstacleStop(aEntity: CollisionObstacleComponent): Boolean

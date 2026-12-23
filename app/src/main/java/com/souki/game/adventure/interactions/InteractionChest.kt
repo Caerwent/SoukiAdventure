@@ -19,8 +19,8 @@ import com.souki.game.adventure.persistence.SessionValue
 // a key that is either consumed (requiredItem) or merely needed in the inventory
 // (persistentRequiredItem). Its contents come from data/items/chest.json under "<map>_<objectId>".
 //
-// mChest is assigned in the constructor *after* initialize(), exactly as the Java did: initialize
-// restores persistence, which never touches the contents, so the order only matters for readability.
+// mChest is assigned in the constructor *after* initialize(): initialize restores persistence, which
+// never touches the contents, so the order only matters for readability.
 class InteractionChest(
     aDef: InteractionDef,
     x: Float,
@@ -77,9 +77,8 @@ class InteractionChest(
             shapeCollision.setX(0f)
             val radius = /*isClickable ? 1F :*/ 0.5f
             shapeCollision.setRadius(radius)
-            // The Java assigned the mShapeCollision field here on top of returning the shape; the base
-            // init already stores the return value in the property, so the assignment is gone and the
-            // local — non-null, unlike the property — is returned directly.
+            // The shape is built in the local and returned directly; the base init stores the return
+            // value in the property, so there is no field to assign here.
             return shapeCollision
         }
     }
@@ -109,7 +108,7 @@ class InteractionChest(
         val needItem = !requiredItem.isNullOrEmpty()
         val needPersistentItem = !persistentRequiredItem.isNullOrEmpty()
         // No player means no key in any inventory, which the branches below already handle by showing
-        // the "you need the key" dialog; the Java's getPlayer()!! was an NPE for that moment.
+        // the "you need the key" dialog.
         val player = map.getPlayer()
         var item: Item? = null
         if (needItem) {
@@ -140,8 +139,8 @@ class InteractionChest(
         mIsOpen = true
         setState("OPEN")
 
-        // mChest!!.items!! : a chest id matching no entry of chest.json left the Java with a null chest
-        // and its for-loop over getItems() threw the NPE at this same point. Kept loud.
+        // The !! are deliberate: a chest id matching no entry of chest.json yields a null chest here,
+        // and failing loudly keeps that data error visible.
         for (itemId in mChest!!.items!!) {
             val foundItem = ItemFactory
                 .getInventoryItem(Item.ItemTypeID.valueOf(itemId))
@@ -155,12 +154,11 @@ class InteractionChest(
         }
     }
 
-    // The two branches of the Java were the same block with a different item id, so they are one
-    // function now: "you need <item> here". The key's short description is appended to the first
-    // phrase of the needKey dialog, in place, on the cloned dialog.
+    // One function serves both key kinds — "you need <item> here". The key's short description is
+    // appended to the first phrase of the needKey dialog, in place, on the cloned dialog.
     private fun showMissingKeyDialog(requiredItemId: String) {
         // The needKey dialog, its single step and its single phrase all live in data/dialogs.json;
-        // each `?: return` stands where the Java dereferenced that static shape blind.
+        // a missing one of these is a data error, so each `?: return` skips the dialog instead.
         val baseDialog = DialogsManager.getDialog("needKey") ?: return
         val needDialog = baseDialog.clone()
         val step = needDialog.dialogs?.getOrNull(0) ?: return

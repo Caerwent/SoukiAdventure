@@ -57,16 +57,16 @@ class HelpPanel : Table() {
 
         mInventoryTable.clear()
         mSlots.clear()
-        // Profile.foundScrolls is a non-null ArrayList on the Kotlin side, so the Java's null test could
-        // never fire and is dropped.
+        // Profile.foundScrolls is a non-null ArrayList, so there is no missing-list case to test for
+        // here.
         val foundScrolls = Profile.getInstance().foundScrolls
 
         val genericStart = AssetsUtility.getString("item_scroll_generic_start")
 
         for (i in foundScrolls.indices) {
             if (mSlots.get(foundScrolls[i]) == null) {
-                // A fresh val per scroll rather than the loop variable the Java reused: a listener
-                // closing over a var would see the next iteration's slot.
+                // A fresh val per scroll rather than one shared loop variable: a listener closing over
+                // a var would see the next iteration's slot.
                 val inventorySlot = InventorySlot()
                 val scroll = ItemFactory
                     .getInventoryItem(Item.ItemTypeID.valueOf(foundScrolls[i]))
@@ -79,15 +79,15 @@ class HelpPanel : Table() {
                         val listenerActor = event?.getListenerActor()
                         if (listenerActor is InventorySlot) {
                             val newSelectedItem = listenerActor
-                            // Identity comparisons (=== / !==): the Java compared actor references, and
-                            // the panels are picked by "is this the very slot I already hold".
+                            // Identity comparisons (=== / !==): the panels are picked by "is this the
+                            // very slot I already hold", not by equal contents.
                             if (mSelectedItem !== newSelectedItem) {
                                 mSelectedItem?.setSelected(false)
                                 mSelectedItem = newSelectedItem
                                 newSelectedItem.setSelected(true)
                                 // A scroll slot with no item on top, no description, or a missing
-                                // "item_scroll_generic_start" key has no page to read: those three were
-                                // NPEs in the Java, here the details line is simply left alone.
+                                // "item_scroll_generic_start" key has no page to read: the details line
+                                // is simply left alone.
                                 val description = newSelectedItem.getItemOnTop()?.itemShortDescription
                                 val genericPrefix = genericStart
                                 if (description != null && genericPrefix != null) {

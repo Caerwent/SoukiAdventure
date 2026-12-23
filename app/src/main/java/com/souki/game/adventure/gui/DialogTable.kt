@@ -61,10 +61,8 @@ class DialogTable(aWidth: Int, aHeight: Int) : Table(), IDialogListener {
     private fun displayNextDialog() {
         val dialog = mDialog ?: return
 
-        // getDialogs() is an ArrayList now that GameDialog is Kotlin, so size is a property rather than
-        // the public field of com.badlogic.gdx.utils.Array. A dialog with no steps (the Java's NPE here)
-        // reads as an exhausted one and falls through to the close branch below rather than hanging on
-        // screen.
+        // A dialog with no steps reads as an exhausted one and falls through to the close branch
+        // below rather than hanging on screen.
         val steps = dialog.dialogs ?: ArrayList()
         if (mCurrentDialogIdx < steps.size) {
             val dialogStep = steps[mCurrentDialogIdx]
@@ -72,8 +70,8 @@ class DialogTable(aWidth: Int, aHeight: Int) : Table(), IDialogListener {
             val speaker = dialogStep.speaker
             mSpeaker = if (speaker != null && speaker.isNotEmpty()) speaker else null
 
-            // A step with no phrases (the Java's NPE) reads as a used-up one and the else branch below
-            // moves on to the next step.
+            // A step with no phrases reads as a used-up one and the else branch below moves on to
+            // the next step.
             val phrases = dialogStep.phrases ?: ArrayList()
             if (mCurrentDialogPhraseIdx < phrases.size) {
                 mLabel.setText(phrases[mCurrentDialogPhraseIdx])

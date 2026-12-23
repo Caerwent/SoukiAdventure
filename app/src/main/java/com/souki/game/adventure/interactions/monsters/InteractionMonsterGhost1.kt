@@ -34,8 +34,8 @@ class InteractionMonsterGhost1(
         aEntity.mInteraction is InteractionHero
 
     override fun onStartCollisionInteraction(aEntity: CollisionInteractionComponent) {
-        // The Java guarded on the handler being set; the component's handler is non-null since wave 10,
-        // so the guard went and the map reload it wrapped runs directly.
+        // The component's handler is non-null, so there is no "handler set" guard to make: the map
+        // reload runs directly on every hero contact.
         EventDispatcher.onMapReloadRequested(map.mapName, map.getFromMapId())
     }
 

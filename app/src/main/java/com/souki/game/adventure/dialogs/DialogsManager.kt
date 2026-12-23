@@ -34,11 +34,10 @@ object DialogsManager {
                     step.speaker = AssetsUtility.getString(step.speaker)
                     step.phrases?.let { phrases ->
                         for (index in phrases.indices) {
-                            // !! : the Java wrote the possibly-null return of getString straight into a
-                            // String[], which is legal there and poisoned the dialog for later (the
-                            // Label would throw). Kotlin knows phrases holds non-null Strings, so the
-                            // same case now fails here instead — same data, louder, one step earlier.
-                            // No dialog file has an empty phrase, so neither path is reachable in practice.
+                            // !! : Kotlin knows phrases holds non-null Strings, so a missing key fails
+                            // here rather than poisoning the dialog for later (the Label would throw on
+                            // a null text). No dialog file has an empty phrase, so this is unreachable
+                            // in practice.
                             phrases[index] = AssetsUtility.getString(phrases[index])!!
                         }
                     }

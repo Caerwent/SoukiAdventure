@@ -11,26 +11,21 @@ import kotlinx.serialization.Transient
 
 // A quest, read from data/quests/quest_*.json by QuestManager.
 //
-// The Java class kept these protected behind getters and gdx filled the fields by name, so the getters
-// were the only way in. The Kotlin properties take the JSON names — title, desc, id, tasks… — which makes
-// the compiler generate getTitle()/getTasks()/getItemsReward()… for the callers that were Java when this
-// was converted (MainMenuScreen, MainHUD — Kotlin since wave 7 — Interaction, GameMap) while Profile.kt
-// keeps reading `aQuest.tasks` as a property. No getter
-// is written by hand for a field that carries its JSON name: gdx resolved a JSON key against the field
-// name, so a field named mTitle next to a getTitle() loaded null without any error. See Chest.
+// The properties carry the JSON names — title, desc, id, tasks… — because gdx-style resolution goes
+// against the field name, and the compiler generates getTitle()/getTasks()/getItemsReward()… from them
+// for the callers that use the accessor form (MainMenuScreen, MainHUD, Interaction, GameMap) while
+// Profile.kt reads `aQuest.tasks` as a property. No getter is written by hand for a field that carries
+// its JSON name: a field named mTitle next to a getTitle() would load null without any error. See Chest.
 //
-// `desc` is the JSON key, and the old accessor was getDescription(). A property cannot be named after
-// the accessor without giving up the key, so `desc` keeps the key and getDescription()/
-// setDescription() are declared by hand below. That is legal here only because the property is *not*
-// spelled `description`; naming it that would collide.
+// `desc` is the JSON key, so the property is `desc` and getDescription()/setDescription() are declared
+// by hand below. That is legal only because the property is *not* spelled `description`; naming it
+// that would collide with the accessors.
 //
 // mIsActivated and mIsCompleted are runtime progress, never in the files, so they are @Transient with a
-// default and keep their isActivated()/setActivated()/isCompleted()/setCompleted() names for Java.
+// default. isActivated()/setActivated()/isCompleted()/setCompleted() are the accessor names callers use.
 //
-// tasks is an ArrayList because MainMenuScreen iterated `quest.getTasks()` as a java.util.ArrayList and
-// QuestManager does the same. MainMenuScreen is Kotlin since wave 7, so ArrayList is no longer required
-// by a Java caller — it stays because kotlinx has a dedicated ArrayListSerializer for it and switching
-// types would touch the save format for no gain.
+// tasks is an ArrayList: kotlinx has a dedicated ArrayListSerializer for it, and switching to
+// MutableList would touch the save format for no gain.
 @Serializable
 class Quest {
 
@@ -56,10 +51,10 @@ class Quest {
 
     var effectsReward: ArrayList<Effect.Type>? = null
 
-    // No setTitle(): the `title` property already generates setTitle(String)/getTitle() on the JVM, which
-    // is the signature QuestManager used, and declaring it again is a platform declaration clash.
-    // getDescription()/setDescription() are the opposite case — the property is `desc`, so no accessor of
-    // that name exists and the old pair has to stay for QuestManager and the Java callers.
+    // No setTitle(): the `title` property already generates setTitle(String)/getTitle() on the JVM, so
+    // declaring it again is a platform declaration clash. getDescription()/setDescription() are the
+    // opposite case — the property is `desc`, so no accessor of that name is generated and the pair has
+    // to stay for QuestManager, MainMenuScreen and the other callers that use it.
     fun getDescription(): String? = desc
 
     fun setDescription(aDesc: String?) {
@@ -89,8 +84,8 @@ class Quest {
         return null
     }
 
-    // The Java version iterated tasks unguarded, so a quest file with no "tasks" key threw an NPE here.
-    // Translated literally: same behaviour, same exception, no added guard.
+    // The !! is deliberate: a quest file with no "tasks" key is broken content, so this throws rather
+    // than silently reporting the quest as complete.
     fun computeCompleted() {
         for (task in tasks!!) {
             if (!task.isCompleted()) {

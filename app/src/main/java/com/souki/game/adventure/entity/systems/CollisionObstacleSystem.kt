@@ -50,9 +50,8 @@ class CollisionObstacleSystem : EntitySystem() {
     override fun update(deltaTime: Float) {
         val theEntities = mImmutablesEntities ?: return
 
-        // The sorted array is a local now, not the field the Java kept between update() and
-        // processEntity(): processEntity had to entities!! it back, and a Kotlin property could not
-        // be the non-null field the Java's array parameter effectively was.
+        // The sorted array is a local passed down to processEntity() rather than a field, so there is
+        // no nullable state to re-read between the two calls.
         val sortedEntities = theEntities.toArray(Entity::class.java)
         sortedEntities.sortWith(velocityComparator)
 
@@ -61,8 +60,8 @@ class CollisionObstacleSystem : EntitySystem() {
         }
     }
 
-    // Named as the Java (entity, deltaTime, startIdx) apart from the array coming first: this is the
-    // pairwise sweep — entity against every entity after it in the velocity order.
+    // The array comes first, then (entity, deltaTime, startIdx): this is the pairwise sweep — entity
+    // against every entity after it in the velocity order.
     private fun processEntity(sortedEntities: Array<Entity>, startIdx: Int, deltaTime: Float) {
         val entity = sortedEntities[startIdx]
         val collisionObstacleComponent = entity.getComponent(CollisionObstacleComponent::class.java)

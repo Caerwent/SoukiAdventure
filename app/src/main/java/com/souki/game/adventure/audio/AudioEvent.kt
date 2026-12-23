@@ -5,10 +5,10 @@ package com.souki.game.adventure.audio
  */
 
 class AudioEvent(
-    // Constructor properties: the Java accessors getAudioFile()/getType() are what every caller uses
-    // (Interaction.java, GameMap.java), and Kotlin generates exactly those names from `mAudioFile`
-    // and `mType`. They stay vals — nothing outside ever wrote them.
-    // Declaration order matches the Java constructor signature, (Type aType, String aFile).
+    // Constructor properties exposed through the explicit getAudioFile()/getType() methods, which is
+    // what every caller uses (AudioManager, Interaction). They stay private vals — nothing outside
+    // ever wrote them.
+    // Declaration order is (Type, String): every construction site passes the type first.
     private val mType: Type,
     private val mAudioFile: String
 ) {

@@ -62,7 +62,7 @@ class SettingsScreen : Screen {
         mLanguagesBox = Array(Settings.SupportedLanguages.entries.size) {
             CheckBox("", GenericUI.getInstance().getSkin())
         }
-        // Array indexed by ordinal below, exactly as the Java filled its CheckBox[].
+        // The array is indexed by enum ordinal below, so it is built in entry order.
         for ((idx, language) in Settings.SupportedLanguages.entries.withIndex()) {
             val langTab = Table()
             val img = Image()
@@ -73,7 +73,7 @@ class SettingsScreen : Screen {
             )
             val box = mLanguagesBox[idx]
             // ?. : settings is null only when local storage is unavailable, and then no language can
-            // be checked as the saved one (the Java's !! threw here).
+            // be checked as the saved one.
             val savedLanguage = PersistenceProvider.getInstance().settings?.language
             if (savedLanguage != null && language.getValue().compareTo(savedLanguage) == 0) {
                 box.setChecked(true)
@@ -85,7 +85,7 @@ class SettingsScreen : Screen {
             box.addListener(object : InputListener() {
                 override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                     // ?. : the touch event carries the checkbox this listener was installed on; with no
-                    // event there is no box to select (the Java's event!! was an NPE).
+                    // event there is no box to select, so the listener does nothing.
                     val theBox = event?.getListenerActor() as? CheckBox ?: return
                     if (theBox.isChecked) {
                         selectLanguage(theBox)

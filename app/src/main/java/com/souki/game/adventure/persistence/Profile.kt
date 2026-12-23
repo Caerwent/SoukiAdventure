@@ -11,18 +11,14 @@ import com.souki.game.adventure.quests.QuestTask
 // Everything that survives a process restart, persisted as save.json.
 //
 // The property names below are what kotlinx writes into the JSON, so renaming one silently strands
-// that field in existing saves. They deliberately keep the Java accessor names rather than the old
-// m-prefixed field names: callers all go through getSelectedEffect(), setGameMode() and friends, so a
-// property named after the accessor keeps every Java caller compiling untouched. `locationProfile`
-// follows the same rule, matching getLocationProfile()/setLocationProfile().
+// that field in existing saves. They are named after the accessors the callers use —
+// getSelectedEffect(), setGameMode() and friends — so each property generates the exact accessor name
+// its callers call. `locationProfile` follows the same rule, matching
+// getLocationProfile()/setLocationProfile().
 //
-// The collection properties stay ArrayList rather than MutableList. That used to be forced: the Java
-// callers read them into declared ArrayLists, and the last was MyGame doing
-// `getAvailableEffects().add(...)` (MutableList erases to java.util.List, which has no add). Wave 8
-// converted MyGame, so no caller needs ArrayList any more — but the type stays rather than switching to
-// MutableList, because these are @Serializable and the swap touches the save shape. That change is wave
-// 9's, done together with a re-run of SaveRoundTripTest (arrayListSerialisesLikeAList already shows
-// ArrayList and MutableList write the same JSON array).
+// The collection properties stay ArrayList rather than MutableList: they are @Serializable, so the swap
+// would touch the save shape and needs a re-run of SaveRoundTripTest alongside it
+// (arrayListSerialisesLikeAList already shows ArrayList and MutableList write the same JSON array).
 @Serializable
 class Profile {
 
@@ -43,8 +39,8 @@ class Profile {
     @SerialName("quests")
     var questProfiles: MutableMap<String, QuestProfile> = mutableMapOf()
 
-    // Renamed from the old `location` field to match getLocationProfile()/setLocationProfile(), which
-    // is what the Java callers use; the JSON key stays "location" via @SerialName.
+    // The property is named locationProfile, not location: the JSON key stays "location" via
+    // @SerialName, so the save format is untouched while the accessor reads getLocationProfile().
     @SerialName("location")
     var locationProfile: LocationProfile = LocationProfile()
 
@@ -69,8 +65,8 @@ class Profile {
 
     fun updateQuestProfile(aQuestKey: String, aQuest: Quest) {
         val questProfile = QuestProfile().apply {
-            // Called with parentheses: on a Kotlin class `isActivated()` is just a function, so the
-            // property-syntax read that worked while Quest was Java no longer resolves here.
+            // isActivated()/isCompleted() are plain functions on Quest, hence the parentheses: the
+            // property-syntax form does not resolve on this class.
             isActivated = aQuest.isActivated()
             isCompleted = aQuest.isCompleted()
             aQuest.tasks?.forEach { task ->
@@ -119,9 +115,8 @@ class Profile {
 
         private var sProfile: Profile? = null
 
-        // A function rather than a property, so the name is getInstance() on both sides of the
-        // language boundary: a `val instance` would make Kotlin callers write `.instance` while the 40
-        // existing Java callers keep using getInstance().
+        // A function rather than a property, so the name is getInstance() for every caller: a
+        // `val instance` would make callers write `.instance` instead, for no gain.
         @JvmStatic
         fun getInstance(): Profile {
             var profile = sProfile

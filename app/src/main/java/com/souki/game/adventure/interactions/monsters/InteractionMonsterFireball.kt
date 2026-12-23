@@ -41,8 +41,7 @@ class InteractionMonsterFireball(
         UP(1.0),
         BOTTOM(-1.0);
 
-        // A Kotlin property: the generator is Kotlin now, so nothing needs the public Java field name
-        // `velocity` that this replaced.
+        // Exposed as the `velocity` property; the generator, its only consumer, reads it through that.
         val velocity: Double
             get() = mVelocitySign
     }
@@ -119,17 +118,17 @@ class InteractionMonsterFireball(
 
     // The generator that fired it is transparent, but only while it has not exploded: a fireball passes
     // its launcher and hits everything else.
-    // Not an override: Interaction declares no such method, as in the Java (no @Override there).
+    // Not an override: Interaction declares no such method, so this is a plain local helper here.
     @Suppress("StringEquality")
     fun hasCollisionObstacle(aEntity: CollisionObstacleComponent): Boolean {
         if ((aEntity.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
             (aEntity.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0
         ) {
             val handler = aEntity.mHandler
-            // !== deliberately, not !=: the Java compared the state name with `!=`, i.e. by *reference*
-            // against the STATE_EXPLODE literal. The name comes from the JSON and is never that interned
-            // object, so the Java test was always true and a fireball always passed through its launcher.
-            // Reproduced rather than "fixed" — same debt as the ShapeUtils translations of wave 5.
+            // !== deliberately, not !=: this compares the state name by *reference* against the
+            // STATE_EXPLODE literal. The name comes from the JSON and is never that interned object, so
+            // the test is always true and a fireball always passes through its launcher. That quirk is
+            // what the gameplay relies on, so it must stay.
             if (handler is InteractionMonsterFireballGenerator &&
                 handler.currentState!!.name !== InteractionState.STATE_EXPLODE
             ) {

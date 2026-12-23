@@ -21,9 +21,8 @@ class UIStage : Stage {
             sInstance = UIStage(aViewPort)
         }
 
-        // !! as before: the Java returned the field and every caller — InteractionChallenge, MainHUD,
-        // the challenge panels — dereferenced it without a test. GameScreen creates the stage before any
-        // of them runs.
+        // !! is safe here: GameScreen creates the stage before any caller — InteractionChallenge,
+        // MainHUD, the challenge panels — runs, and they all use the result without a null test.
         @JvmStatic
         fun getInstance(): UIStage = sInstance!!
     }
@@ -31,10 +30,9 @@ class UIStage : Stage {
     private var mChallengeUI: ChallengeUI? = null
     private var mMainHUD: MainHUD? = null
 
-    // The Java called a bare `init()` from all three constructors, and that resolved through
-    // `import static com.badlogic.gdx.physics.box2d.Box2D.init` — it is libGDX's compatibility no-op,
-    // not a local method (the natives load in Box2D's static initializer). Reproduced as the explicit
-    // call it always was, so the stage still touches Box2D at creation.
+    // Box2D.init() is libGDX's compatibility no-op — the natives actually load in Box2D's static
+    // initializer — but calling it from every constructor makes sure the Box2D class is initialized as
+    // soon as a stage exists.
     private fun initBox2D() {
         Box2D.init()
     }
@@ -77,8 +75,8 @@ class UIStage : Stage {
     fun openChallengeUI(aChallengeUI: ChallengeUI?) {
         closeChallengeUI()
         if (aChallengeUI != null) {
-            // The parameter in a local: the field is nullable, which is what the four `!!` re-reads of
-            // the Java were spelling.
+            // The checked parameter is used from here on: mChallengeUI is a nullable field, so
+            // re-reading it after each assignment would need an unwrap every time.
             mChallengeUI = aChallengeUI
             addActor(aChallengeUI)
             aChallengeUI.setSize(

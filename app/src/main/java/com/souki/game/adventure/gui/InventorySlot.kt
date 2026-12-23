@@ -41,7 +41,7 @@ class InventorySlot : Stack() {
 
     fun updateItemCount() {
         _numItemsVal++
-        // The counter is incremented above but the label shows the item count — as in the Java.
+        // The counter is incremented above but the label shows the item count, not the counter.
         _numItemsLabel.setText(mItems.size.toString())
 
         checkVisibilityOfItemCount()

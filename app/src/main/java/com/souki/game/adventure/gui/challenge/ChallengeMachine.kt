@@ -194,8 +194,8 @@ class ChallengeMachine : ChallengeUI() {
         mGroup.addActor(mMixImg)
         mMixImg.setPosition(LIQUID_FULL_X, LIQUID_FULL_Y)
 
-        // The Java used mActivatorOn's width in both of these, including on the mActivatorOff line.
-        // Reproduced literally — it is what places the lever on screen today.
+        // mActivatorOn's width is used in both of these, including on the mActivatorOff line. That is
+        // deliberate: it is what places the lever on screen today.
         mGroup.addActor(mActivatorOn)
         mActivatorOn.setPosition(36 - mActivatorOn.getWidth(), -129 - mActivatorOn.getHeight() / 2 - 3)
         mGroup.addActor(mActivatorOff)
@@ -209,10 +209,9 @@ class ChallengeMachine : ChallengeUI() {
         val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
-        // `?.let { mHasBlue = it.value ?: false }`: the Java tested the boxed Boolean for null and then
-        // unboxed it (`hasBlue.booleanValue()`), so a leaf stored as null threw NPE there. The `?: false`
-        // is the minimum that keeps this compiling now that BoolValue.value is nullable; it reads the same
-        // as the field's own default, which is what the Java would have fallen back to had it not crashed.
+        // `?.let { mHasBlue = it.value ?: false }`: BoolValue.value is nullable, so a leaf stored as null
+        // still has to produce a Boolean for the field. `?: false` reads the same as the field's own
+        // default, so a missing value leaves the challenge in its starting state.
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_BLUE)?.let {
             mHasBlue = it.value ?: false
         }
@@ -222,7 +221,7 @@ class ChallengeMachine : ChallengeUI() {
         aGameSession.get<SessionValue.BoolValue>(mapName, entityId, KEY_HAS_RED)?.let {
             mHasRed = it.value ?: false
         }
-        // IntValue, where the Java read an Integer out of the Any map: same int, no cast to get wrong.
+        // IntValue rather than a raw leaf: the typed getter answers with an Int, so no cast is needed.
         aGameSession.get<SessionValue.IntValue>(mapName, entityId, KEY_MIX_RESULT)?.let {
             mMixResult = it.value ?: LIQUID_RESULT_NONE
         }
@@ -325,8 +324,9 @@ class ChallengeMachine : ChallengeUI() {
                     .onItemFound(ItemFactory.getInventoryItem(Item.ItemTypeID.VialRed))
             }
 
-            // The Java had these two the other way round: RED_YELLOW read PotionYellowLarge under
-            // IS_ADDITIVE and BLUE_YELLOW read PotionTealBig. Kept exactly as written.
+            // Note which potion each branch hands out: under IS_ADDITIVE this one gives a yellow potion,
+            // not an orange one. TODO: check whether these pairings are intended or an inherited mix-up
+            // — changing one changes what a solved machine awards.
             LIQUID_RESULT_RED_YELLOW_OR_GREEN -> {
                 hasChanged = true
                 EventDispatcher.onItemFound(

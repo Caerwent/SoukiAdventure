@@ -37,8 +37,7 @@ class MovementSystem : EntitySystem() {
             val entity = theEntities.get(i)
             // `?: continue` for the components the Family guarantees are present: the mapper cannot
             // answer null for an entity the family query returned, so the skip is unreachable and only
-            // names what the Java dereferenced blind. `light` stays nullable because the Java
-            // explicitly null-checked it.
+            // documents the invariant. `light` is not in the family, hence its nullable test below.
             val transform = tm.get(entity) ?: continue
             val velocity = vm.get(entity) ?: continue
             val light = lm.get(entity)

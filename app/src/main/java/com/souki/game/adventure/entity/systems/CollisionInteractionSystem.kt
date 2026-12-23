@@ -18,8 +18,8 @@ class CollisionInteractionSystem : IteratingSystem(Family.one(CollisionInteracti
     }
 
     override fun processEntity(entity: Entity, deltaTime: Float) {
-        // getEntities() is the Java field of the Ashley superclass, a platform type: the !! it needed
-        // was only Kotlin's nullness asking. Ashley fills it in addedToEngine, before any processEntity.
+        // Ashley's getEntities() is a platform type here; no `!!` is needed because the property type is
+        // non-null. Ashley fills it in addedToEngine, before any processEntity.
         val sweptEntities = entities
 
         val effectComponent = entity.getComponent(CollisionEffectComponent::class.java)
@@ -33,7 +33,7 @@ class CollisionInteractionSystem : IteratingSystem(Family.one(CollisionInteracti
 
             val otherCollisionInteractionComponent: CollisionInteractionComponent =
                 otherEntity.getComponent(CollisionInteractionComponent::class.java) ?: continue
-            // mHandler is non-null on the component since wave 10, so the Java's handler test is gone.
+            // mHandler is non-null on the component, so it needs no test here.
             val otherHandler = otherCollisionInteractionComponent.mHandler
             val otherShape = otherCollisionInteractionComponent.mShape
 

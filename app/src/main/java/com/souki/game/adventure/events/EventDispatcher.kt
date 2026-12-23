@@ -18,18 +18,14 @@ import com.souki.game.adventure.quests.QuestTask
 // the listener interfaces itself, so any subsystem that talks to the dispatcher directly can also be
 // one of its listeners.
 //
-// Wave 10 replaced the seven synchronized ArrayList trios (add/remove/fire, each firing through an
-// arrayOfNulls/toArray snapshot) with ListenerList — same guarantees, one line per fire. The
-// synchronized blocks were a Java inheritance: nothing in app/src/main ever ran off the render
-// thread (no Thread/Executor/postRunnable anywhere), so they never guarded anything.
-// The commented-out mEventsQueue/processInteractionEvent the Java carried was dead code and is gone;
-// events dispatch straight to the listeners, as they already did.
+// Each event family is one ListenerList, so every fire is a single forEach over a snapshot. Nothing is
+// synchronized: nothing in app/src/main ever runs off the render thread (no Thread/Executor/postRunnable
+// anywhere), so there is nothing to guard. Events dispatch straight to the listeners, with no queue.
 //
-// Wave 10 also made it an object: the lazy getInstance() singleton it inherited from Java never did
-// anything lazy — one shared hub, created on first touch, is exactly what an object is.
+// It is an object because there is only ever one shared hub, created on first touch.
 //
-// The onXxx parameters stay nullable exactly as the Java declared them; deciding which of those
-// nulls are real is the nullability wave, not this one.
+// The onXxx parameters are nullable: each implementation decides for itself which of those nulls are
+// real.
 object EventDispatcher : IDialogListener, IItemListener, IQuestListener, IPlayerListener, ISystemEventListener, IGameEventListener, IInteractionEventListener {
 
     private val gameEventsListeners = ListenerList<IGameEventListener>()

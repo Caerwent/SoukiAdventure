@@ -121,9 +121,8 @@ class InteractionWalker(
     }
 
     // Solid against everything it can meet — the reversal below is what keeps it in its corridor.
-    // Not an override: Interaction has no such method, so this is the walker's own, exactly as in the
-    // Java (no @Override there either). The base classes that do declare it are InteractionFollowPath
-    // and InteractionFollowPlayer.
+    // Not an override: Interaction has no such method, so this is the walker's own. The base classes
+    // that do declare it are InteractionFollowPath and InteractionFollowPlayer.
     fun hasCollisionObstacle(aEntity: CollisionObstacleComponent): Boolean =
         (aEntity.mType.toInt() and CollisionObstacleComponent.OBSTACLE.toInt()) != 0 ||
             ((aEntity.mType.toInt() and CollisionObstacleComponent.MAPINTERACTION.toInt()) != 0) ||

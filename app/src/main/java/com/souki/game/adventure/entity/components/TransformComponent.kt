@@ -17,8 +17,8 @@ class TransformComponent : Component {
 
     // The no-arg constructor has to be declared explicitly: as soon as the copy constructor exists,
     // Kotlin no longer generates a default one.
-    // reset() gives scale/angle their 1.0f/0.0f starting values, exactly like the Java constructor,
-    // and the copy constructor chains to it before overwriting.
+    // reset() gives scale/angle their 1.0f/0.0f starting values, and the copy constructor chains to
+    // this before overwriting them.
     constructor() {
         reset()
     }

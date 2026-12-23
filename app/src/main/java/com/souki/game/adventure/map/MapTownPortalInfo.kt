@@ -8,7 +8,7 @@ package com.souki.game.adventure.map
 // recorded as a checkpoint. Built by ChallengePortalCheckpoint and InteractionHero, read by GameMap and
 // InteractionHero, passed through onNewMapRequested.
 //
-// Wave 10: data class. The vars stay — callers build it in two steps (see originMap below). Nothing
+// A data class. The vars stay — callers build it in two steps (see originMap below). Nothing
 // compares two of them today, so equals/hashCode are along for the ride rather than the reason; copy
 // is unused too. Not serialized, so the property names carry no JSON meaning.
 data class MapTownPortalInfo(

@@ -21,8 +21,8 @@ class TextureMapObjectRenderer : OrthogonalTiledMapRenderer {
     constructor(map: TiledMap, unitScale: Float, batch: Batch) : super(map, unitScale, batch)
 
     // `batch` is the protected field of AbstractTiledMapRenderer, not a Kotlin property, so it stays a
-    // field read here. Note that renderObject does NOT call super for a non-TextureMapObject, exactly
-    // like the Java: layers this renderer is pointed at lose every other object type.
+    // field read here. Note that renderObject does NOT call super for a non-TextureMapObject: layers
+    // this renderer is pointed at lose every other object type.
     override fun renderObject(`object`: MapObject) {
         val textureObject = `object` as? TextureMapObject ?: return
         batch.draw(

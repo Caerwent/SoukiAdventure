@@ -21,9 +21,9 @@ private val PersistenceProvider.musicVolume: Float
 
 object AudioManager : AudioEventListener {
 
-    // Plain maps since wave 10: the whole game runs on the render thread (no Thread/Executor/
-    // postRunnable anywhere in app/src/main), and libGDX audio callbacks are delivered on that same
-    // thread — Hashtable's internal locking protected nothing.
+    // Plain maps, not thread-safe collections: the whole game runs on the render thread (no
+    // Thread/Executor/postRunnable anywhere in app/src/main), and libGDX audio callbacks are delivered
+    // on that same thread, so internal locking would protect nothing.
     private val queuedMusic: MutableMap<String, Music> = mutableMapOf()
     private val queuedSounds: MutableMap<String, Sound> = mutableMapOf()
 
@@ -32,8 +32,7 @@ object AudioManager : AudioEventListener {
         onAudioEvent(AudioEvent(AudioEvent.Type.SOUND_LOAD, "menu_click.wav"))
     }
 
-    // No threading change here: the Java class had no lock either, and the singleton's init ran on the
-    // first getInstance() call — an object does the same work on its first access, at the same moment.
+    // No locking: the class has never had any, and the object's init runs on its first access.
     override fun onAudioEvent(aAudioEvent: AudioEvent?) {
         if (aAudioEvent == null)
             return
@@ -78,7 +77,7 @@ object AudioManager : AudioEventListener {
                 }
             }
             // No arm for the remaining kinds: the compiler says the when already covers AudioEvent.Type,
-            // which is what the Java's `default: break;` had become.
+            // so no default is needed.
         }
     }
 
@@ -92,7 +91,7 @@ object AudioManager : AudioEventListener {
         } else if (AssetsUtility.isAssetLoaded(fullFilePath)) {
             // ?: return null: getMusicAsset answers null only when the path is not loaded, which the
             // branch above just ruled out; the null return is the same "no music" the else branch
-            // already reports. The Java threw here instead.
+            // already reports.
             music = AssetsUtility.getMusicAsset(fullFilePath) ?: return null
             music.setLooping(isLooping)
             music.setVolume(PersistenceProvider.getInstance().musicVolume)
@@ -132,8 +131,8 @@ object AudioManager : AudioEventListener {
         }
     }
 
-    // Object members rather than a companion since wave 10: AudioManager is an object now, so
-    // AudioManager.ITEM_FOUND_SOUND reads the same from the callers either way.
+    // Declared at the bottom of the object; the constants are read as AudioManager.ITEM_FOUND_SOUND
+    // from the callers.
     private val TAG: String = AudioManager::class.java.simpleName
 
     private const val SOUND_ROOT_PATH = "data/sounds/"

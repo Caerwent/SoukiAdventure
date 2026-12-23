@@ -201,8 +201,9 @@ class ChallengeLaser : ChallengeUI() {
             try {
                 mColor = LASER_COLOR.valueOf(aProperties["color"] as String)
             } catch (e: Exception) {
-                // Empty in the Java too: an unknown colour name leaves mColor null, and createUI below
-                // dereferences it. Reproduced, not "fixed".
+                // TODO: revisit — an unknown colour name leaves mColor null and createUI below
+                // dereferences it, so a bad "color" property makes this challenge fail loudly. Confirm
+                // that swallowing the exception (rather than logging or rejecting the colour) is wanted.
             }
         }
         AssetsUtility.loadTextureAtlasAsset(mInteractionChallenge!!.atlasFilename)

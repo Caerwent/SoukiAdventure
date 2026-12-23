@@ -99,13 +99,12 @@ class InventoryTable : Table(), IPlayerListener {
         mSlots.clear()
         mSelectedItem = null
 
-        // A refresh with no player (the Java's aPlayer!! was an NPE) lays out the table the clear above
-        // just emptied.
+        // A refresh with no player lays out the table the clear above just emptied.
         val inventory = aPlayer?.getInventory() ?: Array()
         for (i in 0 until inventory.size) {
             val item = inventory.get(i)
-            // No !! : ArrayMap's key parameter is a platform type, so a null id reaches the map exactly
-            // as it did in the Java, where get(null)/put(null, …) were legal.
+            // No guard on the id: ArrayMap's key parameter is a platform type, so a null id is legal
+            // here and get(null)/put(null, …) simply never match a real entry.
             var inventorySlot = mSlots.get(item.itemTypeID)
             if (inventorySlot == null) {
                 // Fresh val per slot so the listener below closes over this slot and not over a loop
@@ -122,23 +121,24 @@ class InventoryTable : Table(), IPlayerListener {
                         val listenerActor = event?.getListenerActor()
                         if (listenerActor is InventorySlot) {
                             val newSelectedItem = listenerActor
-                            // Identity comparisons, as in the Java: "is this the slot I already hold".
+                            // Identity comparisons: "is this the slot I already hold", not a slot with
+                            // the same contents.
                             if (mSelectedItem !== newSelectedItem) {
                                 // A local for the previously selected slot: mSelectedItem is a nullable
                                 // field, which is what the `!= null` followed by `!!` was spelling.
                                 val previous = mSelectedItem
                                 if (previous != null) {
                                     previous.setSelected(false)
-                                    // The Java indexed slot 0 blindly: mSlotSources only ever holds the
-                                    // one source of the currently selected slot, and the list is kept
-                                    // in step with mSelectedItem by the two branches below.
+                                    // Index 0 is deliberate: mSlotSources only ever holds the one source
+                                    // of the currently selected slot, and the list is kept in step with
+                                    // mSelectedItem by the two branches below.
                                     _dragAndDrop.removeSource(mSlotSources[0])
                                     mSlotSources.removeAt(0)
                                 }
                                 mSelectedItem = newSelectedItem
                                 newSelectedItem.setSelected(true)
-                                // An empty slot has nothing on top to describe; setText(null) simply
-                                // leaves the details line blank (the Java's getItemOnTop()!! threw).
+                                // An empty slot has nothing on top to describe, so setText(null) simply
+                                // leaves the details line blank.
                                 mDetails.setText(newSelectedItem.getItemOnTop()?.itemShortDescription)
                                 mDetails.setVisible(true)
 

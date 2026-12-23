@@ -12,7 +12,7 @@ import com.souki.game.adventure.persistence.SessionValue
 // reacting to the hero's interaction shape; NORMAL does the opposite.
 //
 // The bitwise tests keep their explicit `toInt()`: CollisionObstacleComponent.type and the constants are
-// Kotlin `Byte`s, and Kotlin has no implicit widening to Int the way Java's numeric promotion did.
+// Kotlin `Byte`s, and Kotlin has no implicit widening to Int.
 class InteractionActivator(
     aDef: InteractionDef,
     x: Float,
@@ -29,9 +29,9 @@ class InteractionActivator(
         PUSH_ONLY
     }
 
-    // protected as in the Java, although nothing outside this class reads them today. None of them is
-    // serialised: InteractionActivator is not a @Serializable class, so these runtime fields never reach
-    // JSON either way.
+    // protected, although nothing outside this class reads them today. None of them is serialised:
+    // InteractionActivator is not a @Serializable class, so these runtime fields never reach JSON
+    // either way.
     protected var mMode = MODE.NORMAL
 
     protected var mDelay: Float = 0f
@@ -51,8 +51,8 @@ class InteractionActivator(
         type = IInteraction.Type.ACTIVATOR
         // "delay" is a real number in the newer mapping files ("delay": 3.0) and a quoted string in the
         // older ones ("delay":"2"), both arriving through PropertiesMapSerializer as a Float or a
-        // String. The Java cast to Float unconditionally, so a quoted delay threw there too; the
-        // translation keeps the cast rather than quietly becoming tolerant.
+        // String. The cast below stays unconditional rather than quietly becoming tolerant: a quoted
+        // delay is a mapping error and fails loudly.
         if (properties.containsKey("delay")) {
             mDelay = (properties["delay"] as Float)
         }
@@ -60,7 +60,7 @@ class InteractionActivator(
     }
 
     // The state name, not the InteractionState object — see the note in InteractionTrigger and in
-    // GameSession about what the Java stored here versus what it read back.
+    // GameSession about what is stored here versus what is read back.
     override fun restoreFromPersistence(aGameSession: GameSession) {
         val state = aGameSession.get<SessionValue.StringValue>(map.mapName, id, KEY_STATE)?.value
         if (state != null) {
@@ -69,8 +69,8 @@ class InteractionActivator(
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        // Written straight through, as the Java did with `currentState` (an object, not a name). A
-        // stateless interaction stores a null leaf rather than taking the GLThread down with it.
+        // The state name goes straight through, not the currentState object. A stateless interaction
+        // stores a null leaf rather than taking the GLThread down with it.
         aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
         return aGameSession
     }
@@ -153,7 +153,7 @@ class InteractionActivator(
     }
 
     // A push switch has no touch affordance at all; a NORMAL one reacts wherever its interaction shape
-    // is. shapeInteraction is unguarded, as in the Java.
+    // is. shapeInteraction is non-null, so it needs no guard here.
     override fun hasTouchInteraction(x: Float, y: Float): Boolean =
         !(mMode == MODE.PUSH_ONLY || mMode == MODE.PUSH_PULL) &&
             shapeInteraction.getBounds().contains(x, y)
@@ -167,8 +167,8 @@ class InteractionActivator(
     // The two states of a switch are simply its first and second declared states, whichever they are
     // named in the template.
     protected fun toggleActivation() {
-        // A template with fewer than two states has nothing to toggle — the Java reached states[1]
-        // and threw for that; the activator templates in data/ all declare both.
+        // A template with fewer than two states has nothing to toggle, so it is skipped; the activator
+        // templates in data/ all declare both.
         val states = def.states ?: return
         val first = states.getOrNull(0) ?: return
         val second = states.getOrNull(1) ?: return
@@ -180,7 +180,7 @@ class InteractionActivator(
     }
 
     companion object {
-        // const val keeps both a real static field for Java callers and a plain constant in Kotlin.
+        // const val gives a plain compile-time constant in Kotlin and a real static field on the JVM.
         const val STATE_ACTIVATED = "ACTIVATED"
 
         private const val KEY_STATE = "state"

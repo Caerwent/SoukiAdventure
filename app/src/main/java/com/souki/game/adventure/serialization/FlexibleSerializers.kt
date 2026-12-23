@@ -16,11 +16,11 @@ import kotlinx.serialization.encoding.Encoder
 // the data has always loaded. kotlinx.serialization is strict here, and JsonBuilder.isLenient does
 // not help: leniency allows a bare literal where a *string* is expected, never the other way round.
 //
-// These serializers accept both shapes and mirror JsonValue.asInt / asFloat / asBoolean so a
-// converted class reads a token exactly as gdx did. The quirks marked below are deliberate: they are
+// These serializers accept both shapes and mirror the coercion rules of com.badlogic.gdx.utils.Json
+// (JsonValue.asInt / asFloat / asBoolean). The quirks marked below are deliberate: they are
 // what the existing data means today, and "fixing" them would silently change game behaviour.
 
-// Reads and writes an Int but accepts "12"; a decimal is truncated, as (int) doubleValue did.
+// Reads and writes an Int but accepts "12"; a decimal is truncated.
 object FlexIntSerializer : KSerializer<Int> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("FlexInt", PrimitiveKind.STRING)
@@ -30,8 +30,8 @@ object FlexIntSerializer : KSerializer<Int> {
         // quoted value, and reads an unquoted literal while GameJson keeps isLenient on.
         val text = String.serializer().deserialize(decoder)
         // JsonValue.asInt: Integer.parseInt on a string, (int) doubleValue on a decimal (so "10.9"
-        // truncates to 10), and true/false read as 1/0. Anything else used to throw a wrapped
-        // SerializationException that aborted the whole load, so it still does.
+        // truncates to 10), and true/false read as 1/0. Anything else throws and aborts the whole
+        // load, which is the intended behaviour for malformed data.
         return text.toIntOrNull()
             ?: text.toDoubleOrNull()?.toInt()
             ?: when {

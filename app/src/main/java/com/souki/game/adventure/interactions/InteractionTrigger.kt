@@ -9,12 +9,10 @@ import com.souki.game.adventure.persistence.SessionValue
 // An invisible zone that only emits its events: MAPINTERACTION_NOT_OBSTACLE so the hero walks through
 // it, and zIndex 0 so the renderer draws it with the ground rather than among the entities.
 //
-// It is one of the two call sites the plan flagged (see GameSession): the Java wrote `currentState`,
-// an InteractionState, where every other caller writes a String, and read it back with `(String)`.
-// Under gdx that pairing could not have worked. Both sides now use the state *name*, which is what the
-// reader always expected.
+// Both sides of the session entry use the state *name* (a String): the writer below and the reader
+// above agree on that type, which is what the StringValue leaf expects.
 //
-// restoreFromPersistence does not call super, as in the Java: a trigger never carries a light, so it
+// restoreFromPersistence does not call super: a trigger never carries a light, so it
 // neither restores nor saves one.
 class InteractionTrigger(
     aDef: InteractionDef,
@@ -38,8 +36,8 @@ class InteractionTrigger(
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
-        // Written straight through, as the Java did with `currentState` (an object, not a name). A
-        // stateless interaction stores a null leaf rather than taking the GLThread down with it.
+        // The state name goes straight through, not the currentState object. A stateless interaction
+        // stores a null leaf rather than taking the GLThread down with it.
         aGameSession.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
         return aGameSession
     }

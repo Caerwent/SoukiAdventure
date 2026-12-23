@@ -29,7 +29,7 @@ class ChallengeSteamMachine : ChallengeUI() {
 
     // lateinit and not `TextureAtlas? = null` for every field written by createView: that method is
     // called from the base constructor, i.e. before the initialisers of this class run, so an `= null`
-    // here would erase the atlas it just loaded (the wave 6c note on InteractionChest/Challenge).
+    // here would erase the atlas it just loaded.
     private lateinit var mAtlas: TextureAtlas
     private lateinit var mImage: AnimatedImage
     private var mDropTarget: ChallengeTarget? = null
@@ -74,8 +74,8 @@ class ChallengeSteamMachine : ChallengeUI() {
         val mapName = mInteractionChallenge!!.map.mapName
         val entityId = mInteractionChallenge!!.id
 
-        // `?: mHasGear` keeps the Java shape: a missing flag leaves the field at whatever it was, which
-        // for these three is the false they were initialised to.
+        // `?: mHasGear` keeps the current value when the leaf is missing, which for these three is the
+        // false they start out at.
         mHasGear = sessionValue(aGameSession, mapName, entityId, KEY_HAS_GEAR) ?: mHasGear
         mHasCoal = sessionValue(aGameSession, mapName, entityId, KEY_HAS_COAL) ?: mHasCoal
         mIsResolved = sessionValue(aGameSession, mapName, entityId, KEY_IS_RESOLVED) ?: mIsResolved
@@ -109,8 +109,8 @@ class ChallengeSteamMachine : ChallengeUI() {
     }
 
     override fun onItemDrop(aSourceSlot: InventorySlot?) {
-        // !! at each use site rather than a non-null local: the Java short-circuits on mHasGear/mHasCoal,
-        // so a null slot was only dereferenced on the branches that still needed it.
+        // The !! is reached only on the branches that need the slot: the && short-circuits on
+        // mHasGear/mHasCoal, so a null slot is not dereferenced when nothing is being dropped.
         if (!mHasGear && aSourceSlot!!.doesAcceptItemUseType(Item.ItemTypeID.Gear)) {
             mHasGear = true
             EventDispatcher.onItemLost(aSourceSlot.getItemOnTop())
