@@ -15,7 +15,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.maps.Map
 import com.badlogic.gdx.maps.MapObject
-import com.badlogic.gdx.maps.MapProperties
 import com.badlogic.gdx.maps.objects.PolygonMapObject
 import com.badlogic.gdx.maps.objects.PolylineMapObject
 import com.badlogic.gdx.maps.objects.RectangleMapObject
@@ -59,6 +58,13 @@ import com.souki.game.adventure.persistence.PersistenceProvider
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.player.Player
 import com.souki.game.adventure.quests.QuestManager
+import ktx.log.debug
+import ktx.tiled.height
+import ktx.tiled.property
+import ktx.tiled.propertyOrNull
+import ktx.tiled.tileHeight
+import ktx.tiled.tileWidth
+import ktx.tiled.width
 import net.dermetfan.gdx.math.BayazitDecomposer
 import net.dermetfan.gdx.math.GeometryUtils
 
@@ -140,7 +146,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         if (AssetsUtility.isAssetLoaded(filename)) {
             map = AssetsUtility.getMapAsset(filename)
         } else {
-            Gdx.app.debug(TAG, "Map not loaded")
+            debug(TAG) { "Map not loaded" }
         }
 
         // The locals below are what the load guard guarantees from here on — the tiled map, the
@@ -151,22 +157,17 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         if (loadedMap != null) {
             val camera = aCamera
             mCamera = camera
-            val mapProperties = loadedMap.getProperties()
-            // Integer::class.java and not Int::class.java: gdx checks the read value with
-            // type.isInstance(value), and int.class.isInstance(aBoxedInteger) is false — asking for the
-            // primitive type makes every one of these four lookups throw. The .toInt() is the
-            // unboxing the boxed Integer needs.
-            mMapWidth = mapProperties.get("width", Integer::class.java).toInt()
-            mMapTileWidth = mapProperties.get("tilewidth", Integer::class.java).toInt()
-            mMapHeight = mapProperties.get("height", Integer::class.java).toInt()
-            mMapTileHeight = mapProperties.get("tileheight", Integer::class.java).toInt()
+            mMapWidth = loadedMap.width
+            mMapTileWidth = loadedMap.tileWidth
+            mMapHeight = loadedMap.height
+            mMapTileHeight = loadedMap.tileHeight
             mMapWidth = (mMapWidth * mMapTileWidth * MyGame.SCALE_FACTOR).toInt()
             mMapHeight = (mMapHeight * mMapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
             // Settings are only absent when no local storage is available at all; the guard keeps that
             // state out of the map load, like the other ?: returns.
             if (PersistenceProvider.getInstance().settings?.musicActivated == true) {
-                mMusic = mapProperties.get("music", String::class.java)
+                mMusic = loadedMap.propertyOrNull("music")
                 val music = mMusic
                 if (music != null && music.isNotEmpty()) {
                     // The key is a lookup into the strings bundle, not a file name. getString answers
@@ -325,9 +326,9 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         }
     }
 
-    private fun buildLight(map: Map) {
+    private fun buildLight(map: TiledMap) {
         // hasLight defaults to false, and the light pass is simply absent when the map has no lamps.
-        if (!map.getProperties().get("hasLight", false, Boolean::class.java)) {
+        if (!map.property("hasLight", defaultValue = false)) {
             mLightSpriteBatch = null
         } else {
             mLightSpriteBatch = SpriteBatch()
@@ -465,11 +466,10 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         // the end of init's load guard, so each `?: return` below is a branch the flag already
         // excludes — it marks the boundary instead of re-asserting it four times with !!.
         val loadedMap = map ?: return
-        val mapProperties = loadedMap.getProperties()
-        var mapWidth = mapProperties.get("width", Integer::class.java).toInt()
-        val mapTileWidth = mapProperties.get("tilewidth", Integer::class.java).toInt()
-        var mapHeight = mapProperties.get("height", Integer::class.java).toInt()
-        val mapTileHeight = mapProperties.get("tileheight", Integer::class.java).toInt()
+        var mapWidth = loadedMap.width
+        val mapTileWidth = loadedMap.tileWidth
+        var mapHeight = loadedMap.height
+        val mapTileHeight = loadedMap.tileHeight
         mapWidth = (mapWidth * mapTileWidth * MyGame.SCALE_FACTOR).toInt()
         mapHeight = (mapHeight * mapTileHeight * MyGame.SCALE_FACTOR).toInt()
 
@@ -677,15 +677,8 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 for (i in 0 until vertices.size - 1 step 2) {
                     path.addPoint(mapVertices[i] * MyGame.SCALE_FACTOR, mapVertices[i + 1] * MyGame.SCALE_FACTOR)
                 }
-                var isLoop = false
-                if (tmapObject.getProperties().containsKey("isLoop")) {
-                    isLoop = tmapObject.getProperties().get("isLoop", Boolean::class.java)
-                    path.setLoop(isLoop)
-                }
-                if (tmapObject.getProperties().containsKey("isLoopReversing")) {
-                    isLoop = tmapObject.getProperties().get("isLoopReversing", Boolean::class.java)
-                    path.setLoopReversing(isLoop)
-                }
+                tmapObject.propertyOrNull<Boolean>("isLoop")?.let { path.setLoop(it) }
+                tmapObject.propertyOrNull<Boolean>("isLoopReversing")?.let { path.setLoopReversing(it) }
 
                 paths[tmapObject.getName()] = path
             }
@@ -763,13 +756,13 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
                 if (tmapObject is TextureMapObject) {
                     x = tmapObject.getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getY() * MyGame.SCALE_FACTOR
-                    type = tmapObject.getProperties().get("type", String::class.java)
+                    type = tmapObject.propertyOrNull("type")
                 } else if (tmapObject is RectangleMapObject) {
                     // The `is` repeat is for the smart cast: subtracting the TextureMapObject branch
                     // leaves an intersection type the members below do not resolve on.
                     x = tmapObject.getRectangle().getX() * MyGame.SCALE_FACTOR
                     y = tmapObject.getRectangle().getY() * MyGame.SCALE_FACTOR
-                    type = tmapObject.getProperties().get("type", String::class.java)
+                    type = tmapObject.propertyOrNull("type")
                 } else {
                     continue
                 }
