@@ -1,8 +1,6 @@
 package com.souki.game.adventure.map
 
-import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.ashley.utils.ImmutableArray
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.OrthographicCamera
@@ -46,6 +44,8 @@ import com.souki.game.adventure.entity.components.CollisionInteractionComponent
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VisualComponent
 import com.souki.game.adventure.screens.GameScreen
+import ktx.ashley.allOf
+import ktx.ashley.oneOf
 import ktx.collections.GdxArray
 
 /**
@@ -77,13 +77,10 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
 
     private val mMap: GameMap
 
-    private val vm: ComponentMapper<VisualComponent> = ComponentMapper.getFor(VisualComponent::class.java)
-    private val cm: ComponentMapper<CollisionObstacleComponent> =
-        ComponentMapper.getFor(CollisionObstacleComponent::class.java)
-    private val im: ComponentMapper<CollisionInteractionComponent> =
-        ComponentMapper.getFor(CollisionInteractionComponent::class.java)
-    private val em: ComponentMapper<CollisionEffectComponent> =
-        ComponentMapper.getFor(CollisionEffectComponent::class.java)
+    private val vm = VisualComponent.mapper
+    private val cm = CollisionObstacleComponent.mapper
+    private val im = CollisionInteractionComponent.mapper
+    private val em = CollisionEffectComponent.mapper
 
     // Everything with a VisualComponent, sorted back to front once per frame. A kotlin.Array rather
     // than a GdxArray: every method that takes it is private, and kotlin.Array is what
@@ -458,7 +455,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // VisualComponent carries a non-null rendable — so this line is one hoist and nothing.
         val engine = EntityEngine.getInstance() ?: return
         val entities: ImmutableArray<Entity> =
-            engine.getEntitiesFor(Family.all(VisualComponent::class.java).get())
+            engine.getEntitiesFor(allOf(VisualComponent::class).get())
         mMapRendables = Array(entities.size()) { i -> vm.get(entities[i]).rendable }
         for (i in mMapRendables.indices) {
             mMapRendables[i].isRended = false
@@ -642,7 +639,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         val mapCollision = mMap.getBodiesCollision()
 
         val entities: ImmutableArray<Entity> =
-            engine.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+            engine.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
         for (entity in entities) {
 
             val col: CollisionObstacleComponent = cm.get(entity)
@@ -674,7 +671,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         collisionRenderer.setColor(Color.CHARTREUSE)
 
         val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
-            Family.one(CollisionInteractionComponent::class.java, CollisionEffectComponent::class.java).get()
+            oneOf(CollisionInteractionComponent::class, CollisionEffectComponent::class).get()
         )
         for (entity in entities) {
 

@@ -1,8 +1,10 @@
 package com.souki.game.adventure.entity.components
 
 import com.badlogic.ashley.core.Component
+import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Vector2
+import ktx.ashley.mapperFor
 
 class LightComponent : Component {
 
@@ -41,5 +43,11 @@ class LightComponent : Component {
 
     fun getColor(): Color {
         return color
+    }
+
+    companion object {
+        // Ashley caches one ComponentMapper per class; declaring it on the component lets the
+        // systems and renderers share the single instance as LightComponent.mapper.
+        val mapper: ComponentMapper<LightComponent> = mapperFor()
     }
 }

@@ -1,6 +1,5 @@
 package com.souki.game.adventure.entity.systems
 
-import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Engine
 import com.badlogic.ashley.core.Entity
 import com.badlogic.ashley.core.EntitySystem
@@ -9,6 +8,7 @@ import com.badlogic.ashley.utils.ImmutableArray
 import com.souki.game.adventure.entity.components.LightComponent
 import com.souki.game.adventure.entity.components.TransformComponent
 import com.souki.game.adventure.entity.components.VelocityComponent
+import ktx.ashley.allOf
 
 /**
  * Created by vincent on 07/07/2016.
@@ -17,16 +17,16 @@ import com.souki.game.adventure.entity.components.VelocityComponent
 class MovementSystem : EntitySystem() {
     private var entities: ImmutableArray<Entity>? = null
 
-    private val tm: ComponentMapper<TransformComponent> = ComponentMapper.getFor(TransformComponent::class.java)
-    private val vm: ComponentMapper<VelocityComponent> = ComponentMapper.getFor(VelocityComponent::class.java)
-    private val lm: ComponentMapper<LightComponent> = ComponentMapper.getFor(LightComponent::class.java)
+    private val tm = TransformComponent.mapper
+    private val vm = VelocityComponent.mapper
+    private val lm = LightComponent.mapper
 
     init {
         priority = 1
     }
 
     override fun addedToEngine(engine: Engine) {
-        entities = engine.getEntitiesFor(Family.all(TransformComponent::class.java, VelocityComponent::class.java).get())
+        entities = engine.getEntitiesFor(allOf(TransformComponent::class, VelocityComponent::class).get())
     }
 
     override fun update(deltaTime: Float) {

@@ -1,7 +1,6 @@
 package com.souki.game.adventure.interactions.monsters
 
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.gdx.maps.MapProperties
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
@@ -22,6 +21,7 @@ import com.souki.game.adventure.interactions.InteractionFollowPath
 import com.souki.game.adventure.interactions.InteractionMapping
 import com.souki.game.adventure.interactions.InteractionState
 import com.souki.game.adventure.map.GameMap
+import ktx.ashley.allOf
 
 // A block that slides toward the hero by a fixed distance when a WAVE effect reaches it, provided
 // nothing stands between the two. Once pushed it stops again — it is a movable crate, not a monster.
@@ -107,7 +107,7 @@ class InteractionMovable(
             finalPos2D.set(newX, newY)
 
             val entities: Array<Entity> = EntityEngine.getInstance()!!
-                .getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+                .getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
                 .toArray(Entity::class.java)
 
             canMove = true

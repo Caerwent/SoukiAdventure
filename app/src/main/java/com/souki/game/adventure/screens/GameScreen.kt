@@ -2,7 +2,6 @@ package com.souki.game.adventure.screens
 
 import com.badlogic.ashley.core.Entity
 import com.badlogic.ashley.core.EntitySystem
-import com.badlogic.ashley.core.Family
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputMultiplexer
@@ -37,6 +36,7 @@ import com.souki.game.adventure.gui.UIStage
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.map.MapTownPortalInfo
 import com.souki.game.adventure.quests.QuestManager
+import ktx.ashley.allOf
 
 /**
  * Created by gwalarn on 16/11/16.
@@ -378,7 +378,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
         val engine = EntityEngine.getInstance()
         if (engine != null) {
-            val inputEntities = engine.getEntitiesFor(Family.all(InputComponent::class.java).get())
+            val inputEntities = engine.getEntitiesFor(allOf(InputComponent::class).get())
             for (i in 0 until inputEntities.size()) {
                 val entity: Entity = inputEntities[i]
                 val input = entity.getComponent(InputComponent::class.java)

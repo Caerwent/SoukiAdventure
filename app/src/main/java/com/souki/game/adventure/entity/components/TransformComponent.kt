@@ -1,8 +1,10 @@
 package com.souki.game.adventure.entity.components
 
 import com.badlogic.ashley.core.Component
+import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import ktx.ashley.mapperFor
 
 class TransformComponent : Component {
     // Not nullable and initialised inline: the copy constructor delegates to the no-arg one, so the
@@ -49,5 +51,11 @@ class TransformComponent : Component {
     fun setOriginOffset(x: Float, y: Float): TransformComponent {
         this.originOffset.set(x, y)
         return this
+    }
+
+    companion object {
+        // Ashley caches one ComponentMapper per class; declaring it on the component lets the
+        // systems and renderers share the single instance as TransformComponent.mapper.
+        val mapper: ComponentMapper<TransformComponent> = mapperFor()
     }
 }

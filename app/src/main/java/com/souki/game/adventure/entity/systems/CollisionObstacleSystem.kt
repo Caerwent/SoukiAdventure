@@ -1,10 +1,8 @@
 package com.souki.game.adventure.entity.systems
 
-import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Engine
 import com.badlogic.ashley.core.Entity
 import com.badlogic.ashley.core.EntitySystem
-import com.badlogic.ashley.core.Family
 import com.badlogic.ashley.utils.ImmutableArray
 import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
@@ -13,6 +11,7 @@ import com.souki.game.adventure.box2d.PathMap
 import com.souki.game.adventure.box2d.ShapeUtils
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VelocityComponent
+import ktx.ashley.allOf
 
 /**
  * Created by vincent on 26/07/2016.
@@ -37,14 +36,14 @@ class CollisionObstacleSystem : EntitySystem() {
         }
     }
 
-    private val pm: ComponentMapper<CollisionObstacleComponent> = ComponentMapper.getFor(CollisionObstacleComponent::class.java)
+    private val pm = CollisionObstacleComponent.mapper
 
     init {
         priority = 0
     }
 
     override fun addedToEngine(engine: Engine) {
-        mImmutablesEntities = engine.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+        mImmutablesEntities = engine.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
     }
 
     override fun update(deltaTime: Float) {

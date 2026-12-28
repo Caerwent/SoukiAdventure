@@ -2,7 +2,6 @@ package com.souki.game.adventure
 
 import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.input.GestureDetector
 import com.badlogic.gdx.math.Vector2
@@ -14,6 +13,7 @@ import com.souki.game.adventure.entity.EntityEngine
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.screens.GameScreen
+import ktx.ashley.allOf
 import ktx.math.minusAssign
 
 /**
@@ -51,8 +51,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
     // Unused: ComponentMapper is superseded by reading components through the entity directly, and
     // this field is only kept because removing it was not worth the churn. Kept + suppressed.
     @Suppress("unused")
-    private var cm: ComponentMapper<CollisionObstacleComponent> =
-        ComponentMapper.getFor(CollisionObstacleComponent::class.java)
+    private var cm = CollisionObstacleComponent.mapper
 
     // kotlin.Array<Entity>, not gdx Array: ShapeUtils.checkMove takes an Array<Entity>?, and ashley's
     // ImmutableArray.toArray(Class) hands back a real Entity[] (which *is* a kotlin.Array). No gdx
@@ -130,7 +129,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
         // getInstance() stays nullable through teardown; no engine simply means no
         // obstacle snapshot for this gesture.
         entities = EntityEngine.getInstance()
-            ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+            ?.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
             ?.toArray(Entity::class.java)
 
         camera.unproject(mCursorPoint.set(x, y, 0f))

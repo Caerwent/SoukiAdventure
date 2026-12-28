@@ -93,12 +93,16 @@ dependencies {
     // classes alone, so the plain module is enough, the Box2D one is not needed.
     implementation "net.dermetfan.libgdx-utils:libgdx-utils:${gdxUtilsVersion}"
 
-    // KTX: Kotlin extensions for libGDX (see docs/ktx-modernisation.md). Phase A only: logging,
-    // Tiled property access, math operators, gdx collection operators.
+    // KTX: Kotlin extensions for libGDX (see docs/ktx-modernisation.md). Phase A: logging,
+    // Tiled property access, math operators, gdx collection operators. Phase B: Ashley ECS,
+    // Scene2D listeners, SpriteBatch scoping.
     implementation "io.github.libktx:ktx-log:${ktxVersion}"
     implementation "io.github.libktx:ktx-tiled:${ktxVersion}"
     implementation "io.github.libktx:ktx-math:${ktxVersion}"
     implementation "io.github.libktx:ktx-collections:${ktxVersion}"
+    implementation "io.github.libktx:ktx-ashley:${ktxVersion}"
+    implementation "io.github.libktx:ktx-actors:${ktxVersion}"
+    implementation "io.github.libktx:ktx-graphics:${ktxVersion}"
 
     // Saves and game content are read through kotlinx.serialization.
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:${kotlinxSerializationVersion}"

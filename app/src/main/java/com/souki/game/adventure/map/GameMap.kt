@@ -1,8 +1,6 @@
 package com.souki.game.adventure.map
 
-import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.ashley.utils.ImmutableArray
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
@@ -58,6 +56,8 @@ import com.souki.game.adventure.persistence.PersistenceProvider
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.player.Player
 import com.souki.game.adventure.quests.QuestManager
+import ktx.ashley.allOf
+import ktx.ashley.oneOf
 import ktx.log.debug
 import ktx.tiled.height
 import ktx.tiled.property
@@ -131,7 +131,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
     private var mLightSprite: Sprite? = null
     private var mLightFrameBuffer: FrameBuffer? = null
     private var mLightSpriteBatch: SpriteBatch? = null
-    private val cm: ComponentMapper<LightComponent> = ComponentMapper.getFor(LightComponent::class.java)
+    private val cm = LightComponent.mapper
 
     init {
         var firstMapEntrance = false
@@ -429,11 +429,11 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         val engine = EntityEngine.getInstance()
         if (engine != null) {
             val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
-                Family.one(
-                    CollisionObstacleComponent::class.java, CollisionInteractionComponent::class.java,
-                    CollisionEffectComponent::class.java, InteractionComponent::class.java,
-                    PathComponent::class.java, TransformComponent::class.java,
-                    VelocityComponent::class.java, VisualComponent::class.java
+                oneOf(
+                    CollisionObstacleComponent::class, CollisionInteractionComponent::class,
+                    CollisionEffectComponent::class, InteractionComponent::class,
+                    PathComponent::class, TransformComponent::class,
+                    VelocityComponent::class, VisualComponent::class
                 ).get()
             )
             // Back to front: removing an entity while walking the family forward would skip entries.
@@ -522,7 +522,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         val engine = EntityEngine.getInstance()
         if (engine != null) {
             val entities: ImmutableArray<Entity> =
-                engine.getEntitiesFor(Family.all(LightComponent::class.java).get())
+                engine.getEntitiesFor(allOf(LightComponent::class).get())
             for (entity in entities) {
                 val col: LightComponent = cm.get(entity)
                 sprite.setSize(col.getRadius(), col.getRadius())

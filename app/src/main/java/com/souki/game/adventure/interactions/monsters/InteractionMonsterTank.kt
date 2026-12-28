@@ -1,7 +1,6 @@
 package com.souki.game.adventure.interactions.monsters
 
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.gdx.maps.MapProperties
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
@@ -23,6 +22,7 @@ import com.souki.game.adventure.interactions.InteractionHero
 import com.souki.game.adventure.interactions.InteractionMapping
 import com.souki.game.adventure.interactions.InteractionState
 import com.souki.game.adventure.map.GameMap
+import ktx.ashley.allOf
 
 // A tank that only moves in the four cardinals: it picks the one axis that overlaps the hero, checks
 // that nothing stands between them, and charges. Touching anything while charging detonates it with a
@@ -89,7 +89,7 @@ class InteractionMonsterTank(
                 }
                 if (canMove) {
                     mEntities = EntityEngine.getInstance()!!
-                        .getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+                        .getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
                         .toArray(Entity::class.java)
 
                     val entities = mEntities

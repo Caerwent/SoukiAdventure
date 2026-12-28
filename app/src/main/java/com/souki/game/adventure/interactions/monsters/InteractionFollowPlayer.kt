@@ -1,7 +1,6 @@
 package com.souki.game.adventure.interactions.monsters
 
 import com.badlogic.ashley.core.Entity
-import com.badlogic.ashley.core.Family
 import com.badlogic.gdx.maps.MapProperties
 import com.badlogic.gdx.math.Vector2
 import com.souki.game.adventure.box2d.PathHero
@@ -16,6 +15,7 @@ import com.souki.game.adventure.interactions.Interaction
 import com.souki.game.adventure.interactions.InteractionDef
 import com.souki.game.adventure.interactions.InteractionMapping
 import com.souki.game.adventure.map.GameMap
+import ktx.ashley.allOf
 
 // Chases the hero directly instead of walking a path: every frame it aims at the hero, then slides as
 // far as the first obstacle allows. Blocked by anything at all, including the hero.
@@ -77,7 +77,7 @@ open class InteractionFollowPlayer(
                 // getInstance() stays nullable through teardown: no engine means no obstacle
                 // snapshot, and mEntities is nullable for exactly that.
                 mEntities = EntityEngine.getInstance()
-                    ?.getEntitiesFor(Family.all(CollisionObstacleComponent::class.java).get())
+                    ?.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
                     ?.toArray(Entity::class.java)
 
                 // The shape is moved to the candidate position for the test and put back right after —

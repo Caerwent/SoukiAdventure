@@ -1,13 +1,12 @@
 package com.souki.game.adventure.entity.systems
 
-import com.badlogic.ashley.core.ComponentMapper
 import com.badlogic.ashley.core.Engine
 import com.badlogic.ashley.core.Entity
 import com.badlogic.ashley.core.EntitySystem
-import com.badlogic.ashley.core.Family
 import com.badlogic.ashley.utils.ImmutableArray
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.souki.game.adventure.entity.components.PathComponent
+import ktx.ashley.allOf
 
 /**
  * Created by vincent on 26/07/2016.
@@ -16,14 +15,14 @@ import com.souki.game.adventure.entity.components.PathComponent
 class PathRenderSystem(private val mRenderer: ShapeRenderer) : EntitySystem() {
     private var entities: ImmutableArray<Entity>? = null
 
-    private val pm: ComponentMapper<PathComponent> = ComponentMapper.getFor(PathComponent::class.java)
+    private val pm = PathComponent.mapper
 
     init {
         priority = 2
     }
 
     override fun addedToEngine(engine: Engine) {
-        entities = engine.getEntitiesFor(Family.all(PathComponent::class.java).get())
+        entities = engine.getEntitiesFor(allOf(PathComponent::class).get())
     }
 
     override fun update(deltaTime: Float) {
