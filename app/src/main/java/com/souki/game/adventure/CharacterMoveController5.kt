@@ -14,6 +14,7 @@ import com.souki.game.adventure.entity.EntityEngine
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.screens.GameScreen
+import ktx.math.minusAssign
 
 /**
  * Created by vincent on 01/07/2016.
@@ -77,7 +78,7 @@ class CharacterMoveController5(private val camera: OrthographicCamera) : Gesture
             !(last.x == mCursorPoint.x && last.y == mCursorPoint.y)
         ) {
             delta.set(mCursorPoint)
-            delta.sub(last)
+            delta -= last
 
             if (delta.x * delta.x + delta.y * delta.y < PathHero.CHECK_RADIUS)
                 return true

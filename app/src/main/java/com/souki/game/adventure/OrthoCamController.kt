@@ -3,6 +3,7 @@ package com.souki.game.adventure
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.math.Vector3
+import ktx.math.minusAssign
 
 /**
  * Created by vincent on 14/06/2016.
@@ -18,7 +19,7 @@ class OrthoCamController(private val camera: OrthographicCamera) : InputAdapter(
         camera.unproject(curr.set(x.toFloat(), y.toFloat(), 0f))
         if (!(last.x == -1f && last.y == -1f && last.z == -1f)) {
             camera.unproject(delta.set(last.x, last.y, 0f))
-            delta.sub(curr)
+            delta -= curr
             camera.position.add(delta.x, delta.y, 0f)
         }
         last.set(x.toFloat(), y.toFloat(), 0f)
