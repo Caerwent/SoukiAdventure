@@ -439,7 +439,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             // Back to front: removing an entity while walking the family forward would skip entries.
             val size = entities.size()
             for (i in size - 1 downTo 0) {
-                engine.removeEntity(entities.get(i))
+                engine.removeEntity(entities[i])
             }
         }
         for (it in mInteractions) {

@@ -380,7 +380,7 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         if (engine != null) {
             val inputEntities = engine.getEntitiesFor(Family.all(InputComponent::class.java).get())
             for (i in 0 until inputEntities.size()) {
-                val entity: Entity = inputEntities.get(i)
+                val entity: Entity = inputEntities[i]
                 val input = entity.getComponent(InputComponent::class.java)
                 if (input.tap(x, y, count, button)) {
                     return true
@@ -463,8 +463,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         for (v in 0 until mIrisTriX.size) {
             // Each entry is a one-element array holding a Vector3 whose x/y/z are the three vertices of
             // one slice — the shape createIrisWipe builds, so the reader has to match it.
-            val triX = mIrisTriX.get(v).get(0)
-            val triY = mIrisTriY.get(v).get(0)
+            val triX = mIrisTriX[v][0]
+            val triY = mIrisTriY[v][0]
             mIrisRenderer.triangle(
                 triX.x * currentBound + halfScreenWidth,
                 triY.x * currentBound + halfScreenHeight,

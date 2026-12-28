@@ -102,7 +102,7 @@ class InventoryTable : Table(), IPlayerListener {
         // A refresh with no player lays out the table the clear above just emptied.
         val inventory = aPlayer?.getInventory() ?: Array()
         for (i in 0 until inventory.size) {
-            val item = inventory.get(i)
+            val item = inventory[i]
             // No guard on the id: ArrayMap's key parameter is a platform type, so a null id is legal
             // here and get(null)/put(null, …) simply never match a real entry.
             var inventorySlot = mSlots.get(item.itemTypeID)

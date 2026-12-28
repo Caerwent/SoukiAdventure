@@ -34,7 +34,6 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer
 import com.badlogic.gdx.math.Circle
 import com.badlogic.gdx.math.Polygon
 import com.badlogic.gdx.math.Rectangle
-import com.badlogic.gdx.utils.Array
 import com.souki.game.adventure.MyGame
 import com.souki.game.adventure.box2d.CircleShape
 import com.souki.game.adventure.box2d.PolygonShape
@@ -47,6 +46,7 @@ import com.souki.game.adventure.entity.components.CollisionInteractionComponent
 import com.souki.game.adventure.entity.components.CollisionObstacleComponent
 import com.souki.game.adventure.entity.components.VisualComponent
 import com.souki.game.adventure.screens.GameScreen
+import ktx.collections.GdxArray
 
 /**
  * Created by vincent on 06/07/2016.
@@ -86,11 +86,12 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         ComponentMapper.getFor(CollisionEffectComponent::class.java)
 
     // Everything with a VisualComponent, sorted back to front once per frame. A kotlin.Array rather
-    // than a gdx Array: every method that takes it is private, and kotlin.Array is what
-    // Kotlin's sortWith and `.indices` understand. `Array` is qualified throughout because the gdx
-    // Array of the same name is imported for the shape lists. The empty initial value is never read —
+    // than a GdxArray: every method that takes it is private, and kotlin.Array is what
+    // Kotlin's sortWith and `.indices` understand. The gdx collections of the shape lists are
+    // imported under the ktx GdxArray alias, so `Array` unqualified is kotlin.Array everywhere here.
+    // The empty initial value is never read —
     // render() fills it before anything can look at it.
-    private var mMapRendables: kotlin.Array<IMapRendable> = kotlin.emptyArray()
+    private var mMapRendables: Array<IMapRendable> = emptyArray()
 
     private val mTileRegionShape = PolygonShape()
     private val mTileRegionPoly = Polygon()
@@ -139,7 +140,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // check if a zindex object overlaps the tile and if a rendable should be drawn before above or
         // below zindex object
         for (i in aStartIdxLayer until map.getLayers().getCount()) {
-            val layer = map.getLayers().get(i)
+            val layer = map.layers[i]
             if (layer.isVisible()) {
                 val zindexList = mMap.getBodiesZindex(layer.getName())
                 if (layer is TiledMapTileLayer) {
@@ -289,7 +290,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
                 // check if a zindex object overlaps the tile and if a rendable should be drawn before
                 // above or below zindex object
                 for (i in aStartIdxLayer until map.getLayers().getCount()) {
-                    val layer = map.getLayers().get(i)
+                    val layer = map.layers[i]
                     if (layer.isVisible()) {
                         val zindexList = mMap.getBodiesZindex(layer.getName())
                         if (layer is TiledMapTileLayer) {
@@ -458,7 +459,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         val engine = EntityEngine.getInstance() ?: return
         val entities: ImmutableArray<Entity> =
             engine.getEntitiesFor(Family.all(VisualComponent::class.java).get())
-        mMapRendables = kotlin.Array(entities.size()) { i -> vm.get(entities.get(i)).rendable }
+        mMapRendables = Array(entities.size()) { i -> vm.get(entities[i]).rendable }
         for (i in mMapRendables.indices) {
             mMapRendables[i].isRended = false
         }
@@ -484,7 +485,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // path and the index where they stop is where the depth-aware traversal starts.
         var startLayerIdx = 0
         while (startLayerIdx < map.getLayers().getCount()) {
-            val layer = map.getLayers().get(startLayerIdx)
+            val layer = map.layers[startLayerIdx]
             if (layer is TiledMapTileLayer && layer.getName().startsWith("ground")) {
                 super.renderTileLayer(layer)
                 startLayerIdx++
@@ -513,7 +514,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     // A tile and a not-yet-drawn sprite overlap, and a zindex object overlaps both: the zindex polygon
     // says which of the two is nearer the camera, by comparing their lowest points at the sprite's x.
     // row/col were only used by the debug logging, and are gone with it.
-    private fun checkTileOverlapsRendables(aTileShape: PolygonShape, aZindexList: Array<Shape<*>>) {
+    private fun checkTileOverlapsRendables(aTileShape: PolygonShape, aZindexList: GdxArray<Shape<*>>) {
         for (idx in mMapRendables.indices) {
             val rendable = mMapRendables[idx]
             if (rendable.isRendable() && !rendable.isRended) {
@@ -522,7 +523,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
                 if (ShapeUtils.overlaps(rendableShape, aTileShape)) {
 
                     for (i in 0 until aZindexList.size) {
-                        val currentZIndex = aZindexList.get(i)
+                        val currentZIndex = aZindexList[i]
 
                         if (ShapeUtils.overlaps(rendableShape, currentZIndex) && ShapeUtils.overlaps(aTileShape, currentZIndex)) {
 
@@ -569,7 +570,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     private fun drawPreviousOverlapingEntity(
         rendable: IMapRendable,
         idx: Int,
-        sortedMapRendables: kotlin.Array<IMapRendable>
+        sortedMapRendables: Array<IMapRendable>
     ) {
         if (idx <= 0) return
 
@@ -589,7 +590,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         }
     }
 
-    private fun renderRemainingObjects(sortedMapRendables: kotlin.Array<IMapRendable>) {
+    private fun renderRemainingObjects(sortedMapRendables: Array<IMapRendable>) {
         for (rendable in sortedMapRendables) {
             if (rendable.isRendable() && !rendable.isRended) {
                 rendable.render(batch)
@@ -606,7 +607,7 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     // The three debug renderers below are only reachable from the commented-out calls in render(), and
     // are kept as the visual debugging tools they are.
     @Suppress("unused")
-    private fun renderShapes(sortedMapRendables: kotlin.Array<IMapRendable>) {
+    private fun renderShapes(sortedMapRendables: Array<IMapRendable>) {
 
         shapeRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
