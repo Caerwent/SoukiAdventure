@@ -1,6 +1,5 @@
 package com.souki.game.adventure.gui.challenge
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.scenes.scene2d.ui.Image
@@ -18,6 +17,7 @@ import com.souki.game.adventure.items.ItemFactory
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.screens.GenericUI
+import ktx.log.error
 
 /**
  * Created by vincent on 07/04/2017.
@@ -136,7 +136,7 @@ class ChallengeLaser : ChallengeUI() {
         mCrystalImage.setPosition(74f, 48 + 128f)
         mGroup.addActor(mCrystalImage)
 
-        Gdx.app.error("DEBUG", "mPotionType: " + mColor!!.mPotionType)
+        error { "mPotionType: ${mColor!!.mPotionType}" }
         val potion = Image(
             ItemFactory.getInventoryItem(mColor!!.mPotionType).textureRegion,
         )

@@ -13,6 +13,7 @@ import com.souki.game.adventure.interactions.monsters.InteractionWalker
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.serialization.GameJson
 import com.souki.game.adventure.serialization.readUtf8
+import ktx.log.info
 
 /**
  * Created by vincent on 08/02/2017.
@@ -74,7 +75,7 @@ object InteractionFactory {
     }
 
     private fun unknownType(template: String?, type: String?): IInteraction? {
-        Gdx.app.log("InteractionFactory", "no interaction for template $template, type=$type")
+        info("InteractionFactory") { "no interaction for template $template, type=$type" }
         return null
     }
 

@@ -13,4 +13,8 @@ ext {
     ashleyVersion = '1.7.4'
     kotlinxSerializationVersion = '1.13.0'
     junitVersion = '4.13.2'
+    // KTX builds track libGDX minor releases; 1.13.1-rc1 is the latest published line for the
+    // 1.13.x branch. The modules used here (log, tiled, math, collections) do not touch APIs that
+    // changed between 1.13.1 and 1.13.5.
+    ktxVersion = '1.13.1-rc1'
 }

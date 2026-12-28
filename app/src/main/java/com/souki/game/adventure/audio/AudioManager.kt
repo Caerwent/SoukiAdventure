@@ -1,10 +1,10 @@
 package com.souki.game.adventure.audio
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
 import com.badlogic.gdx.audio.Sound
 import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.persistence.PersistenceProvider
+import ktx.log.debug
 
 // PersistenceProvider.settings is a nullable Kotlin property, so every read below has to handle the
 // null. The original callers tested none of them; the `?:` keeps that behaviour while satisfying the
@@ -98,7 +98,7 @@ object AudioManager : AudioEventListener {
             music.play()
             queuedMusic[fullFilePath] = music
         } else {
-            Gdx.app.debug(TAG, "Music not loaded")
+            debug(TAG) { "Music not loaded" }
             return null
         }
         return music
@@ -115,7 +115,7 @@ object AudioManager : AudioEventListener {
             sound.setLooping(soundId, isLooping)
             queuedSounds[fullFilePath] = sound
         } else {
-            Gdx.app.debug(TAG, "Sound not loaded")
+            debug(TAG) { "Sound not loaded" }
             return null
         }
         return sound

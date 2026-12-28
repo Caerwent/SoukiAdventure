@@ -44,10 +44,6 @@ import com.souki.game.adventure.quests.QuestManager
 class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
 
     companion object {
-        // Public because it is the log tag other classes may reference; nothing in this file uses it.
-        @Suppress("unused")
-        const val TAG = "GameScreen"
-
         private const val IRIS_DURATION = 1f
 
         // Box2D step parameters, unused since the physics step moved out of this screen. Kept so the

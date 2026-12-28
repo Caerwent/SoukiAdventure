@@ -1,6 +1,5 @@
 package com.souki.game.adventure.interactions
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.maps.MapProperties
@@ -17,6 +16,7 @@ import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.screens.GenericUI
+import ktx.log.error
 
 // A non-player character: walks a path if given one, shows a speech-bubble mark when the hero stands
 // next to it, and hands out its conversation when the hero taps it. QuestManager uses it to advance
@@ -199,7 +199,7 @@ class InteractionNPC(
             val effectValue = aAction.value
             val effect = effectValue?.let { EffectFactory.getEffect(Effect.Type.valueOf(it)) }
             if (effect == null) {
-                Gdx.app.error("InteractionNPC", "LAUNCH_EFFECT " + aAction.value + " names no loaded effect")
+                error("InteractionNPC") { "LAUNCH_EFFECT ${aAction.value} names no loaded effect" }
                 return res
             }
             launchEffect(effect)

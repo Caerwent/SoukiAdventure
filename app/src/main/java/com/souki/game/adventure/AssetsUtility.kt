@@ -1,6 +1,5 @@
 package com.souki.game.adventure
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.assets.loaders.I18NBundleLoader
 import com.badlogic.gdx.assets.loaders.MusicLoader
@@ -17,6 +16,7 @@ import com.badlogic.gdx.maps.tiled.TmxMapLoader
 import com.badlogic.gdx.utils.I18NBundle
 import com.souki.game.adventure.persistence.PersistenceProvider
 import java.util.Locale
+import ktx.log.debug
 
 /**
  * Created by gwalarn on 27/11/16.
@@ -55,7 +55,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(assetFilenamePath)) {
             assetManager.unload(assetFilenamePath)
         } else {
-            Gdx.app.debug(TAG, "Asset is not loaded; Nothing to unload: $assetFilenamePath")
+            debug(TAG) { "Asset is not loaded; Nothing to unload: $assetFilenamePath" }
         }
     }
 
@@ -82,9 +82,9 @@ object AssetsUtility {
             assetManager.load(mapFilenamePath, TiledMap::class.java)
             //Until we add loading screen, just block until we load the map
             assetManager.finishLoadingAsset<TiledMap>(mapFilenamePath)
-            Gdx.app.debug(TAG, "Map loaded!: $mapFilenamePath")
+            debug(TAG) { "Map loaded!: $mapFilenamePath" }
         } else {
-            Gdx.app.debug(TAG, "Map doesn't exist!: $mapFilenamePath")
+            debug(TAG) { "Map doesn't exist!: $mapFilenamePath" }
         }
     }
 
@@ -97,7 +97,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(mapFilenamePath)) {
             map = assetManager.get(mapFilenamePath, TiledMap::class.java)
         } else {
-            Gdx.app.debug(TAG, "Map is not loaded: $mapFilenamePath")
+            debug(TAG) { "Map is not loaded: $mapFilenamePath" }
         }
 
         return map
@@ -129,7 +129,7 @@ object AssetsUtility {
         assetManager.load(STRINGS_PATH, I18NBundle::class.java, I18NBundleLoader.I18NBundleParameter(locale))
         //Until we add loading screen, just block until we load the map
         assetManager.finishLoadingAsset<I18NBundle>(STRINGS_PATH)
-        Gdx.app.debug(TAG, "Strings loaded!: $STRINGS_PATH")
+        debug(TAG) { "Strings loaded!: $STRINGS_PATH" }
     }
 
     fun reloadStrings() {
@@ -180,9 +180,9 @@ object AssetsUtility {
             assetManager.load(soundFilenamePath, Sound::class.java)
             //Until we add loading screen, just block until we load the map
             assetManager.finishLoadingAsset<Sound>(soundFilenamePath)
-            Gdx.app.debug(TAG, "Sound loaded!: $soundFilenamePath")
+            debug(TAG) { "Sound loaded!: $soundFilenamePath" }
         } else {
-            Gdx.app.debug(TAG, "Sound doesn't exist!: $soundFilenamePath")
+            debug(TAG) { "Sound doesn't exist!: $soundFilenamePath" }
         }
     }
 
@@ -193,7 +193,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(soundFilenamePath)) {
             sound = assetManager.get(soundFilenamePath, Sound::class.java)
         } else {
-            Gdx.app.debug(TAG, "Sound is not loaded: $soundFilenamePath")
+            debug(TAG) { "Sound is not loaded: $soundFilenamePath" }
         }
 
         return sound
@@ -214,9 +214,9 @@ object AssetsUtility {
             assetManager.load(musicFilenamePath, Music::class.java)
             //Until we add loading screen, just block until we load the map
             assetManager.finishLoadingAsset<Music>(musicFilenamePath)
-            Gdx.app.debug(TAG, "Music loaded!: $musicFilenamePath")
+            debug(TAG) { "Music loaded!: $musicFilenamePath" }
         } else {
-            Gdx.app.debug(TAG, "Music doesn't exist!: $musicFilenamePath")
+            debug(TAG) { "Music doesn't exist!: $musicFilenamePath" }
         }
     }
 
@@ -227,7 +227,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(musicFilenamePath)) {
             music = assetManager.get(musicFilenamePath, Music::class.java)
         } else {
-            Gdx.app.debug(TAG, "Music is not loaded: $musicFilenamePath")
+            debug(TAG) { "Music is not loaded: $musicFilenamePath" }
         }
 
         return music
@@ -249,7 +249,7 @@ object AssetsUtility {
             //Until we add loading screen, just block until we load the map
             assetManager.finishLoadingAsset<TextureAtlas>(atlasFilenamePath)
         } else {
-            Gdx.app.debug(TAG, "Atlas doesn't exist!: $atlasFilenamePath")
+            debug(TAG) { "Atlas doesn't exist!: $atlasFilenamePath" }
         }
     }
 
@@ -259,7 +259,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(atlasFilenamePath)) {
             atlas = assetManager.get(atlasFilenamePath, TextureAtlas::class.java)
         } else {
-            Gdx.app.debug(TAG, "Texture is not loaded: $atlasFilenamePath")
+            debug(TAG) { "Texture is not loaded: $atlasFilenamePath" }
         }
 
         return atlas
@@ -281,7 +281,7 @@ object AssetsUtility {
             //Until we add loading screen, just block until we load the map
             assetManager.finishLoadingAsset<Texture>(textureFilenamePath)
         } else {
-            Gdx.app.debug(TAG, "Texture doesn't exist!: $textureFilenamePath")
+            debug(TAG) { "Texture doesn't exist!: $textureFilenamePath" }
         }
     }
 
@@ -292,7 +292,7 @@ object AssetsUtility {
         if (assetManager.isLoaded(textureFilenamePath)) {
             texture = assetManager.get(textureFilenamePath, Texture::class.java)
         } else {
-            Gdx.app.debug(TAG, "Texture is not loaded: $textureFilenamePath")
+            debug(TAG) { "Texture is not loaded: $textureFilenamePath" }
         }
 
         return texture
