@@ -58,6 +58,7 @@ import com.souki.game.adventure.player.Player
 import com.souki.game.adventure.quests.QuestManager
 import ktx.ashley.allOf
 import ktx.ashley.oneOf
+import ktx.graphics.use
 import ktx.log.debug
 import ktx.tiled.height
 import ktx.tiled.property
@@ -502,51 +503,47 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         val camera = mCamera ?: return
         val heroShape = mPlayer?.getHero()?.shapeInteraction ?: return
 
-        frameBuffer.begin()
+        frameBuffer.use {
+            Gdx.gl.glClearColor(.3f, .3f, .3f, 1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
-        Gdx.gl.glClearColor(.3f, .3f, .3f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            spriteBatch.setProjectionMatrix(camera.combined)
+            spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
+            spriteBatch.use {
+                sprite.setSize(6f, 6f)
+                sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
+                sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
 
-        spriteBatch.setProjectionMatrix(camera.combined)
-        spriteBatch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE)
-        spriteBatch.begin()
-        sprite.setSize(6f, 6f)
-        sprite.setCenterX(heroShape.getX() + heroShape.getWidth() / 2)
-        sprite.setCenterY(heroShape.getY() + heroShape.getHeight() / 2)
-
-        sprite.setColor(Color.WHITE)
-        sprite.draw(spriteBatch)
-
-        // The engine cannot be null here (a rendered map has one), but getInstance()
-        // is a nullable function, so the lamp loop reads through a local.
-        val engine = EntityEngine.getInstance()
-        if (engine != null) {
-            val entities: ImmutableArray<Entity> =
-                engine.getEntitiesFor(allOf(LightComponent::class).get())
-            for (entity in entities) {
-                val col: LightComponent = cm.get(entity)
-                sprite.setSize(col.getRadius(), col.getRadius())
-                sprite.setCenterX(col.position.x)
-                sprite.setCenterY(col.position.y)
-                sprite.setColor(col.getColor())
-
+                sprite.setColor(Color.WHITE)
                 sprite.draw(spriteBatch)
+
+                // The engine cannot be null here (a rendered map has one), but getInstance()
+                // is a nullable function, so the lamp loop reads through a local.
+                val engine = EntityEngine.getInstance()
+                if (engine != null) {
+                    val entities: ImmutableArray<Entity> =
+                        engine.getEntitiesFor(allOf(LightComponent::class).get())
+                    for (entity in entities) {
+                        val col: LightComponent = cm.get(entity)
+                        sprite.setSize(col.getRadius(), col.getRadius())
+                        sprite.setCenterX(col.position.x)
+                        sprite.setCenterY(col.position.y)
+                        sprite.setColor(col.getColor())
+
+                        sprite.draw(spriteBatch)
+                    }
+                }
             }
         }
-
-        spriteBatch.end()
-
-        frameBuffer.end()
 
         spriteBatch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         spriteBatch.setProjectionMatrix(spriteBatch.getProjectionMatrix().idt())
 
         spriteBatch.setBlendFunction(GL20.GL_ZERO, GL20.GL_SRC_COLOR)
-        spriteBatch.begin()
-
-        spriteBatch.draw(frameBuffer.getColorBufferTexture(), -1f, 1f, 2f, -2f)
-        spriteBatch.end()
+        spriteBatch.use {
+            spriteBatch.draw(frameBuffer.getColorBufferTexture(), -1f, 1f, 2f, -2f)
+        }
     }
 
     fun getTiledMap(): TiledMap? = map

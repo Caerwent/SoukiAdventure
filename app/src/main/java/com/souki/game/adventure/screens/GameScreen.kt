@@ -37,6 +37,7 @@ import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.map.MapTownPortalInfo
 import com.souki.game.adventure.quests.QuestManager
 import ktx.ashley.allOf
+import ktx.graphics.use
 
 /**
  * Created by gwalarn on 16/11/16.
@@ -276,25 +277,24 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
             val heroPath = hero.getPath()
             val bobPath = bobController.getPath()
             if (heroPath != null) {
-                pathRenderer.begin()
-                heroPath.render(pathRenderer)
-                pathRenderer.end()
+                pathRenderer.use(ShapeRenderer.ShapeType.Line) {
+                    heroPath.render(pathRenderer)
+                }
             } else if (bobPath != null) {
-                pathRenderer.begin()
-                bobPath.render(pathRenderer)
-                pathRenderer.end()
+                pathRenderer.use(ShapeRenderer.ShapeType.Line) {
+                    bobPath.render(pathRenderer)
+                }
             }
-            batch.begin()
-            val spot = mSpot
-            if (spot != null) {
-                batch.setProjectionMatrix(camera.combined)
+            batch.use {
+                val spot = mSpot
+                if (spot != null) {
+                    batch.setProjectionMatrix(camera.combined)
 
-                batch.setColor(Color.YELLOW)
-                batch.enableBlending()
-                hero.renderShadowed(spot.getX(), spot.getY(), batch)
+                    batch.setColor(Color.YELLOW)
+                    batch.enableBlending()
+                    hero.renderShadowed(spot.getX(), spot.getY(), batch)
+                }
             }
-
-            batch.end()
         }
 
         UIStage.getInstance().draw()
@@ -455,37 +455,36 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         }
         mIrisRenderer.setProjectionMatrix(uiCamera.combined)
         mIrisRenderer.setColor(Color.BLACK)
-        mIrisRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        val halfScreenWidth = uiCamera.position.x
-        val halfScreenHeight = uiCamera.position.y
+        mIrisRenderer.use(ShapeRenderer.ShapeType.Filled) {
+            val halfScreenWidth = uiCamera.position.x
+            val halfScreenHeight = uiCamera.position.y
 
-        val blackColor = Color.BLACK
-        for (v in 0 until mIrisTriX.size) {
-            // Each entry is a one-element array holding a Vector3 whose x/y/z are the three vertices of
-            // one slice — the shape createIrisWipe builds, so the reader has to match it.
-            val triX = mIrisTriX[v][0]
-            val triY = mIrisTriY[v][0]
-            mIrisRenderer.triangle(
-                triX.x * currentBound + halfScreenWidth,
-                triY.x * currentBound + halfScreenHeight,
-                triX.y * currentBound + halfScreenWidth,
-                triY.y * currentBound + halfScreenHeight,
-                triX.y * outerBound + halfScreenWidth,
-                triY.y * outerBound + halfScreenHeight,
-                blackColor, blackColor, blackColor,
-            )
+            val blackColor = Color.BLACK
+            for (v in 0 until mIrisTriX.size) {
+                // Each entry is a one-element array holding a Vector3 whose x/y/z are the three vertices of
+                // one slice — the shape createIrisWipe builds, so the reader has to match it.
+                val triX = mIrisTriX[v][0]
+                val triY = mIrisTriY[v][0]
+                mIrisRenderer.triangle(
+                    triX.x * currentBound + halfScreenWidth,
+                    triY.x * currentBound + halfScreenHeight,
+                    triX.y * currentBound + halfScreenWidth,
+                    triY.y * currentBound + halfScreenHeight,
+                    triX.y * outerBound + halfScreenWidth,
+                    triY.y * outerBound + halfScreenHeight,
+                    blackColor, blackColor, blackColor,
+                )
 
-            mIrisRenderer.triangle(
-                triX.y * currentBound + halfScreenWidth,
-                triY.y * currentBound + halfScreenHeight,
-                triX.y * outerBound + halfScreenWidth,
-                triY.y * outerBound + halfScreenHeight,
-                triX.z * outerBound + halfScreenWidth,
-                triY.z * outerBound + halfScreenHeight,
-                blackColor, blackColor, blackColor,
-            )
+                mIrisRenderer.triangle(
+                    triX.y * currentBound + halfScreenWidth,
+                    triY.y * currentBound + halfScreenHeight,
+                    triX.y * outerBound + halfScreenWidth,
+                    triY.y * outerBound + halfScreenHeight,
+                    triX.z * outerBound + halfScreenWidth,
+                    triY.z * outerBound + halfScreenHeight,
+                    blackColor, blackColor, blackColor,
+                )
+            }
         }
-
-        mIrisRenderer.end()
     }
 }

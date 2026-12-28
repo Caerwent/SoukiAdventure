@@ -47,6 +47,7 @@ import com.souki.game.adventure.screens.GameScreen
 import ktx.ashley.allOf
 import ktx.ashley.oneOf
 import ktx.collections.GdxArray
+import ktx.graphics.use
 
 /**
  * Created by vincent on 06/07/2016.
@@ -476,36 +477,35 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         })
 
         beginRender()
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
-
-        // The ground layers are opaque and never occlude anything, so they go through the plain libGDX
-        // path and the index where they stop is where the depth-aware traversal starts.
-        var startLayerIdx = 0
-        while (startLayerIdx < map.getLayers().getCount()) {
-            val layer = map.layers[startLayerIdx]
-            if (layer is TiledMapTileLayer && layer.getName().startsWith("ground")) {
-                super.renderTileLayer(layer)
-                startLayerIdx++
+        shapeRenderer.use(ShapeRenderer.ShapeType.Line) {
+            // The ground layers are opaque and never occlude anything, so they go through the plain libGDX
+            // path and the index where they stop is where the depth-aware traversal starts.
+            var startLayerIdx = 0
+            while (startLayerIdx < map.getLayers().getCount()) {
+                val layer = map.layers[startLayerIdx]
+                if (layer is TiledMapTileLayer && layer.getName().startsWith("ground")) {
+                    super.renderTileLayer(layer)
+                    startLayerIdx++
+                } else {
+                    break
+                }
+            }
+            // draw all interaction with zindex = 0
+            for (idx in mMapRendables.indices) {
+                val rendable = mMapRendables[idx]
+                if (rendable.isRendable() && !rendable.isRended && rendable.zIndex == 0) {
+                    rendable.render(getBatch())
+                    rendable.isRended = true
+                }
+            }
+            if (mMap.getZindexCount() > 1) {
+                renderLayerByLayer(startLayerIdx)
             } else {
-                break
+                renderCellByCell(startLayerIdx)
             }
-        }
-        // draw all interaction with zindex = 0
-        for (idx in mMapRendables.indices) {
-            val rendable = mMapRendables[idx]
-            if (rendable.isRendable() && !rendable.isRended && rendable.zIndex == 0) {
-                rendable.render(getBatch())
-                rendable.isRended = true
-            }
-        }
-        if (mMap.getZindexCount() > 1) {
-            renderLayerByLayer(startLayerIdx)
-        } else {
-            renderCellByCell(startLayerIdx)
-        }
 
-        endRender()
-        shapeRenderer.end()
+            endRender()
+        }
     }
 
     // A tile and a not-yet-drawn sprite overlap, and a zindex object overlaps both: the zindex polygon
@@ -607,24 +607,24 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
     private fun renderShapes(sortedMapRendables: Array<IMapRendable>) {
 
         shapeRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
-        shapeRenderer.setColor(Color.RED)
+        shapeRenderer.use(ShapeRenderer.ShapeType.Line) {
+            shapeRenderer.setColor(Color.RED)
 
-        for (layer in map.getLayers()) {
-            val bodies = mMap.getBodiesZindex(layer.getName())
-            for (body in bodies) {
-                if (body.getType() == Shape.Type.POLYGON) {
-                    shapeRenderer.polygon((body as PolygonShape).getShape().getTransformedVertices())
+            for (layer in map.getLayers()) {
+                val bodies = mMap.getBodiesZindex(layer.getName())
+                for (body in bodies) {
+                    if (body.getType() == Shape.Type.POLYGON) {
+                        shapeRenderer.polygon((body as PolygonShape).getShape().getTransformedVertices())
+                    }
+                }
+            }
+
+            for (rendable in sortedMapRendables) {
+                if (rendable.isRendable() && rendable.isRended) {
+                    drawShape(shapeRenderer, rendable.shapeRendering)
                 }
             }
         }
-
-        for (rendable in sortedMapRendables) {
-            if (rendable.isRendable() && rendable.isRended) {
-                drawShape(shapeRenderer, rendable.shapeRendering)
-            }
-        }
-        shapeRenderer.end()
     }
 
     @Suppress("unused")
@@ -634,31 +634,29 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // begin() and end(); a world with no engine has no shapes to draw anyway.
         val engine = EntityEngine.getInstance() ?: return
         collisionRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
-        collisionRenderer.begin(ShapeRenderer.ShapeType.Line)
+        collisionRenderer.use(ShapeRenderer.ShapeType.Line) {
+            val mapCollision = mMap.getBodiesCollision()
 
-        val mapCollision = mMap.getBodiesCollision()
+            val entities: ImmutableArray<Entity> =
+                engine.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
+            for (entity in entities) {
 
-        val entities: ImmutableArray<Entity> =
-            engine.getEntitiesFor(allOf(CollisionObstacleComponent::class).get())
-        for (entity in entities) {
+                val col: CollisionObstacleComponent = cm.get(entity)
 
-            val col: CollisionObstacleComponent = cm.get(entity)
+                if (mapCollision.contains(col.mShape, true)) {
+                    collisionRenderer.setColor(Color.GREEN)
+                } else {
+                    collisionRenderer.setColor(Color.BLUE)
+                }
 
-            if (mapCollision.contains(col.mShape, true)) {
-                collisionRenderer.setColor(Color.GREEN)
-            } else {
-                collisionRenderer.setColor(Color.BLUE)
+                drawShape(collisionRenderer, col.mShape)
             }
-
-            drawShape(collisionRenderer, col.mShape)
+            val spot = (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).getSpotShape()
+            if (spot != null) {
+                collisionRenderer.setColor(Color.RED)
+                drawShape(collisionRenderer, spot)
+            }
         }
-        val spot = (MyGame.instance.getScreenType(MyGame.ScreenType.MainGame) as GameScreen).getSpotShape()
-        if (spot != null) {
-            collisionRenderer.setColor(Color.RED)
-            drawShape(collisionRenderer, spot)
-        }
-
-        collisionRenderer.end()
     }
 
     @Suppress("unused")
@@ -667,26 +665,25 @@ class MapAndSpritesRenderer2 : OrthogonalTiledMapRenderer {
         // Same as renderCollisionShapes: hoisted before begin() so a miss cannot strand the GL.
         val engine = EntityEngine.getInstance() ?: return
         collisionRenderer.setProjectionMatrix(getBatch().getProjectionMatrix())
-        collisionRenderer.begin(ShapeRenderer.ShapeType.Line)
-        collisionRenderer.setColor(Color.CHARTREUSE)
+        collisionRenderer.use(ShapeRenderer.ShapeType.Line) {
+            collisionRenderer.setColor(Color.CHARTREUSE)
 
-        val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
-            oneOf(CollisionInteractionComponent::class, CollisionEffectComponent::class).get()
-        )
-        for (entity in entities) {
+            val entities: ImmutableArray<Entity> = engine.getEntitiesFor(
+                oneOf(CollisionInteractionComponent::class, CollisionEffectComponent::class).get()
+            )
+            for (entity in entities) {
 
-            val col: CollisionInteractionComponent? = im.get(entity)
-            val effect: CollisionEffectComponent? = em.get(entity)
+                val col: CollisionInteractionComponent? = im.get(entity)
+                val effect: CollisionEffectComponent? = em.get(entity)
 
-            if (col != null) {
-                drawShape(collisionRenderer, col.mShape)
-            }
-            if (effect != null) {
-                drawShape(collisionRenderer, effect.mZoneEffect)
+                if (col != null) {
+                    drawShape(collisionRenderer, col.mShape)
+                }
+                if (effect != null) {
+                    drawShape(collisionRenderer, effect.mZoneEffect)
+                }
             }
         }
-
-        collisionRenderer.end()
     }
 
     // The per-shape switch the three debug renderers repeated, drawn the same way for each of them.
