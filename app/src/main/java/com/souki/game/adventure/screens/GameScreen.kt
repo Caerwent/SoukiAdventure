@@ -36,7 +36,9 @@ import com.souki.game.adventure.gui.UIStage
 import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.map.MapTownPortalInfo
 import com.souki.game.adventure.quests.QuestManager
+import kotlin.reflect.KClass
 import ktx.ashley.allOf
+import ktx.ashley.get
 import ktx.graphics.use
 
 /**
@@ -241,17 +243,18 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
         Gdx.input.inputProcessor = null
         val engine = EntityEngine.getInstance()
         if (engine != null) {
-            removeSystem(engine, MovementSystem::class.java)
-            removeSystem(engine, CollisionObstacleSystem::class.java)
-            removeSystem(engine, CollisionInteractionSystem::class.java)
-            removeSystem(engine, InteractionSystem::class.java)
+            removeSystem(engine, MovementSystem::class)
+            removeSystem(engine, CollisionObstacleSystem::class)
+            removeSystem(engine, CollisionInteractionSystem::class)
+            removeSystem(engine, InteractionSystem::class)
         }
     }
 
-    // Ashley's removeSystem wants the instance, so each call looks it up with getSystem(X.class) first;
-    // the helper keeps that lookup and the removal in one place, in the same order.
-    private fun removeSystem(engine: com.badlogic.ashley.core.Engine, systemType: Class<out EntitySystem>) {
-        engine.removeSystem(engine.getSystem(systemType))
+    // Ashley's removeSystem wants the instance, so each call looks it up with the engine's
+    // KClass-indexed get first; the helper keeps that lookup and the removal in one place, in
+    // the same order.
+    private fun removeSystem(engine: com.badlogic.ashley.core.Engine, systemType: KClass<out EntitySystem>) {
+        engine.removeSystem(engine[systemType])
     }
 
     fun isUnloading(): Boolean = mIsUnloading
