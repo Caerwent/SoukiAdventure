@@ -2,7 +2,6 @@ package com.souki.game.adventure.screens
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
-import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Dialog
@@ -19,12 +18,13 @@ import com.souki.game.adventure.persistence.PersistenceProvider
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.Settings
+import ktx.app.KtxScreen
 import ktx.actors.onTouchEvent
 
 /**
  * Created by vincent on 23/01/2017.
  */
-class MainMenuScreen : Screen {
+class MainMenuScreen : KtxScreen {
 
     private val _stage: Stage
 
@@ -147,9 +147,7 @@ class MainMenuScreen : Screen {
         Gdx.input.inputProcessor = null
     }
 
-    override fun pause() = Unit
 
-    override fun resume() = Unit
 
     override fun dispose() {
         _stage.dispose()

@@ -6,7 +6,6 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.InputProcessor
-import com.badlogic.gdx.Screen
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Camera
 import com.badlogic.gdx.graphics.Color
@@ -37,6 +36,7 @@ import com.souki.game.adventure.map.GameMap
 import com.souki.game.adventure.map.MapTownPortalInfo
 import com.souki.game.adventure.quests.QuestManager
 import kotlin.reflect.KClass
+import ktx.app.KtxScreen
 import ktx.ashley.allOf
 import ktx.ashley.get
 import ktx.graphics.use
@@ -44,7 +44,7 @@ import ktx.graphics.use
 /**
  * Created by gwalarn on 16/11/16.
  */
-class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
+class GameScreen : KtxScreen, GestureDetector.GestureListener, InputProcessor {
 
     companion object {
         private const val IRIS_DURATION = 1f
@@ -333,11 +333,8 @@ class GameScreen : Screen, GestureDetector.GestureListener, InputProcessor {
     // The iris bound depends on the world size, and the world size follows the screen: a rotation swaps
     // which axis ExtendViewport extends. drawIris recomputes it every frame rather than caching it at
     // construction, where uiCamera still holds its initial 800x480 and resize() has not run yet.
+    // The override says so: KtxScreen's default resize is the no-op this screen wants.
     override fun resize(width: Int, height: Int) = Unit
-
-    override fun pause() = Unit
-
-    override fun resume() = Unit
 
     @Suppress("unused")
     fun getCamera(): Camera = camera

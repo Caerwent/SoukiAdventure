@@ -73,6 +73,18 @@ Phase C - optionnel, plus tard, a evaluer separement :
    Chantier a part (LoadingScreen, AssetsUtility, ordering de dependances atlas/Tiled).
    Gain reel (chargement non bloquant) mais le plus gros effort.
 
+### Realisation de la phase C (item 8, 2026-12-28)
+
+- Les 5 ecrans etendent ktx.app.KtxScreen (interface a methodes par defaut) : les
+  stubs vides pause()/resume() disparaissent (11 lignes). resize() de GameScreen
+  garde son override = Unit : son commentaire explique pourquoi la rotation n'a
+  rien a faire ici (le bound de l'iris est recalcule chaque frame).
+- MyGame reste un Game() brut, pas KtxGame : ses transitions sont differees
+  (screenRequested applique dans render, GameScreen recree a chaque carte) et ne
+  correspondent pas au screenMap persistant de KtxGame. Le risque cycle de vie
+  (demarrage/extinction Android) n'est pas paye par le gain.
+- Item 9 non commence : chantier a part, a decider separement.
+
 ## 4. Risques et garde-fous
 
 - Binarity : valider chaque module KTX par un run sur emulateur avant d'enchainer ;

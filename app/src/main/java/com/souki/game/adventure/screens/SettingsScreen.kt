@@ -1,7 +1,6 @@
 package com.souki.game.adventure.screens
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
@@ -17,13 +16,14 @@ import com.souki.game.adventure.MyGame
 import com.souki.game.adventure.Settings
 import com.souki.game.adventure.audio.AudioManager
 import com.souki.game.adventure.persistence.PersistenceProvider
+import ktx.app.KtxScreen
 import ktx.actors.onChange
 import ktx.actors.onTouchEvent
 
 /**
  * Created by vincent on 17/03/2017.
  */
-class SettingsScreen : Screen {
+class SettingsScreen : KtxScreen {
 
     private val _stage: Stage
 
@@ -163,9 +163,7 @@ class SettingsScreen : Screen {
         Gdx.input.inputProcessor = null
     }
 
-    override fun pause() = Unit
 
-    override fun resume() = Unit
 
     override fun dispose() {
         _stage.dispose()

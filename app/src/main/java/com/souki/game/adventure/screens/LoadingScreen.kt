@@ -1,18 +1,18 @@
 package com.souki.game.adventure.screens
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.souki.game.adventure.Settings
+import ktx.app.KtxScreen
 
 /**
  * Created by vincent on 27/01/2017.
  */
-class LoadingScreen : Screen {
+class LoadingScreen : KtxScreen {
 
     private val _stage: Stage
 
@@ -49,9 +49,7 @@ class LoadingScreen : Screen {
         Gdx.input.inputProcessor = null
     }
 
-    override fun pause() = Unit
 
-    override fun resume() = Unit
 
     override fun dispose() {
         _stage.dispose()

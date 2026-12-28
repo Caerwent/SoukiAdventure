@@ -95,7 +95,7 @@ dependencies {
 
     // KTX: Kotlin extensions for libGDX (see docs/ktx-modernisation.md). Phase A: logging,
     // Tiled property access, math operators, gdx collection operators. Phase B: Ashley ECS,
-    // Scene2D listeners, SpriteBatch scoping.
+    // Scene2D listeners, begin/end scoping. Phase C: KtxScreen for the screens.
     implementation "io.github.libktx:ktx-log:${ktxVersion}"
     implementation "io.github.libktx:ktx-tiled:${ktxVersion}"
     implementation "io.github.libktx:ktx-math:${ktxVersion}"
@@ -103,6 +103,7 @@ dependencies {
     implementation "io.github.libktx:ktx-ashley:${ktxVersion}"
     implementation "io.github.libktx:ktx-actors:${ktxVersion}"
     implementation "io.github.libktx:ktx-graphics:${ktxVersion}"
+    implementation "io.github.libktx:ktx-app:${ktxVersion}"
 
     // Saves and game content are read through kotlinx.serialization.
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:${kotlinxSerializationVersion}"
