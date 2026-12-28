@@ -1,10 +1,8 @@
 package com.souki.game.adventure.gui
 
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
 import com.souki.game.adventure.Settings
@@ -13,6 +11,7 @@ import com.souki.game.adventure.effects.EffectFactory
 import com.souki.game.adventure.events.EventDispatcher
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClickEvent
 
 /**
  * Created by vincent on 05/03/2017.
@@ -74,31 +73,29 @@ class EffectsPanel : Table() {
 
                     slot.center().add(img).size(68f, 68f)
                 }
-                slot.addListener(object : ClickListener() {
-                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        // The event carries the slot this listener was installed on; without one there
-                        // is no slot to look up, so the index falls back to -1.
-                        val clickedSlot = event?.getListenerActor()
-                        val idx = if (clickedSlot != null) mSlots.indexOf(clickedSlot) else -1
-                        if (idx >= 0) {
-                            val clickedEffect =
-                                EffectFactory.getEffect(Effect.Type.entries[idx])
-                            val selectedEffectType = Profile.getInstance().selectedEffect
-                            if (selectedEffectType != null) {
-                                val selectedEffect =
-                                    EffectFactory.getEffect(selectedEffectType)
-                                // Reference comparison: getEffect answers from a table keyed by type, so
-                                // the two calls hand back the same instance and this is really "did I
-                                // click the one already selected".
-                                if (selectedEffect !== clickedEffect) {
-                                    EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
-                                }
-                            } else {
+                slot.onClickEvent { event ->
+                    // The event carries the slot this listener was installed on; the actor is a platform
+                    // type, so the lookup still falls back to -1 when it is missing.
+                    val clickedSlot = event.listenerActor
+                    val idx = if (clickedSlot != null) mSlots.indexOf(clickedSlot) else -1
+                    if (idx >= 0) {
+                        val clickedEffect =
+                            EffectFactory.getEffect(Effect.Type.entries[idx])
+                        val selectedEffectType = Profile.getInstance().selectedEffect
+                        if (selectedEffectType != null) {
+                            val selectedEffect =
+                                EffectFactory.getEffect(selectedEffectType)
+                            // Reference comparison: getEffect answers from a table keyed by type, so
+                            // the two calls hand back the same instance and this is really "did I
+                            // click the one already selected".
+                            if (selectedEffect !== clickedEffect) {
                                 EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
                             }
+                        } else {
+                            EventDispatcher.onNewSelectedEffect(Effect.Type.entries[idx])
                         }
                     }
-                })
+                }
             }
             slot.row()
             val selectedEffectType = Profile.getInstance().selectedEffect

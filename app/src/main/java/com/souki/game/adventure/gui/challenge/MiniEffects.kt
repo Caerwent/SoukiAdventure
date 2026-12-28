@@ -1,9 +1,7 @@
 package com.souki.game.adventure.gui.challenge
 
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
 import com.souki.game.adventure.effects.Effect
@@ -11,6 +9,7 @@ import com.souki.game.adventure.effects.EffectFactory
 import com.souki.game.adventure.events.EventDispatcher
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClickEvent
 
 /**
  * Created by vincent on 12/05/2017.
@@ -53,14 +52,12 @@ class MiniEffects : Table() {
                 img.setScaling(Scaling.fit)
 
                 slot.center().add(img).size(64f, 64f)
-                slot.addListener(object : ClickListener() {
-                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        val idx = mSlots.indexOf(event!!.getListenerActor())
-                        if (idx >= 0) {
-                            EventDispatcher.onNewSelectedEffect(mEffects[idx])
-                        }
+                slot.onClickEvent { event ->
+                    val idx = mSlots.indexOf(event.listenerActor)
+                    if (idx >= 0) {
+                        EventDispatcher.onNewSelectedEffect(mEffects[idx])
                     }
-                })
+                }
             }
             slot.row()
 

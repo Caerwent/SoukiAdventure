@@ -4,12 +4,10 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Dialog
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.souki.game.adventure.AssetsUtility
@@ -21,6 +19,7 @@ import com.souki.game.adventure.persistence.PersistenceProvider
 import com.souki.game.adventure.persistence.Profile
 import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.Settings
+import ktx.actors.onTouchEvent
 
 /**
  * Created by vincent on 23/01/2017.
@@ -68,13 +67,9 @@ class MainMenuScreen : Screen {
         _stage.addActor(table)
 
         //Listeners
-        newGameButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        newGameButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 if (PersistenceProvider.getInstance().hasProfile()) {
                     object : Dialog("", GenericUI.getInstance().getSkin(), "dialog") {
                         override fun result(obj: Any?) {
@@ -95,61 +90,41 @@ class MainMenuScreen : Screen {
                     MyGame.instance.setScreen(MyGame.ScreenType.MainGame)
                     mLoadGameButton.setVisible(true)
                 }
-            }
-        })
+            },
+        )
 
-        mLoadGameButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        mLoadGameButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 MyGame.instance.setScreen(MyGame.ScreenType.MainGame)
-            }
-        })
-        settingsButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+            },
+        )
+        settingsButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 MyGame.instance.setScreen(MyGame.ScreenType.Settings)
-            }
-        })
-        aboutButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+            },
+        )
+        aboutButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 MyGame.instance.setScreen(MyGame.ScreenType.About)
-            }
-        })
+            },
+        )
 
-        exitButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        exitButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 MyGame.instance.exit()
-            }
-        })
+            },
+        )
         debugButton.setVisible(false)
-        debugButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        debugButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 onDebug()
-            }
-        })
+            },
+        )
     }
 
     override fun render(delta: Float) {

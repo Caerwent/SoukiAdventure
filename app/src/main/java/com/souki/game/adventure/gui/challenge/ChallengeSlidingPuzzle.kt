@@ -3,7 +3,6 @@ package com.souki.game.adventure.gui.challenge
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
-import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Image
@@ -18,6 +17,7 @@ import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onTouchEvent
 
 /**
  * Created by vincent on 07/04/2017.
@@ -129,8 +129,9 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
         mEasyImg.setSize(32f, 32f)
         mButtonEasy.add(mEasyImg)
         levelsLayout.add(mButtonEasy)
-        mButtonEasy.addListener(object : InputListener() {
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        mButtonEasy.onTouchEvent(
+            onDown = {},
+            onUp = {
                 mEasyMode = true
                 mPuzzleState = null
                 mEasyImg.setDrawable(mEasyEnabledDrawable)
@@ -138,10 +139,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
                 mButtonEasy.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
                 mButtonHard.setColor(GenericUI.getInstance().getSkin().getColor("background-color-3"))
                 createPuzzle()
-            }
-
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean = true
-        })
+            },
+        )
         mButtonHard = Table()
         mButtonHard.setBackground(NinePatchDrawable(GenericUI.getInstance().getSkin().getPatch("bg")))
         mButtonHard.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
@@ -154,8 +153,9 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
         mHardImg.setSize(32f, 32f)
         mButtonHard.add(mHardImg)
         levelsLayout.add(mButtonHard)
-        mButtonHard.addListener(object : InputListener() {
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        mButtonHard.onTouchEvent(
+            onDown = {},
+            onUp = {
                 mEasyMode = false
                 mPuzzleState = null
                 mEasyImg.setDrawable(mEasyDisableDrawable)
@@ -163,10 +163,8 @@ class ChallengeSlidingPuzzle : ChallengeUI() {
                 mButtonHard.setColor(GenericUI.getInstance().getSkin().getColor("background-color-2"))
                 mButtonEasy.setColor(GenericUI.getInstance().getSkin().getColor("background-color-3"))
                 createPuzzle()
-            }
-
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean = true
-        })
+            },
+        )
 
         mContent.align(Align.center)
         mContent.top().add(mGroup).pad(10f).expand().fill().center()

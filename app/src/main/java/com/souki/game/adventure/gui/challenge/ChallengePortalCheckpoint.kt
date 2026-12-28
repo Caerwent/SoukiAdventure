@@ -1,11 +1,9 @@
 package com.souki.game.adventure.gui.challenge
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
@@ -17,6 +15,7 @@ import com.souki.game.adventure.items.ItemFactory
 import com.souki.game.adventure.map.MapTownPortalInfo
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.Profile
+import ktx.actors.onClickEvent
 
 /**
  * Created by vincent on 07/04/2017.
@@ -157,11 +156,7 @@ class ChallengePortalCheckpoint : ChallengeUI() {
                 (offsetY + y).toInt() - stoneImage.getHeight() / 2,
             )
             stoneImage.setTouchable(Touchable.enabled)
-            stoneImage.addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    teleport(event!!.getTarget().getName()!!)
-                }
-            })
+            stoneImage.onClickEvent { event -> teleport(event.target.name!!) }
         }
     }
 

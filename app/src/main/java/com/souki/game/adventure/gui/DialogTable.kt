@@ -1,11 +1,9 @@
 package com.souki.game.adventure.gui
 
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.souki.game.adventure.dialogs.GameDialog
 import com.souki.game.adventure.events.EventDispatcher
@@ -13,6 +11,7 @@ import com.souki.game.adventure.events.IDialogListener
 import com.souki.game.adventure.interactions.InteractionEvent
 import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClick
 
 /**
  * Created by vincent on 06/01/2017.
@@ -46,14 +45,12 @@ class DialogTable(aWidth: Int, aHeight: Int) : Table(), IDialogListener {
         setSkin(GenericUI.getInstance().getSkin())
         setName("Dialog")
         row()
-        addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                val dialog = mDialog
-                if (dialog != null) {
-                    displayNextDialog()
-                }
+        onClick {
+            val dialog = mDialog
+            if (dialog != null) {
+                displayNextDialog()
             }
-        })
+        }
         setTouchable(Touchable.enabled)
         EventDispatcher.addDialogListener(this)
     }

@@ -2,11 +2,9 @@ package com.souki.game.adventure.gui.challenge
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.scenes.scene2d.Group
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
@@ -18,6 +16,7 @@ import com.souki.game.adventure.items.ItemFactory
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClick
 
 /**
  * Created by vincent on 07/04/2017.
@@ -99,29 +98,17 @@ class ChallengeMachine : ChallengeUI() {
         mPipe = Image(atlas.findRegion("theMachine_pipe"))
         mPipe.setScaling(Scaling.none)
         mPipe.setVisible(true)
-        mPipe.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onPipe()
-            }
-        })
+        mPipe.onClick { onPipe() }
 
         mActivatorOn = Image(atlas.findRegion("theMachine_liquid_activator_on"))
         mActivatorOn.setScaling(Scaling.none)
         mActivatorOn.setVisible(false)
-        mActivatorOn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onActivate(false)
-            }
-        })
+        mActivatorOn.onClick { onActivate(false) }
 
         mActivatorOff = Image(atlas.findRegion("theMachine_liquid_activator_off"))
         mActivatorOff.setScaling(Scaling.none)
         mActivatorOff.setVisible(false)
-        mActivatorOff.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onActivate(true)
-            }
-        })
+        mActivatorOff.onClick { onActivate(true) }
 
         mHelpTable = Table()
         mContent.top().add(mHelpTable).expandX().padBottom(20f)

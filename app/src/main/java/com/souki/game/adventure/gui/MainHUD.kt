@@ -36,6 +36,7 @@ import com.souki.game.adventure.quests.QuestManager
 import com.souki.game.adventure.quests.QuestTask
 import com.souki.game.adventure.screens.GameScreen
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClick
 
 /**
  * Created by gwalarn on 16/11/16.
@@ -220,11 +221,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
         mDialogTable.setPosition(((Settings.TARGET_WIDTH - DIALOG_W) / 2).toFloat(), 0f)
         mDialogTable.setVisible(false)
         addActor(mDialogTable)
-        mInventoryButton.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                mMainPanel.setVisible(!mMainPanel.isVisible)
-            }
-        })
+        mInventoryButton.onClick { mMainPanel.setVisible(!mMainPanel.isVisible) }
         mInventoryButton.setTouchable(Touchable.enabled)
 
         if (QuestManager.getQuestFromId(MyGame.QUEST_EFFECT_ID)?.isCompleted() == true) {
@@ -276,11 +273,7 @@ class MainHUD : Group(), ISystemEventListener, IQuestListener {
             EventDispatcher.addQuestListener(this)
         }
 
-        mHomeButton.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                MyGame.instance.setScreen(MyGame.ScreenType.MainMenu)
-            }
-        })
+        mHomeButton.onClick { MyGame.instance.setScreen(MyGame.ScreenType.MainMenu) }
         mHomeButton.setTouchable(Touchable.enabled)
     }
 

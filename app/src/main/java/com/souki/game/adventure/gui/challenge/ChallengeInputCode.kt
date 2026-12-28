@@ -1,18 +1,17 @@
 package com.souki.game.adventure.gui.challenge
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.persistence.SessionValue
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClick
 
 /**
  * Created by vincent on 07/04/2017.
@@ -56,11 +55,7 @@ class ChallengeInputCode : ChallengeUI() {
         val feedback = Image(atlas.findRegion(if (mIsResolved) "bubble_on" else "bubble_off"))
         mFeedback = feedback
         feedback.setTouchable(if (mIsResolved) Touchable.enabled else Touchable.disabled)
-        feedback.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onInput(CODE_CLEAR)
-            }
-        })
+        feedback.onClick { onInput(CODE_CLEAR) }
         mScreenLayout.add(mFeedback).pad(10f)
 
         val keyboardLayout = Table()
@@ -81,11 +76,7 @@ class ChallengeInputCode : ChallengeUI() {
             cell.setActor(label)
             // Local val so each key's listener carries its own digit.
             val code = currIdx
-            cell.addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    onInput(code)
-                }
-            })
+            cell.onClick { onInput(code) }
             keyboardLayout.add(cell)
 
             if ((i + 1) % 3 == 0) {

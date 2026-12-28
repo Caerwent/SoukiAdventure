@@ -1,10 +1,8 @@
 package com.souki.game.adventure.gui.challenge
 
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.Window
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop
 import com.souki.game.adventure.events.EventDispatcher
 import com.souki.game.adventure.gui.InventorySlot
@@ -13,6 +11,7 @@ import com.souki.game.adventure.interactions.InteractionChallenge
 import com.souki.game.adventure.interactions.InteractionEvent
 import com.souki.game.adventure.persistence.GameSession
 import com.souki.game.adventure.screens.GenericUI
+import ktx.actors.onClick
 
 /**
  * Created by vincent on 04/04/2017.
@@ -77,11 +76,7 @@ sealed class ChallengeUI : Window("", GenericUI.getInstance().getSkin(), "solidb
     private var mSizeInvalid = true
 
     init {
-        mClose.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                UIStage.getInstance().closeChallengeUI()
-            }
-        })
+        mClose.onClick { UIStage.getInstance().closeChallengeUI() }
         add(mClose).top().right().expandX()
         row()
         add(mContent).top().left().fill().expand()

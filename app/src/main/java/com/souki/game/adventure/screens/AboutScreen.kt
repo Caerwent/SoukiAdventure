@@ -3,19 +3,18 @@ package com.souki.game.adventure.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
-import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.MyGame
 import com.souki.game.adventure.Settings
 import com.souki.game.adventure.audio.AudioManager
 import com.souki.game.adventure.persistence.PersistenceProvider
+import ktx.actors.onTouchEvent
 
 /**
  * Created by vincent on 27/01/2017.
@@ -60,16 +59,12 @@ class AboutScreen : Screen {
 
         val exitButton = TextButton(AssetsUtility.getString("ui_exit"), GenericUI.getInstance().getSkin())
         mContent.add(exitButton).spaceBottom(10f).row()
-        exitButton.addListener(object : ClickListener() {
-            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-                AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND)
-                return true
-            }
-
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+        exitButton.onTouchEvent(
+            onDown = { AudioManager.onAudioEvent(AudioManager.UI_CLIC_SOUND) },
+            onUp = {
                 MyGame.instance.setScreen(MyGame.ScreenType.MainMenu)
-            }
-        })
+            },
+        )
         _stage.addActor(mContent)
     }
 
