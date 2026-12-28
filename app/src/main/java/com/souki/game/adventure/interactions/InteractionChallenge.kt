@@ -36,10 +36,10 @@ class InteractionChallenge(
     // initialize(), so nothing reads these before the init block runs.
     // protected, not public: every reader is inside this class now that the 22 subclasses of
     // Interaction are Kotlin. The ChallengeUI instances the challenges hold are their own fields.
-    // lateinit: initialize() below is the only writer, and the init block of this class calls it before
-    // anything can read the panel; the field is protected and read only here, so it is not exposed to
-    // interface callers before initialisation.
-    protected lateinit var mChallengeUI: ChallengeUI
+    // Nullable, and not lateinit: super.initialize() virtually calls restoreFromPersistence(), which
+    // lands in the override below while this field is still null — the init block has not reached
+    // initialize() yet. The two persistence overrides keep that construction window null-safe.
+    protected var mChallengeUI: ChallengeUI? = null
 
     // Same: the template's "type" is read once, in initialize, and getChallengeType() is the only reader.
     protected lateinit var mChallengeType: String
@@ -100,7 +100,10 @@ class InteractionChallenge(
         if (state != null) {
             setState(state)
         }
-        mChallengeUI.restoreFromPersistence(aGameSession)
+        // ?. for the construction window: the base initialize() calls this override before
+        // initialize() below has created the panel, and a challenge with no panel yet has no panel
+        // state to restore.
+        mChallengeUI?.restoreFromPersistence(aGameSession)
     }
 
     override fun saveInPersistence(aGameSession: GameSession): GameSession {
@@ -108,8 +111,9 @@ class InteractionChallenge(
         // `?.` not `!!`: a challenge that never entered a state has no name to store, and unload
         // must not crash on it; the session simply records no state for it.
         session.put(map.mapName, id, KEY_STATE, SessionValue.StringValue(currentState?.name))
-        // The panel is there from initialize() on, so it needs no null test.
-        session = mChallengeUI.saveInPersistence(session)
+        // Same construction-window guard as restoreFromPersistence; a session saved before the panel
+        // simply records no panel state.
+        mChallengeUI?.let { session = it.saveInPersistence(session) }
         return session
     }
 
@@ -217,9 +221,10 @@ class InteractionChallenge(
         updateInteractionMarkShape()
     }
 
-    // The panel holds listeners on the UI stage; leaving the map has to let them go.
+    // The panel holds listeners on the UI stage; leaving the map has to let them go. The panel
+    // always exists by destroy time (the constructor's initialize() creates it), hence ?..
     override fun destroy() {
-        mChallengeUI.release()
+        mChallengeUI?.release()
         super.destroy()
     }
 
