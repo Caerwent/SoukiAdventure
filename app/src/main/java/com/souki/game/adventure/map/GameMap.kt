@@ -142,7 +142,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
             mapProfile = MapProfile()
             Profile.getInstance().updateMapProfile(mapName, mapProfile)
         }
-        val filename = "data/maps/$mapName.tmx"
+        val filename = AssetsUtility.mapAssetPath(mapName)
         AssetsUtility.loadMapAsset(filename)
         if (AssetsUtility.isAssetLoaded(filename)) {
             map = AssetsUtility.getMapAsset(filename)
@@ -453,7 +453,7 @@ class GameMap(aMapName: String, aFromMap: String?, aCamera: OrthographicCamera, 
         mItems.clear()
         mBodiesZindex.clear()
         mInteractions.clear()
-        val filename = "data/maps/$mapName.tmx"
+        val filename = AssetsUtility.mapAssetPath(mapName)
         AssetsUtility.unloadAsset(filename)
         if (mLightTexture != null) {
             AssetsUtility.unloadAsset(LIGHT_TEXTURE)

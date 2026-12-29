@@ -91,6 +91,7 @@ class MyGame : Game(), ISystemEventListener {
         val screen = gameScreen ?: return
         val currentMapName = screen.getMap()?.mapName ?: return
         screenRequested = loadingScreen
+        preloadTargetMap(aMapId)
         if (aMapId != null && aMapId.compareTo(FINAL_PORTAL_TARGET_ID) == 0) {
             // unload current map
             screen.loadMap(null, currentMapName, aTownPortalInfo)
@@ -103,7 +104,16 @@ class MyGame : Game(), ISystemEventListener {
         // Same dead end as onNewMapRequested: no game screen yet, no map to reload onto.
         val screen = gameScreen ?: return
         screenRequested = loadingScreen
+        preloadTargetMap(aMapId)
         screen.loadMap(aMapId, aFromMapId, null)
+    }
+
+    // Queues the target map's TMX load (no FINAL_PORTAL_TARGET pseudo-id, no null/empty id) so the
+    // LoadingScreen frames covering this transition can pump it. The final GameMap build stays
+    // synchronous — this only takes file IO + TMX parsing off the blocking frame.
+    private fun preloadTargetMap(aMapId: String?) {
+        val mapId = aMapId?.takeIf { it.isNotEmpty() && it != FINAL_PORTAL_TARGET_ID } ?: return
+        AssetsUtility.preloadMapAsset(AssetsUtility.mapAssetPath(mapId))
     }
 
     override fun onMapLoaded(aMap: GameMap) {

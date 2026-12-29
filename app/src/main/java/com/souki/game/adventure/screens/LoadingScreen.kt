@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.viewport.ExtendViewport
+import com.souki.game.adventure.AssetsUtility
 import com.souki.game.adventure.Settings
 import ktx.app.KtxScreen
 
@@ -15,6 +16,7 @@ import ktx.app.KtxScreen
 class LoadingScreen : KtxScreen {
 
     private val _stage: Stage
+    private val _loadGameLabel: Label
 
     init {
         //creation
@@ -22,9 +24,9 @@ class LoadingScreen : KtxScreen {
         val table = Table()
         table.setFillParent(true)
 
-        val loadGameLabel = Label("Loading Game...", GenericUI.getInstance().getSkin())
+        _loadGameLabel = Label("Loading Game...", GenericUI.getInstance().getSkin())
 
-        table.add(loadGameLabel).spaceBottom(10f).row()
+        table.add(_loadGameLabel).spaceBottom(10f).row()
 
         _stage.addActor(table)
     }
@@ -32,6 +34,17 @@ class LoadingScreen : KtxScreen {
     override fun render(delta: Float) {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+
+        // This screen is on screen for the whole iris transition, so it pumps the map load that
+        // MyGame queued on the request: GameMap then finds the TMX loaded and its build no longer
+        // stalls the GL thread on file IO + parsing. update() runs on the GL thread and loads no
+        // texture, so no GL-context rule is broken.
+        AssetsUtility.updateAssetLoading()
+        // The percent is only while something is queued: the first-map load queues nothing and
+        // the label stays on its plain text.
+        if (AssetsUtility.hasQueuedAssets()) {
+            _loadGameLabel.setText("Loading Game... ${Math.round(AssetsUtility.loadingProgress() * 100f)}%")
+        }
 
         _stage.act(delta)
         _stage.draw()

@@ -85,6 +85,23 @@ Phase C - optionnel, plus tard, a evaluer separement :
   (demarrage/extinction Android) n'est pas paye par le gain.
 - Item 9 non commence : chantier a part, a decider separement.
 
+### Realisation de la phase C (item 9, 2026-12-28)
+
+- ktx-assets-async NON adopte : sa storage (AssetStorage) n'a pas de getter synchrone
+  a la demande, et les 55 call sites d'AssetsUtility sont justement des getters
+  synchrones paresseux (son/musique/atlas au premier usage). L'adopter signifierait
+  reecrire le chargement de moities entieres du jeu (AudioManager, interactions,
+  challenges) sans preuve de stabilité — le risque n'est pas paye.
+- A la place, le gain vise (chargement non bloquant) est obtenu avec la fenetre
+  existante : MyGame met la TMX de la carte cible en file (preloadMapAsset) a la
+  demande de transition, et LoadingScreen — a l'ecran pendant la seconde de
+  transition d'iris — la pompe via AssetManager.update() frame par frame. Quand
+  GameMap se construit, loadMapAsset prend son chemin rapide isLoaded : plus d'IO
+  fichier ni de parsing TMX sur la frame bloquante.
+- Reste synchrone (documente) : la construction GameMap elle-meme (bodies Box2D,
+  entites), les atlas d'interactions, et la toute premiere carte (chargee dans le
+  click, aucun frame de pompage possible avant).
+
 ## 4. Risques et garde-fous
 
 - Binarity : valider chaque module KTX par un run sur emulateur avant d'enchainer ;

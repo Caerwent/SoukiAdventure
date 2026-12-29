@@ -63,6 +63,27 @@ object AssetsUtility {
         return assetManager.isLoaded(fileName)
     }
 
+    // The map TMX path, spelled in one place: GameMap reads its map back through it, and MyGame
+    // queues the preload from the target map id it already holds.
+    fun mapAssetPath(mapName: String): String = "data/maps/$mapName.tmx"
+
+    // The queued load shared by the blocking getter and the preload; false (and a log) when the
+    // file does not exist, and the loader is re-set every time because callers may hand the
+    // manager around.
+    private fun queueMapAsset(mapFilenamePath: String): Boolean {
+        if (!filePathResolver.resolve(mapFilenamePath).exists()) {
+            debug(TAG) { "Map doesn't exist!: $mapFilenamePath" }
+            return false
+        }
+        assetManager.setLoader(TiledMap::class.java, TmxMapLoader(filePathResolver))
+        /*      TmxMapLoader.Parameters params = new TmxMapLoader.Parameters();
+              params.textureMagFilter = Texture.TextureFilter.Linear;
+              params.textureMinFilter = Texture.TextureFilter.Linear;
+              _assetManager.load(mapFilenamePath, TiledMap.class, params);*/
+        assetManager.load(mapFilenamePath, TiledMap::class.java)
+        return true
+    }
+
     fun loadMapAsset(mapFilenamePath: String?) {
         if (mapFilenamePath == null || mapFilenamePath.isEmpty()) {
             return
@@ -73,20 +94,35 @@ object AssetsUtility {
         }
 
         //load asset
-        if (filePathResolver.resolve(mapFilenamePath).exists()) {
-            assetManager.setLoader(TiledMap::class.java, TmxMapLoader(filePathResolver))
-            /*      TmxMapLoader.Parameters params = new TmxMapLoader.Parameters();
-                  params.textureMagFilter = Texture.TextureFilter.Linear;
-                  params.textureMinFilter = Texture.TextureFilter.Linear;
-                  _assetManager.load(mapFilenamePath, TiledMap.class, params);*/
-            assetManager.load(mapFilenamePath, TiledMap::class.java)
-            //Until we add loading screen, just block until we load the map
-            assetManager.finishLoadingAsset<TiledMap>(mapFilenamePath)
-            debug(TAG) { "Map loaded!: $mapFilenamePath" }
-        } else {
-            debug(TAG) { "Map doesn't exist!: $mapFilenamePath" }
+        // The missing-file path stops here: finishLoadingAsset on a never-queued name would start
+        // a synchronous load of a file that does not exist.
+        if (!queueMapAsset(mapFilenamePath)) {
+            return
+        }
+        //Until we add loading screen, just block until we load the map
+        assetManager.finishLoadingAsset<TiledMap>(mapFilenamePath)
+        debug(TAG) { "Map loaded!: $mapFilenamePath" }
+    }
+
+    // Queues the map load without blocking: LoadingScreen pumps it through updateAssetLoading()
+    // across the iris transition, so by the time GameMap asks for the map, loadMapAsset hits its
+    // isLoaded fast path and the build does not stall the GL thread on file IO + TMX parsing.
+    fun preloadMapAsset(mapFilenamePath: String) {
+        if (mapFilenamePath.isEmpty() || assetManager.isLoaded(mapFilenamePath)) {
+            return
+        }
+        if (queueMapAsset(mapFilenamePath)) {
+            debug(TAG) { "Map preload queued: $mapFilenamePath" }
         }
     }
+
+    // One slice of the queued loads, for a screen's render(); true when the queue drained.
+    fun updateAssetLoading(): Boolean = assetManager.update()
+
+    fun hasQueuedAssets(): Boolean = assetManager.queuedAssets > 0
+
+    // Overall queued-load progress, 0f..1f; 1f with an empty queue.
+    fun loadingProgress(): Float = assetManager.progress
 
     // Nullable return: the getter below logs and hands back null when the path was never loaded, and
     // GameMap tests isAssetLoaded() before asking.
